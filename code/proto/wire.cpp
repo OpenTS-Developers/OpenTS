@@ -10,6 +10,10 @@
 #include "proto/wire.h"
 
 #include <bit>
+#include <cstring>
+
+// Protobuf is little-endian, so we copy fixed-size numbers as they are in memory.
+static_assert(std::endian::native == std::endian::little);
 
 namespace ProtoWire
 {
@@ -93,17 +97,15 @@ bool Put_Text_Field(std::span<std::uint8_t> buffer, std::size_t & offset, std::u
 
 void Put_Fixed32(Bytes & out, std::uint32_t value)
 {
-	for (int i = 0; i < 4; i++) {
-		out.push_back(std::uint8_t(value >> (i * 8)));
-	}
+	out.resize(out.size() + sizeof(value));
+	std::memcpy(out.data() + out.size() - sizeof(value), &value, sizeof(value));
 }
 
 
 void Put_Fixed64(Bytes & out, std::uint64_t value)
 {
-	for (int i = 0; i < 8; i++) {
-		out.push_back(std::uint8_t(value >> (i * 8)));
-	}
+	out.resize(out.size() + sizeof(value));
+	std::memcpy(out.data() + out.size() - sizeof(value), &value, sizeof(value));
 }
 
 
@@ -534,9 +536,7 @@ bool WireReader::Next(WireField & field)
 				error = WireError::TRUNCATED;
 				break;
 			}
-			for (std::size_t i = 0; i < size; i++) {
-				field.Value |= std::uint64_t(Data[offset + i]) << (8 * i);
-			}
+			std::memcpy(&field.Value, Data.data() + offset, size);
 			offset += size;
 			break;
 		}
@@ -633,10 +633,8 @@ static bool Read_Repeated_Fixed(WireField const & field, WireType type, std::vec
 	}
 
 	for (std::size_t offset = 0; offset < field.Body.size(); offset += sizeof(T)) {
-		T value = 0;
-		for (std::size_t i = 0; i < sizeof(T); i++) {
-			value |= T(field.Body[offset + i]) << (8 * i);
-		}
+		T value;
+		std::memcpy(&value, field.Body.data() + offset, sizeof(value));
 		values.push_back(value);
 	}
 	return(true);

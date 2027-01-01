@@ -36,17 +36,16 @@
 #include "_rtti.h"
 #include "_rules.h"
 #include "_tactica.h"
-#include "aircraft.h"
+#include "aircrafttracker.h"
 #include "anim.h"
 #include "building.h"
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
 #include "detmath.h"
+#include "foot.h"
 #include "globals.h"
 #include "incdec.h"
-#include "infantry.h"
-#include "infatype.h"
 #include "inline.h"
 #include "isotype.h"
 #include "mouse.h"
@@ -61,7 +60,6 @@
 #include "team.h"
 #include "teamtype.h"
 #include "tiberium.h"
-#include "unit.h"
 #include "unittype.h"
 #include "vanim.h"
 #include "vein.h"
@@ -203,7 +201,10 @@ void Chain_Reaction_Damage(Cell const & cell)
 				if (adjacent_ptr->Tiberium_Type_Here() != TIBERIUM_NONE && adjacent_ptr->OverlayData > 2 && Percent_Chance(80)) {
 					// INVISO is invisible. It does its damage after the delay and sets off the next
 					// cell.
-					new AnimClass(AnimTypes[AnimTypeClass::From_Name("INVISO")], adjacent, Random_Pick(TICKS_PER_SECOND, 8 * TICKS_PER_SECOND));
+					AnimType type = AnimTypeClass::From_Name("INVISO");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], adjacent, Random_Pick(TICKS_PER_SECOND, 8 * TICKS_PER_SECOND));
+					}
 				}
 			}
 
@@ -274,52 +275,15 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 	CellClass * cellptr = &Map[cell];
 
-	// Flying objects aren't in the lists of the cells, so look for them here.
+	// Flying units aren't in the lists of the cells, so look for them here.
 	if (Map.Get_Height_GL(cell) < coord.Z) {
-		int index;
+		for (FootClass * foot : AircraftTracker.Units_Near(cell, 1)) {
+			if (foot != source && foot->IsActive && foot->IsDown && foot->Strength > 0
+				&& coord.Distance_To(foot->PositionCoord) < CELL_LEPTON_W) {
 
-		for (index = 0; index < Aircraft.Count(); index++) {
-			AircraftClass * aircraft = Aircraft[index];
-
-			if (aircraft->IsActive) {
-				if (aircraft->IsDown && aircraft->Strength > 0) {
-					distance = coord.Distance_To(aircraft->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
-						objects.Delete(aircraft);
-						objects.Add(aircraft);
-					}
-				}
+				objects.Add(foot);
 			}
 		}
-
-		for (index = 0; index < Infantry.Count(); index++) {
-			InfantryClass * infantry = Infantry[index];
-
-			if (infantry->IsActive && infantry->Class->IsJumpJet) {
-				if (infantry->IsDown && infantry->Strength > 0) {
-					distance = coord.Distance_To(infantry->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
-						objects.Delete(infantry);
-						objects.Add(infantry);
-					}
-				}
-			}
-		}
-
-		for (index = 0; index < Units.Count(); index++) {
-			UnitClass * unit = Units[index];
-
-			if (unit->IsActive && unit->Class->IsJellyfish) {
-				if (unit->IsDown && unit->Strength > 0) {
-					distance = coord.Distance_To(unit->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
-						objects.Delete(unit);
-						objects.Add(unit);
-					}
-				}
-			}
-		}
-
 	}
 
 	// Find the object at the center.
@@ -390,11 +354,11 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 				distance = 0;
 			} else {
 				distance = Explosion_Distance(coord, object->Target_Coord());
-				if (object->RTTI == RTTI_AIRCRAFT) {
+				if (object->RTTI == RTTI_AIRCRAFT && object->In_Air()) {
 					distance /= 2;
 				}
 			}
-			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance < range) {
+			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance <= range) {
 				int damage = strength;
 				if (warhead != Rule->IonStormWarhead || !object->Is_Foot() || ((FootClass *)object)->Team == NULL || !((FootClass *)object)->Team->Class->IsIonImmune) {
 					object->Take_Damage(damage, distance, warhead, source);
@@ -541,7 +505,9 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		Map.Update_Cell_Subzones(cellptr->CellID);
 		TechnoClass::Remove_Target(cellptr);
 
-		new AnimClass(Rule->BarrelExplode, coord);
+		if (Rule->BarrelExplode != NULL) {
+			new AnimClass(Rule->BarrelExplode, coord);
+		}
 		Explosion_Damage(coord, Rule->AmmoCrateDamage, NULL, Rule->C4Warhead, true);
 		for (int i = 0; i < Rule->BarrelDebris.Count(); i++) {
 			if (Percent_Chance(15)) {
@@ -559,7 +525,10 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		for (int f = 0; f < ARRAY_SIZE(_part_facings); f++) {
 			Coord adjacent = Adjacent_Coord_With_Height(coord, _part_facings[f]);
 			if (Map[adjacent].Overlay != OVERLAY_NONE && OverlayTypes[Map[adjacent].Overlay]->IsExplosive) {
-				new AnimClass(AnimTypes[AnimTypeClass::From_Name("FIRE3")], adjacent, Random_Pick(1, 3) + 3);
+				AnimType type = AnimTypeClass::From_Name("FIRE3");
+				if (type != ANIM_NONE) {
+					new AnimClass(AnimTypes[type], adjacent, Random_Pick(1, 3) + 3);
+				}
 			}
 		}
 	}
@@ -751,9 +720,9 @@ bool Calculate_Projectile_Pitch(bool high_arc, int speed, int distance, int heig
 			return(true);
 		}
 
+		// This fails if the target is at the very end of the range.
 		double test;
-		Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test);
-		if (test < angle) {
+		if (Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test) && test < angle) {
 			pitch = DirType(-angle);
 		} else {
 			pitch = DirType(angle);

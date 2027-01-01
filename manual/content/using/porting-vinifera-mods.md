@@ -14,7 +14,7 @@ source_files:
   - code/tutorial.cpp
   - code/themeini.cpp
   - code/vocini.cpp
-  - code/spawnerconfig.cpp
+  - code/launch/launchini.cpp
   - code/scenario.cpp
   - code/house.cpp
   - code/techno.cpp
@@ -82,6 +82,7 @@ Most settings from [Vinifera](https://github.com/Vinifera-Developers/Vinifera) w
 | `BuildOffAlly` in `[MultiplayerDefaults]`, or no such setting | Players can only [build next to allies](/systems/base-adjacency/#building-next-to-allies) if the client sets `BuildOffAlly` in [`spawn.ini`](/formats/spawn-ini/#game-options) or in the [launch request](/formats/launch-request/). In Vinifera, it is also possible without any setting, except in games that its own spawner has started. |
 | `EligibleForAllyBuilding` | Remove it. If the client allows it, players can by default build next to all buildings of their allies that have [`BaseNormal=yes`](/keys/basenormal/). To allow only Construction Yards, as Vinifera does by default, set [`BuildOffAllyAnyStructure=no`](/keys/buildoffallyanystructure/) in `[MultiplayerDefaults]`. |
 | `AutoDeployMCV=yes` in `[MultiplayerDefaults]` | The client has to set it in [`spawn.ini`](/formats/spawn-ini/#game-options) or in the [launch request](/formats/launch-request/) instead. It then also deploys the starting MCVs of the AI, and works with any number of starting units. |
+| A client that continues matches with `spawnSG.ini` | The client has to keep a copy of [`spawn.ini`](/formats/spawn-ini/#multiplayer-saves) itself when it starts a match. OpenTS doesn't write `spawnSG.ini`. |
 
 ### Units and Tiberium
 

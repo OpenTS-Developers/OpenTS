@@ -130,6 +130,5 @@ After `Failed to initialize. Please reinstall.`, the end of the [debug log](/usi
 | `Failed to load ART.INI!` | `art.ini` |
 | `Failed to read SOUND.INI or SOUND01.INI!` | Both are missing, or have no sections |
 | `Failed to read THEME.INI or THEME01.INI!` | Both are missing, or have no sections |
-| `Failed to initialize Rules!` without `Failed to load` before it | `langrule.ini`. Remove it, and use [`langfs.ini`](/using/configuration-files/#translations) instead |
 
 If a mod uses [other names](/formats/opents-ini/#the-files-it-reads) for its INI files, the log shows those.

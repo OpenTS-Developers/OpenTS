@@ -22,7 +22,7 @@ Other values work like `0`. If you add or remove an entry at the start of `[Anim
 Some infantry dies differently:
 
 - Infantry with [`Doggie=yes`](/keys/doggie/) plays `Die5` from its `Sequence` with `4` and `5`, and never leaves a corpse.
-- Jumpjet infantry, and cyborgs that are lying down or crawling, use `InfantryExplode` with every value.
+- Jumpjet infantry, infantry in falling [drop pods](/systems/drop-pods/), and cyborgs that are lying down or crawling, use `InfantryExplode` with every value.
 - Infantry killed by a [laser fence](/systems/walls-and-gates/#units-in-a-fence) normally dies as if the warhead had `InfDeath=5`.
 
 :::caution

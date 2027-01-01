@@ -46,11 +46,12 @@
 #include "globals.h"
 #include "ipxmgr.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "msgloop.h"
 #include "netglobal.h"
 #include "progress.h"
 #include "queue.h"
+#include "replay/replayplayback.h"
 #include "rules.h"
 #include "savemgr.h"
 #include "savestream.h"
@@ -280,7 +281,8 @@ void SessionClass::One_Time(void)
 {
 	//Read_MultiPlayer_Settings();
 
-	if (!Launch::Is_Game_Requested()) {
+	// A launched game already has its map.
+	if (!Launcher.Is_Game_Requested()) {
 		Read_Scenario_Descriptions();
 	}
 
@@ -409,6 +411,24 @@ bool SessionClass::Am_I_Master(void)
 	return(PlayerPtr != NULL && PlayerPtr->HeapID == Host_Player_ID());
 
 }	// end of Am_I_Master
+
+
+/// <summary>
+/// False in the replay of a multiplayer game.
+/// </summary>
+bool SessionClass::Is_Connected(void) const
+{
+	return(Is_Network_Game() && !Is_Replay());
+}
+
+
+/// <summary>
+/// False in a match that is being recorded. Nothing that the player does may change a replay.
+/// </summary>
+bool SessionClass::Is_Replay(void) const
+{
+	return(ReplayPlayback.Is_Active());
+}
 
 
 /// <summary>
@@ -1015,7 +1035,7 @@ static int const ColorChoiceEntries[MAX_MPLAYER_COLORS] = { 1, 10, 23, 36, 13, 2
 
 int SessionClass::Color_Count(void) const
 {
-	if (Launch::Is_Active()) {
+	if (Launcher.Has_Started()) {
 		return(ColorSchemes.Count() / 2);
 	}
 	return(MAX_MPLAYER_COLORS);
@@ -1024,7 +1044,7 @@ int SessionClass::Color_Count(void) const
 
 int SessionClass::Color_Choice(int choice) const
 {
-	if (Launch::Is_Active()) {
+	if (Launcher.Has_Started()) {
 		return(ColorChoiceEntries[choice]);
 	}
 	return(choice);
@@ -1033,7 +1053,7 @@ int SessionClass::Color_Choice(int choice) const
 
 int SessionClass::Color_Index_To_Scheme(int id) const
 {
-	if (Launch::Is_Active()) {
+	if (Launcher.Has_Started()) {
 		return((2 * id) + 1);
 	}
 
@@ -1279,7 +1299,7 @@ void SessionClass::Update_Progress(int percent)
 		Progress.Set_Progress_Percent(0, new_percent);
 	}
 
-	if ( Players.Count() == 1 ) return;
+	if ( Players.Count() == 1 || Is_Replay() ) return;
 
 	CDTimerClass<SystemTimerClass> timer = 4 * TIMER_SECOND;
 

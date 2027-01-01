@@ -61,7 +61,7 @@ EMPulseClass::EMPulseClass(void) :
 	CreationFrame(0),
 	Duration(0)
 {
-
+	EMPulses.Add(this);
 }
 
 
@@ -125,7 +125,7 @@ void EMPulseClass::Create(TechnoClass * source)
 						foot->Locomotion->Stop_Moving();
 					}
 					foot->StunDuration = Duration;
-					AnimClass * sparks = new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25));
+					AnimClass * sparks = Rule->EMPulseSparkles != NULL ? new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25)) : NULL;
 					if (sparks != NULL) {
 						sparks->Attach_To(foot);
 					}
@@ -165,7 +165,7 @@ void EMPulseClass::Create(TechnoClass * source)
 													coord.X += CELL_LEPTON_W / 4;
 													coord.Y += CELL_LEPTON_H / 4;
 													coord.Z += LEVEL_LEPTON_H / 2;
-													AnimClass * sparks = new AnimClass(Rule->EMPulseSparkles, coord, Random_Pick(0, 25));
+													AnimClass * sparks = Rule->EMPulseSparkles != NULL ? new AnimClass(Rule->EMPulseSparkles, coord, Random_Pick(0, 25)) : NULL;
 													if (sparks != NULL) {
 														sparks->Attach_To(building);
 													}
@@ -201,7 +201,7 @@ void EMPulseClass::Create(TechnoClass * source)
 												foot->Locomotion->Stop_Moving();
 											}
 											foot->StunDuration = Duration;
-											AnimClass * sparks = new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25));
+											AnimClass * sparks = Rule->EMPulseSparkles != NULL ? new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25)) : NULL;
 											if (sparks != NULL) {
 												sparks->Attach_To(foot);
 											}

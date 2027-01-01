@@ -398,6 +398,7 @@ void UnitClass::AI(void)
 	if (DeathCounter != -1) {
 		if (DeathCounter++ >= Class->MaxDeathCounter) {
 			Explode();
+			Spill_Tiberium();
 			Mark(MARK_UP);
 			Delete_Me();
 			return;
@@ -1215,6 +1216,10 @@ RadioMessageType UnitClass::Receive_Message(RadioClass * from, RadioMessageType 
 			if (Mission == MISSION_RETURN) {
 				Assign_Mission(MISSION_GUARD);
 			}
+			// The pickup by a carryall was canceled, so don't wait for it anymore.
+			if (!IsInLimbo && from->RTTI == RTTI_AIRCRAFT && (CurrentMission == MISSION_SLEEP || MissionQueue == MISSION_SLEEP)) {
+				Assign_Mission(Idle_Guard_Mission());
+			}
 			BASECLASS::Receive_Message(from, message, param);
 			return(RADIO_ROGER);
 
@@ -1415,11 +1420,17 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 					count--;
 				} ;
 			} else if (HeightAGL <= 10 && IsToExplode && Map[Get_Coord()].Land_Type() == LAND_WATER) {
-				new AnimClass(Rule->Wake, PositionCoord);
-				new AnimClass(Rule->SplashList[Rule->SplashList.Count() - 1], PositionCoord + Coord(0, 0, 5));
+				if (Rule->Wake != NULL) {
+					new AnimClass(Rule->Wake, PositionCoord);
+				}
+				if (Rule->SplashList.Count() > 0) {
+					new AnimClass(Rule->SplashList[Rule->SplashList.Count() - 1], PositionCoord + Coord(0, 0, 5));
+				}
 			} else {
 				Explode();
 			}
+			// The explosion of the unit would destroy some types of Tiberium.
+			Spill_Tiberium();
 
 			if (Class->IsTrain) {
 				if (IsFollowing) {
@@ -1445,93 +1456,7 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 			}
 
 			Mark(MARK_UP);
-
-			while (Cargo.Is_Something_Attached()) {
-				FootClass * object = Cargo.Detach_Object();
-
-				if (object == NULL) break;		// How can this happen?
-
-				ScenarioInit++;
-				object->IsOnBridge = IsOnBridge;
-
-				/*
-				**	A passenger can run from a destroyed vehicle, if the ground it stood on
-				**	will take it. Even then, it is not a sure thing.
-				*/
-				Coord coord = PositionCoord;
-				if (!IsOnBridge) {
-					coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
-				}
-
-				MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
-				bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
-
-				if (!forced && !IsToExplode && can_enter && object->Unlimbo(coord, PrimaryFacing.Current().As_Dir256())) {
-					object->Scatter(COORD_NONE, true);
-					if (!House->Is_Human_Player()) {
-						if (Team != NULL) {
-							Team->Add(object);
-						} else {
-							object->Assign_Mission(MISSION_HUNT);
-						}
-					}
-					if (select) object->Select();
-				} else {
-					object->Record_The_Kill(source);
-					delete object;
-				}
-
-				ScenarioInit--;
-			}
-
-			/*
-			**	Possibly have the crew member run away.
-			*/
-			bool make_crew = false;
-			bool make_infiltrator = false;
-			InfantryClass * i = NULL;
-
-			if (EnteredByInfType == INFANTRY_NONE) {
-				if (!no_crew && Class->IsCrew && Class->Max_Passengers() == 0) {
-					if (Rule->CrewEscape > Random_Double(0.0, 1.0)) {
-						if (EnteredByInfType != INFANTRY_NONE) {
-							make_infiltrator = true;
-						} else {
-							make_crew = true;
-						}
-					}
-				}
-			} else {
-				make_infiltrator = true;
-			}
-
-			if (make_infiltrator) {
-				i = new InfantryClass(InfantryTypes[EnteredByInfType], House);
-			}
-
-			if (make_crew) {
-				InfantryTypeClass const * crew = Crew_Type();
-				if (crew) {
-					i = new InfantryClass(crew, House);
-				}
-			}
-
-			if (i != NULL) {
-				i->IsOnBridge = IsOnBridge;
-				if (i->Unlimbo(PositionCoord, DIR_N)) {
-					i->Strength = Random_Pick(5, (int)i->Class->MaxStrength/2);
-					i->Scatter(COORD_NONE, true);
-					if (!House->Is_Human_Player()) {
-						i->Assign_Mission(MISSION_HUNT);
-					} else {
-						i->Assign_Mission(MISSION_GUARD);
-					}
-					if (select) i->Select();
-					if (Tag != NULL && Tag->Is_To_Inherit()) i->Attach_Tag(Tag);
-				} else {
-					delete i;
-				}
-			}
+			Generate_Survivors(source, forced, no_crew, select);
 
 			/*
 			**	If this is a truck, there is a possibility that a crate will drop out
@@ -1979,6 +1904,9 @@ bool UnitClass::Try_To_Deploy(void)
 					building->Veterancy.Set_Experience(Veterancy.Get_Experience(), false);
 					building->LimpetType = LimpetType;
 					building->LimpetSpeedFactor = LimpetSpeedFactor;
+					if (Is_Hijacked()) {
+						building->EnteredByInfType = EnteredByInfType;
+					}
 
 					/*
 					**	Play the buildup sound for the player if this is the players
@@ -2353,7 +2281,10 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			if (cellptr->Cell_Building() != NULL) {
 				Scatter(COORD_NONE, true, true);
 			} else {
-				new AnimClass(Combat_Anim(Strength, Rule->C4Warhead, land, PositionCoord), PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(PositionCoord));
+				AnimTypeClass const * anim = Combat_Anim(Strength, Rule->C4Warhead, land, PositionCoord);
+				if (anim != NULL) {
+					new AnimClass(anim, PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(PositionCoord));
+				}
 				int damage = Strength;
 				Combat_Lighting(Center_Coord(), damage, Rule->C4Warhead, false);
 				Take_Damage(damage, 0, Rule->C4Warhead, NULL, true);
@@ -3044,6 +2975,7 @@ bool UnitClass::Harvesting(void)
 				return(false);
 			}
 			Storage.Increase_Amount(reducer, tib);
+			House->IsTiberiumShort = false;
 			Set_Stage(0);
 			Set_Rate(Rule->HarvesterLoadRate);
 		}
@@ -3435,6 +3367,9 @@ int UnitClass::Do_MISSION_HARVEST(void)
 	*/
 	if (!Class->IsToHarvest && !Class->IsToVeinHarvest) return(TICKS_PER_SECOND*30);
 
+	// The unit is still playing its death animation.
+	if (DeathCounter >= 0) return(1);
+
 	if (Status != FINDHOME) {
 		QueuedDock = NULL;
 	}
@@ -3495,6 +3430,10 @@ int UnitClass::Do_MISSION_HARVEST(void)
 					ok = Goto_Tiberium(Rule->TiberiumLongScan / CELL_LEPTON_W, hastarget);
 				}
 				if (ok) {
+					if (Class->IsToHarvest) {
+						House->IsTiberiumShort = false;
+					}
+					IsUseless = false;
 					IsHarvesting = true;
 					Set_Rate(2);
 					Set_Stage(0);
@@ -3641,20 +3580,14 @@ int UnitClass::Do_MISSION_HARVEST(void)
 		**	no where to go.
 		*/
 		case GOINGTOIDLE:
-			if (IsUseless) {
-				if (House->BQuantity.Value(Rule->RepairBay->HeapID) > 0) {
-					Assign_Mission(MISSION_REPAIR);
-				} else {
-					Assign_Mission(MISSION_HUNT);
-				}
-			}
 			BuildingClass *bptr = Map[(Coord const &)PositionCoord].Cell_Building();
 			if (bptr != NULL) {
 				if (bptr->Class->IsRefinery || bptr->Class->IsWeeder) {
 					Assign_Destination(&Map[Nearby_Location(bptr)]);
 				}
 			}
-			Assign_Mission(MISSION_GUARD);
+			// Unlike MISSION_GUARD, this starts to harvest again if there is something to harvest.
+			Assign_Mission(MISSION_GUARD_AREA);
 			break;
 
 	}
@@ -4417,7 +4350,7 @@ int UnitClass::Do_MISSION_GUARD(void)
 		}
 	}
 
-	if (needs_dock || (Class->IsToHarvest && House->IsTiberiumShort)) {
+	if (needs_dock) {
 		if (Rule->BuildConst.Is_In_List(Class->DeploysInto) && House->IsBaseBuilding && !House->Is_Human_Player()) {
 			Assign_Mission(MISSION_UNLOAD);
 			return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
@@ -5112,6 +5045,7 @@ void UnitClass::Overrun_Square(Cell const & cell, bool threaten)
 						IsOwnedByPlayer = ((InfantryClass *)object)->IsOwnedByPlayer;
 						Detach_All(false);
 						Captured(((InfantryClass *)object)->House);
+						EnteredByInfType = ((InfantryClass *)object)->Class->HeapID;
 						object->Delete_Me();
 						object = next;
 					} else {
@@ -6550,6 +6484,35 @@ void UnitClass::Explode(void)
 			shakes = std::min(shakes, 6);
 			Shake_The_Screen(shakes);
 		}
+	}
+}
+
+
+// Leaves the load of an exploding harvester on the ground. A full one covers 9 cells.
+void UnitClass::Spill_Tiberium(void)
+{
+	static FacingType const _scatter_facing[] = {FACING_NONE, FACING_E, FACING_NW, FACING_NE, FACING_S, FACING_SE, FACING_N, FACING_SW, FACING_W};
+
+	int const total = Storage.Get_Total_Amount();
+	if (total <= 0 || Scen->Special.IsHarvesterImmune || (!Class->IsExploding && !Has_Ability(ABILITY_EXPLODES))) {
+		return;
+	}
+
+	// A vehicle that falls into water only makes a splash.
+	if (HeightAGL <= 10 && IsToExplode && Map[Get_Coord()].Land_Type() == LAND_WATER) {
+		return;
+	}
+
+	int const count = std::clamp((int)((double)total / (double)Class->Capacity * 9.0), 1, (int)ARRAY_SIZE(_scatter_facing));
+	Cell center = Center_Coord().As_Cell();
+	for (int index = 0; index < count; index++) {
+		// Adjacent_Cell takes FACING_NONE for northwest.
+		FacingType const facing = _scatter_facing[index];
+		Cell cell = facing == FACING_NONE ? center : Adjacent_Cell(center, facing);
+
+		// Each cell stands for an equal part of the load and gets the type in the middle of it.
+		int const slot = Storage.Slot_Of_Unit((2 * index + 1) * total / (2 * count));
+		Map[cell].Place_Tiberium((TiberiumType)slot, Scen->RandomNumber(0, 2));
 	}
 }
 

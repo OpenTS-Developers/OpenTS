@@ -493,6 +493,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		// In minutes. If this isn't above 0, the value from the general rules is used.
 		double ReloadRate;
 
+		// Only for vehicles and aircraft. Buildings use SurvivorRate and SurvivorDivisor.
+		int CrewCount;
+
 		/*
 		 * Should this unit not be scored when killed, granting no points, XP, or being counted on kill counters.
 		 * This also makes the unit not be added or removed to the owner house object totals.

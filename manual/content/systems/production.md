@@ -95,8 +95,6 @@ RecheckPrerequisites=no ; boolean, checks again when a building is lost
 
 When a player loses a prerequisite, the cameo normally stays on the sidebar. With `RecheckPrerequisites=yes`, it disappears until the player has the building again. If the unit or building is already in production, it is canceled, and the player gets back what was paid.
 
-Don't use an [upgrade](/keys/powersupbuilding/) as a prerequisite, because it can stop counting when the player places another building. Use the building that the upgrade is placed on.
-
 ### Prerequisite groups
 
 A group in `Prerequisite` means that any one building from its list is enough. `Prerequisite=POWER` needs a building from `PrerequisitePower`:

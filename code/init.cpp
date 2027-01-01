@@ -91,7 +91,6 @@
 #include "getcpu.h"
 #include "globals.h"
 #include "goptions.h"
-#include "headless.h"
 #include "houstype.h"
 #include "incdec.h"
 #include "infatype.h"
@@ -103,13 +102,13 @@
 #include "keyboard.h"
 #include "language/language.h"
 #include "laser.h"
-#include "launcher.h"
+#include "launch/headless.h"
+#include "launch/launcher.h"
 #include "light.h"
 #include "lightcon.h"
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainopt.h"
-#include "mapcapture.h"
 #include "mapsel.h"
 #include "misc.h"
 #include "mixfile.h"
@@ -132,6 +131,7 @@
 #include "ramfile.h"
 #include "revent.h"
 #include "rndstraw.h"
+#include "replay/replayplayback.h"
 #include "rules.h"
 #include "saveload.h"
 #include "savemgr.h"
@@ -160,6 +160,7 @@
 #include "ui/screens/campaign/uicampaign.h"
 #include "ui/screens/diplomacy/uidiplomacy.h"
 #include "ui/screens/menu/uimenu.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/screens/version/uiversion.h"
 #include "ui/uienginehost.h"
 #include "uicontrol.h"
@@ -385,7 +386,7 @@ int Init_Game(int , char * [])
 	/*
 	**	Play the startup animation.
 	*/
-	if (!Launch::Replaces_Menu()) {
+	if (!Launcher.Replaces_Menu()) {
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -617,6 +618,17 @@ void Prepare_Side_Roster(void)
 
 
 /// <summary>
+/// Call this before every new game.
+/// </summary>
+void Reset_Match_State(void)
+{
+	SaveManager.Reset_Multiplayer_Save_State();
+	EventClass::Reset_Announcements();
+	Session.Reset_Departures();
+}
+
+
+/// <summary>
 /// The campaigns of the base game aren't available while an addon is enabled.
 /// </summary>
 bool Campaign_Available(CampaignClass * campaign)
@@ -728,10 +740,7 @@ static bool Init_Rules(void)
 	if (lang_file.Is_Available() == true) {
 		CCINIClass lang_ini;
 
-		// The digest of the file is wrong or missing.
-		if (lang_ini.Load(lang_file, true) > 1) {
-			return(false);
-		}
+		lang_ini.Load(lang_file, false);
 
 		Rule->Addition(lang_ini);
 	}
@@ -877,18 +886,16 @@ restart:
 	*/
 	if (!Debug_Map) {
 
-		if (Headless::Is_Active()) {
-			Headless::Run();
-			return(false);
-		}
-
 		/*
 		**	Menu selection processing loop
 		*/
-		Theme.Play_Song(Fetch_Main_Menu_Theme());
+		if (!Headless::Is_Active()) {
+			Theme.Play_Song(Fetch_Main_Menu_Theme());
+		}
 
-		if (Launch::Is_Game_Requested()) {
-			if (!Launch::Prepare(gameloaded)) {
+		// Returning false closes the game.
+		if (Launcher.Replaces_Menu()) {
+			if (!Launcher.Start(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -1122,14 +1129,16 @@ restart:
 	**	Don't carry stray keystrokes into game.
 	*/
 	Keyboard->Clear();
-	SaveManager.Reset_Multiplayer_Save_State();
-	EventClass::Reset_Announcements();
-	Session.Reset_Departures();
+	Reset_Match_State();
 
 	/*
 	**	Initialize the random number generator(s)
 	*/
-	Init_Random();
+	if (gameloaded || Session.LoadGame) {
+		Init_Random();
+	} else {
+		Seed_And_Draw_Players();
+	}
 
 	/*
 	**	Load the scenario.
@@ -1150,22 +1159,19 @@ restart:
 
 		Show_Mouse();
 
-		if (Session.Type != GAME_NORMAL) {
-			Draw_Player_Choices();
-			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
-		}
-
-		if (!Launch::Is_Active()) {
+		// A launched game already has its difficulty.
+		if (!Launcher.Has_Started()) {
 			Session.CampaignDifficulty = (DiffType)Options.Difficulty;
 			Session.CampaignCDifficulty = (DiffType)(DIFF_COUNT - 1 - Options.Difficulty);
 		}
 
-		if (Session.Type == GAME_NORMAL && !Launch::Is_Active()) {
+		// All other games already have their speed.
+		if (Session.Type == GAME_NORMAL && !Launcher.Has_Started()) {
 			Session.Options.GameSpeed = Options.GameSpeed;
 		}
 
-		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launch::Is_Active()) {
-			if (!Start_Scenario(Scen->ScenarioName, true, Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
+		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launcher.Has_Started()) {
+			if (!Start_Scenario(Scen->ScenarioName, true, Launcher.Has_Started() ? Scen->Campaign : CAMPAIGN_NONE)) {
 				if (Debug_Map) {
 					return(false);
 				} else {
@@ -1184,7 +1190,7 @@ restart:
 
 		// Loading the mission has reset the global variables, so set those from the launch file
 		// now.
-		if (Launch::Is_Active() && Session.Type == GAME_NORMAL) {
+		if (Launcher.Has_Started() && Session.Type == GAME_NORMAL) {
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
@@ -1195,7 +1201,7 @@ restart:
 			DebugString("[Launch] The campaign continues from stage %d.\n", Scen->Stage);
 		}
 
-		Launch::Scenario_Started();
+		Launcher.On_Scenario_Started();
 
 		if (Special.IsFromInstall == true) {
 			Show_Mouse();
@@ -1207,9 +1213,10 @@ restart:
 	DebugString("IsTGrowth = %d\n", Special.IsTGrowth);
 	DebugString("IsTSpread = %d\n", Special.IsTSpread);
 
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	// A replay has no connections, and this would delete the saves of the last match.
+	if (Session.Is_Connected()) {
 		Session.Create_Connections();
-		Launch::Announce_Master();
+		Launcher.Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
 
 		if (Session.Type == GAME_IPX) {
@@ -1440,37 +1447,12 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
-			Launch::Request_File(&original[strlen("-LAUNCH=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
-			// Options with Note_Switch can't be used together with -LAUNCH=.
-			Launch::Note_Switch("-CAPTUREMAP=");
-			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
-			Launch::Note_Switch("-CAPTUREOUT=");
-			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
-			Launch::Note_Switch("-CAPTURE=");
-			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
-			continue;
-		}
-
-		if (stricmp(string, "-SPAWN") == 0) {
-			Launch::Request_Spawn_File();
+		// This only stores the option. Launcher.Read_Request uses it later.
+		if (Launcher.Parse_Switch(original)) {
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
-			Launch::Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1511,10 +1493,6 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		// Release builds ignore this option, but it still can't be used together with -LAUNCH=.
-		if (strstr(string, "-SEED")) {
-			Launch::Note_Switch("-SEED");
-		}
 #ifdef _DEBUG
 		/*
 		**	Specify the random number seed (for debugging)
@@ -1594,98 +1572,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 	}
-	return(Launch::Read_Request());
-}
-
-
-/***************************************************************************
- * Init_Random -- Initializes the random-number generator                  *
- *                                                                         *
- * INPUT:                                                                  *
- *      none.                                                              *
- *                                                                         *
- * OUTPUT:                                                                 *
- *      none.                                                              *
- *                                                                         *
- * WARNINGS:                                                               *
- *      none.                                                              *
- *                                                                         *
- * HISTORY:                                                                *
- *   12/04/1995 BRR : Created.                                             *
- *=========================================================================*/
-void Init_Random(void)
-{
-	DebugString("Init random number\n");
-	/*
-	**	Do nothing if we've loaded a multiplayer game; the random number
-	**	generator is initialized by loading the game.
-	*/
-	if (Session.LoadGame) {
-		return;
-	}
-
-	/*
-	**	Initialize the random number Seed.  For multiplayer, this will have been done
-	**	in the connection dialogs.  For single-player games, init the Seed to a
-	**	random value.
-	*/
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
-
-	#ifdef WIN32
-		/*
-		**	Gather some "random" bits from the system timer. Actually, only the
-		**	low order millisecond bits are secure. The other bits could be
-		**	easily guessed from the system clock (most clocks are fairly accurate
-		**	and thus predictable).
-		*/
-		SYSTEMTIME t;
-		GetSystemTime(&t);
-		CryptRandom.Seed_Byte(t.wMilliseconds);
-		CryptRandom.Seed_Bit(t.wSecond);
-		CryptRandom.Seed_Bit(t.wSecond>>1);
-		CryptRandom.Seed_Bit(t.wSecond>>2);
-		CryptRandom.Seed_Bit(t.wSecond>>3);
-		CryptRandom.Seed_Bit(t.wSecond>>4);
-		CryptRandom.Seed_Bit(t.wMinute);
-		CryptRandom.Seed_Bit(t.wMinute>>1);
-		CryptRandom.Seed_Bit(t.wMinute>>2);
-		CryptRandom.Seed_Bit(t.wMinute>>3);
-		CryptRandom.Seed_Bit(t.wMinute>>4);
-		CryptRandom.Seed_Bit(t.wHour);
-		CryptRandom.Seed_Bit(t.wDay);
-		CryptRandom.Seed_Bit(t.wDayOfWeek);
-		CryptRandom.Seed_Bit(t.wMonth);
-		CryptRandom.Seed_Bit(t.wYear);
-	#else
-
-		/*
-		**	Gather some "random" bits from the DOS mode timer.
-		*/
-		struct timeb t;
-		ftime(&t);
-		CryptRandom.Seed_Byte(t.millitm);
-		CryptRandom.Seed_Byte(t.time);
-	#endif
-
-		/*
-		**	Set the optional user-specified seed
-		*/
-		if (CustomSeed) {
-			Seed = int(*CustomSeed);
-		} else {
-			CryptRandom.Get(&Seed, sizeof(Seed));
-			Seed = GetTickCount();
-			//srand(time(NULL));
-			//Seed = rand();
-		}
-	}
-
-	/*
-	**	Initialize the random-number generators
-	*/
-	DebugString("Seed is %08x\n", Seed);
-	Scen->RandomNumber = Seed;
-	NonCriticalRandomNumber = Seed;
+	return(Launcher.Read_Request());
 }
 
 
@@ -4899,7 +4786,7 @@ class RepeatLastAircraftCommandClass : public CommandClass
 
 static bool Quick_Save_Allowed(void)
 {
-	if (!ScenarioActive || Scen->IsInputLocked) {
+	if (!ScenarioActive || Scen->IsInputLocked || Session.Is_Replay()) {
 		return(false);
 	}
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
@@ -4977,6 +4864,10 @@ class IncreaseGameSpeedCommandClass : public CommandClass
 
 		virtual void Execute(void) const override
 		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Change_Speed(1);
+				return;
+			}
 			if (Session.Is_Network_Game()) return;
 
 			int game_speed = Session.Pending_Game_Speed();
@@ -4996,12 +4887,67 @@ class DecreaseGameSpeedCommandClass : public CommandClass
 
 		virtual void Execute(void) const override
 		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Change_Speed(-1);
+				return;
+			}
 			if (Session.Is_Network_Game()) return;
 
 			int game_speed = Session.Pending_Game_Speed();
 			game_speed += 1;
 
 			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+
+class ReplayPauseCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayPause"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_PAUSE)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_PAUSE_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Toggle_Pause();
+			}
+		}
+};
+
+
+class ReplayStepCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayStep"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_STEP)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_STEP_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Step_Frame();
+			}
+		}
+};
+
+
+class ReplayBarCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayBar"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_BAR)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_BAR_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				UI_Replay_Bar_Toggle();
+			}
 		}
 };
 
@@ -5108,15 +5054,9 @@ class DeleteWaypointCommandClass : public CommandClass
 // Only assigns the key if both the key and the command are free.
 static void Claim_Free_Key(KeyNumType key, CommandClass const * command)
 {
-	if (HotkeyCommands.Is_Present(key)) {
-		return;
+	if (!HotkeyCommands.Is_Present(key) && !Has_Hotkey(command->Get_Unique_Name())) {
+		HotkeyCommands.Add_Index(key, command);
 	}
-	for (int index = 0; index < HotkeyCommands.Count(); index++) {
-		if (HotkeyCommands.Fetch_By_Position(index) == command) {
-			return;
-		}
-	}
-	HotkeyCommands.Add_Index(key, command);
 }
 
 
@@ -5272,6 +5212,9 @@ static void Init_Commands(void)
 	AllCommands.Add(new QuickLoadCommandClass);
 	AllCommands.Add(new IncreaseGameSpeedCommandClass);
 	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
+	AllCommands.Add(new ReplayPauseCommandClass);
+	AllCommands.Add(new ReplayStepCommandClass);
+	AllCommands.Add(new ReplayBarCommandClass);
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);
@@ -5351,6 +5294,17 @@ void Execute_Command(char const * name)
 			break;
 		}
 	}
+}
+
+
+bool Has_Hotkey(char const * name)
+{
+	for (int index = 0; index < HotkeyCommands.Count(); index++) {
+		if (strcmp(HotkeyCommands.Fetch_By_Position(index)->Get_Unique_Name(), name) == 0) {
+			return(true);
+		}
+	}
+	return(false);
 }
 
 

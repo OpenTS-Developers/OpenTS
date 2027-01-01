@@ -2,7 +2,7 @@
 command_id: launch:tournament-time
 ---
 
-`-TIME=30` ends the match after 30 minutes at 15 fps. At a higher game speed, these pass faster. The option works in LAN games and in matches that a [client](/formats/spawn-ini/) starts, but not in skirmish or missions.
+`-TIME=30` ends the match after 30 minutes at 15 fps. At a higher game speed, these pass faster. The option works in LAN games and in matches that a [client](/formats/spawn-ini/) starts, but not in skirmish, missions or replays.
 
 When the time is up, the player with the highest [score](/systems/leaving-a-match/#score-screen) wins, and all others lose, even allies of the winner. The winner can also be an AI player or somebody who was already defeated. If several players have the highest score, only one of them wins.
 

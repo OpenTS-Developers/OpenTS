@@ -1,0 +1,30 @@
+<!--
+	*************************************************************************
+	                              O P E N  T S
+	*************************************************************************
+	SPDX-License-Identifier: GPL-3.0-or-later
+	Copyright 2026 OpenTS contributors
+
+	See LICENSE.md for applicable additional terms and warranty disclaimers.
+-->
+<rml>
+<head>
+	<title>Replay</title>
+	<link type="text/template" href="dialog.rml"/>
+	<link type="text/rcss" href="replaybar.rcss"/>
+</head>
+<body template="dialog" data-model="replaybar">
+	<div id="timeline">
+		<span id="time">{{time}}</span>
+		<progress id="progress" max="1000" direction="right" data-attr-value="progress"/>
+		<span id="length">{{length}}</span>
+	</div>
+	<div id="controls">
+		<button id="slower" data-class-disabled="!canslow" tip="Slower" data-event-click="queue('slower')">-</button>
+		<button id="speed" class="trough" tip="Back to normal speed" data-event-click="queue('speed')">{{speed}}</button>
+		<button id="faster" data-class-disabled="!canspeed" tip="Faster" data-event-click="queue('faster')">+</button>
+		<button id="pause" data-class-disabled="over" data-event-click="queue('pause')"><span data-if="paused">Play</span><span data-if="!paused">Pause</span></button>
+		<button id="hide" data-event-click="queue('hide')">Hide</button>
+	</div>
+</body>
+</rml>

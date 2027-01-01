@@ -39,8 +39,10 @@
 #include "globals.h"
 #include "house.h"
 #include "language/language.h"
+#include "queue.h"
 #include "restate.h"
 #include "scenario.h"
+#include "session.h"
 #include "ui/screens/abort/uiabort.h"
 #include "ui/screens/gameopt/uigameopt.h"
 
@@ -61,6 +63,10 @@ void Game_Options_Dialog(void)
 			SpecialDialog = SDLG_ABORT;
 			break;
 
+		case UI_GAME_OPTIONS_LEAVE:
+			Queue_Exit();
+			break;
+
 		default:
 			break;
 	}
@@ -71,15 +77,10 @@ void Game_Options_Dialog(void)
 		Restate_Mission(Scen);
 	}
 
-	IgnoreInput = Scen->IsInputLocked;
-
 	if (choice == UI_GAME_OPTIONS_LOAD) {
-		// Match the mouse pointer to the game that was loaded.
-		if (MouseCursor->Is_Hidden() == false && Scen->IsInputLocked == 1) {
-			Hide_Mouse();
-		} else if (MouseCursor->Is_Hidden() == true && Scen->IsInputLocked == 0) {
-			Show_Mouse();
-		}
+		Restore_Scenario_Input_Lock();
+	} else {
+		IgnoreInput = Scen->IsInputLocked;
 	}
 
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
@@ -91,7 +92,8 @@ void Game_Options_Dialog(void)
 /// </summary>
 void Request_Options_Menu(void)
 {
-	if (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie) {
+	// In a replay, the player can open the menu at any time.
+	if (!Session.Is_Replay() && (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie)) {
 		return;
 	}
 	OptionsMenuRequested = true;

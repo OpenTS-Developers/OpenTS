@@ -42,7 +42,7 @@ Its side determines:
 
 - the artwork of the sidebar and the messages of EVA, which come from the [archives of the side](/formats/mix/#side-archives)
 - which [music](/systems/music/) is played, if a track is limited to certain sides
-- the [survivors](/systems/destruction-and-debris/#survivor-types) of its vehicles and buildings, and the [disguise](/systems/capture/#disguise) of its spies
+- the [survivors](/systems/destruction-and-debris/#survivor-types) of its vehicles, aircraft and buildings, and the [disguise](/systems/capture/#disguise) of its spies
 - its [hunter-seeker](/systems/superweapons/#hunter-seekers)
 - the power plants, walls and wall towers in the [base of the AI](/systems/ai-base-building/)
 
@@ -68,7 +68,7 @@ Side=                   ; side from [Sides], only needed if no side lists the co
 Color=                  ; ColorScheme, for missions, default is the first one
 ```
 
-1. Add it at the end of `[Houses]` and keep the four original countries first, because missions and random maps depend on [the order](/formats/rules-registries/#new-types). Don't use more than 32 countries.
+1. Add it at the end of `[Houses]` and keep the four original countries first, because missions depend on [the order](/formats/rules-registries/#new-types). Don't use more than 32 countries.
 2. Choose its side with `Side`, or add it to a side [in `[Sides]`](/formats/rules-registries/#sides).
 3. Add it to the [`Owner`](/keys/owner/) of everything that it can build, without spaces: `Owner=GDI,SOMECOUNTRY`. Start with an MCV from [`BaseUnit`](/keys/baseunit/) and its Construction Yard. Otherwise, players may start with the MCV of another country. For other units at the start of a match, see [`AllowedToStartInMultiplayer`](/keys/allowedtostartinmultiplayer/).
 4. The [AI](/systems/ai-base-building/) chooses its buildings from lists such as [`BuildPower`](/keys/buildpower/), [`BuildRefinery`](/keys/buildrefinery/), [`ConcreteWalls`](/keys/concretewalls/), [`EWGates`](/keys/ewgates/) and [`NSGates`](/keys/nsgates/). Add the country to the `Owner` of at least one building in each of them. If there are no walls or gates for the country, set [`AIBuildsWalls=no`](/keys/aibuildswalls/#scope-side) for its side.
@@ -109,9 +109,11 @@ In skirmish and multiplayer, nobody has to defeat a neutral country to win, and 
 
 :::danger
 
-Don't remove or rename the countries `Neutral` and `Special` or the color `LightGrey`. Skirmish and multiplayer games need them and can crash without them. Both countries also need `MultiplayPassive=yes`.
+Don't remove or rename the color `LightGrey`, or the game can crash. The countries `Neutral` and `Special` need `MultiplayPassive=yes`.
 
 :::
+
+The game always needs `Neutral` and `Special`. If a mod leaves one of them out of `[Houses]`, the game adds it as a neutral country.
 
 On skirmish and multiplayer maps, use `Neutral`. Everyone is allied with `Special` there, so engineers can't capture its buildings. Other neutral countries are only useful in missions, because the game doesn't add them to a match.
 

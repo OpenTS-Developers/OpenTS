@@ -1,6 +1,6 @@
 ---
 key: SimulateWhileUnfocused
-summary: Whether missions and skirmish games continue while another program is in front.
+summary: Whether missions, skirmish games and replays continue while another program is in front.
 section: game-options#game-speed
 see_also: [ToolTips, AltToRally]
 when_omitted:

@@ -252,13 +252,14 @@ Most other mistakes, such as an unknown property or value, only cause a line in 
 | `sound.rml` | Sound options |
 | `gamectrl.rml` | Game settings, such as speed and scrolling |
 | `keyboard.rml` | Hotkeys |
-| `gameopt.rml` | Options during a match |
+| `gameopt.rml` | Options during a match or replay |
 | `abort.rml` | Question whether to abort the mission |
 | `restate.rml` | Mission objectives |
 | `savegame.rml` | Loading, saving and deleting saved games |
 | `message.rml` | Message boxes, except for errors like `Cannot open` |
 | `wait.rml` | Messages while a game is saved or loaded |
 | `diplomacy.rml` | [Diplomacy panel](/systems/chat/#diplomacy-panel) |
+| `replaybar.rml` | [Replay bar](/systems/replays/#replay-bar) |
 | `reconnect.rml` | [Waiting for players](/systems/reconnect-dialog/) with a bad connection |
 | `desync.rml` | Out of sync |
 | `gametip.rml` | [Tooltips](#tooltips) on the map and the sidebar |

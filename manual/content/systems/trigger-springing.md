@@ -302,7 +302,7 @@ A flare shows the player where something is about to happen, such as the arrival
 
 ```ini title="rules.ini"
 [AudioVisual]
-DropZoneAnim=           ; AnimType, required for the action
+DropZoneAnim=           ; AnimType
 DropZoneRadius=4        ; float, cells, only whole cells count
 ```
 

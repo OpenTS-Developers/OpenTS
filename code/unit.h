@@ -237,6 +237,7 @@ class UnitClass : public FootClass
 
 		MissionType Idle_Guard_Mission(void) const;
 		int Queue_Wait_Distance(BuildingClass * dock) const;
+		void Spill_Tiberium(void);
 
 		static int Visceroid_Fire_List[FACING_COUNT];
 

@@ -323,8 +323,6 @@ class BuildingTypeClass : public TechnoTypeClass
 
 		bool IsGate;
 
-		bool IsSAM;
-
 		bool IsConstructionYard;
 
 		bool IsNukeSilo;

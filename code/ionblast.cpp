@@ -27,6 +27,7 @@
 #include "goptions.h"
 #include "infantry.h"
 #include "rules.h"
+#include "savestream.h"
 #include "tactical.h"
 #include "unit.h"
 #include "vector.h"
@@ -94,11 +95,17 @@ void IonBlastClass::AI(void)
 		Coord coord;
 
 		if (Map[Position].Land_Type() == LAND_WATER) {
-			new AnimClass(Rule->SplashList[Rule->SplashList.Count() - 1], Position + Coord(0,0,5), 0, 1, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+			if (Rule->SplashList.Count() > 0) {
+				new AnimClass(Rule->SplashList[Rule->SplashList.Count() - 1], Position + Coord(0,0,5), 0, 1, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+			}
 		} else {
-			new AnimClass(Rule->IonBlast, Position + Coord(0,0,5), 0, 1, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+			if (Rule->IonBlast != NULL) {
+				new AnimClass(Rule->IonBlast, Position + Coord(0,0,5), 0, 1, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+			}
 		}
-		new AnimClass(Rule->IonBeam, Position + Coord(0,0,5), 0, 1, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+		if (Rule->IonBeam != NULL) {
+			new AnimClass(Rule->IonBeam, Position + Coord(0,0,5), 0, 1, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+		}
 
 		if (Map[Position].IsUnderBridge) {
 			coord.X = Position.X;
@@ -309,6 +316,22 @@ void IonBlastClass::Delete_All(void)
 {
 	while (IonBlasts.Count()) {
 		delete IonBlasts[0];
+	}
+}
+
+
+void IonBlastClass::Serialize(SaveStreamClass & stream)
+{
+	int count = IonBlasts.Count();
+	stream.Serialize(count);
+
+	for (int i = 0; i < count && !stream.Was_Error(); i++) {
+		if (stream.Is_Loading()) {
+			// The constructor adds it to IonBlasts.
+			new IonBlastClass(COORD_NONE);
+		}
+		stream.Serialize(IonBlasts[i]->Position);
+		stream.Serialize(IonBlasts[i]->Lifetime);
 	}
 }
 

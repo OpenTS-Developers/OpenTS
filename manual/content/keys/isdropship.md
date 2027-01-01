@@ -12,6 +12,4 @@ It only changes how the aircraft flies and lands. To transport infantry, also se
 
 It never lowers its nose or rolls in turns, and [`PitchSpeed`](/keys/pitchspeed/) has no effect.
 
-:::danger
-The animation `DROPLAND` plays shortly before it lands. Don't remove it from `[Animations]` in `rules.ini`, or the game crashes.
-:::
+The animation `DROPLAND` plays shortly before it lands.

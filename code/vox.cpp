@@ -17,6 +17,7 @@
 
 #include "audio/audioengine.h"
 #include "globals.h"
+#include "replay/replayplayback.h"
 #include "stimer.h"
 #include "timer.h"
 #include "voxqueue.h"
@@ -681,6 +682,9 @@ void Speak(VoxType voice, bool now)
 		return;
 	}
 	if (!SpeechEnabled && Is_Eva_Line(voice)) {
+		return;
+	}
+	if (ReplayPlayback.Is_Sound_Off()) {
 		return;
 	}
 

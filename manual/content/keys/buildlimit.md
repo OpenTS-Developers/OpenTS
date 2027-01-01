@@ -10,7 +10,7 @@ when_omitted:
 With a positive limit, everything that the player owns counts, including captured units, those from crates and those from the start of the game. So do those in production and in the queue. Two other things count as well:
 
 - For a vehicle with [`DeploysInto`](/keys/deploysinto/), the buildings that it deploys into. A limit for the MCV includes the Construction Yards.
-- For infantry with [`VehicleThief=yes`](/keys/vehiclethief/), the vehicles that they have stolen, except aircraft.
+- For infantry with [`VehicleThief=yes`](/keys/vehiclethief/), the vehicles that they have stolen, even when deployed, except aircraft.
 
 With a negative limit, only what the player has built counts.
 

@@ -67,7 +67,7 @@ This trigger from an original mission waits until local variable `23` is set, an
 
 If the owner doesn't take part in the game, the trigger doesn't exist.
 
-With Transferable, engineers, thieves and vehicle thieves pass on their tag to the building or vehicle that they take over. It replaces the tag there. The crew that gets out of a destroyed vehicle also receives the tag of the vehicle. If one of several linked triggers is transferable, this applies to the whole tag.
+With Transferable, engineers, thieves and vehicle thieves pass on their tag to the building or vehicle that they take over. It replaces the tag there. The crew that gets out of a destroyed vehicle or aircraft also receives its tag. If one of several linked triggers is transferable, this applies to the whole tag.
 
 ## Events
 
@@ -112,9 +112,11 @@ Waypoints in the last field are written in letters:
 | `A` to `Z` | `0` to `25` |
 | `AA` to `AZ` | `26` to `51` |
 | `BA` to `BZ` | `52` to `77` |
-| `CA` to `CW` | `78` to `100` |
+| `CA` to `CZ` | `78` to `103` |
+| `ZA` to `ZZ` | `676` to `701` |
+| `AAA` to `AAZ` | `702` to `727` |
 
-There are no higher ones. If the action needs a waypoint there, don't write a number, or the game can crash. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the number of the waypoint as their value instead.
+The letters go on like this up to `AVLG`, waypoint `32766`. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the number of the waypoint as their value instead.
 
 ## Tags
 

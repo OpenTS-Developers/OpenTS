@@ -243,7 +243,7 @@ A lost connection to the master doesn't change who it is. The computers only cha
 
 The host decides for everyone after a desync and about loading a multiplayer save. This doesn't have to be the master. In a match started by a client, it is the player who has [announced themselves as host](/formats/spawn-ini/#the-host). If nobody has, or this player has left, and in LAN games, it is the human player with the lowest house number. Observers count too.
 
-A computer only looks at the players to whom it still has a connection, and at its own player. So the next host can decide as soon as the connection to the old one is closed, even while the match is stopped. If the computers notice this at different times, they have different hosts for a moment. While the out-of-sync window is open, a decision from the new host then waits on such a computer until it has closed the connection to the old one. Otherwise, a computer refuses decisions from a player who isn't its own host.
+A computer only looks at the players to whom it still has a connection, and at its own player. So the next host can decide as soon as the connection to the old one is closed, even while the match is stopped. If the computers notice this at different times, they have different hosts for a moment. While the out-of-sync window is open, a decision from the new host then waits on such a computer until it has closed the connection to the old one. Otherwise, a computer rejects decisions from a player who isn't its own host.
 
 ## Removing a player
 
@@ -257,7 +257,7 @@ On this frame, every computer does the same:
 2. It deletes the timing report of the player, and chooses a new master if necessary.
 3. Unless the player was an observer, the AI takes over the base or the player is defeated. In LAN games, the AI takes over. In a match started by a client, `AutoSurrender` in the [launch file](/formats/spawn-ini/#game-options) sets this, and the default is defeat.
 
-The computer of a player who is reported refuses the report of anyone it is [still connected to](/systems/network-packet-validation/#players-and-settings).
+The computer of a player who is reported rejects the report of anyone it is [still connected to](/systems/network-packet-validation/#players-and-settings).
 
 ## Packet contents
 
@@ -343,7 +343,7 @@ An "object" is a unit, building or other target with 8 bytes, a type (i32) and a
 
 The game never creates `EMPTY`, `OPTIONS`, `ANIMATION`, `SPECIAL`, `MESSAGE`, `RESPONSE_TIME`, `ADDPLAYER`, `PROCESS_TIME`, `PAGEUSER`, `LATENCYFUDGE` and `CHAT_PROOF` in a network game. What it does when it receives one:
 
-- `EMPTY`, `ANIMATION`, `SPECIAL` and `PROCESS_TIME` are [refused](/systems/network-packet-validation/#checks-for-all-commands).
+- `EMPTY`, `ANIMATION`, `SPECIAL` and `PROCESS_TIME` are [rejected](/systems/network-packet-validation/#checks-for-all-commands).
 - `RESPONSE_TIME` still changes the look-ahead, if the master has sent it and the value is [allowed](/systems/network-packet-validation/#timing).
 - `LATENCYFUDGE` stores its value and shows the other players a message that the setting was changed. The timing doesn't use the value.
 - The others have no effect on the match.
@@ -365,7 +365,7 @@ Everything that a frame calculates has to be the same on every computer:
 2. Add its data to the union in `EventClass`, with types of a fixed size and without pointers. It can have up to 36 bytes. `EventClass` has to stay at 46 bytes, because the size of command packets is calculated from it.
 3. Add its size to `EventLength` and its name to `EventNames` in `code/_event.cpp`, at the same position. The compiler doesn't notice a missing entry. A missing size counts as 0, so the other players get the command without its data, and the match goes out of sync. A missing name is a null pointer.
 4. Add an `Execute_` function and its case in `EventClass::Execute` in `code/event.cpp`.
-5. Check everything that comes from the network before using it, above all indexes. If the command is for a unit or building, add it to `EventClass::Subject`, which checks the owner. A new reason for a refusal needs an entry in `RejectReason` and, at the same position, in `RejectReasonNames`. Also add it to `Is_Announced` if an unmodified game can never cause it.
+5. Check everything that comes from the network before using it, above all indexes. If the command is for a unit or building, add it to `EventClass::Subject`, which checks the owner. A new reason for a rejection needs an entry in `RejectReason` and, at the same position, in `RejectReasonNames`. Also add it to `Is_Announced` if an unmodified game can never cause it.
 6. Update `tests/netpacket/netcontract.cpp`. It checks the numbers from 35 on, `LAST_EVENT`, the size of `EventClass`, and the data sizes of the production commands and of those from 36 on. It doesn't notice when two commands below 35 are exchanged.
 7. Raise the [version](/systems/network-synchronization/#versions).
 
@@ -390,7 +390,7 @@ The first change in a release cycle to the commands, to a packet of the global c
 
 ## Debug log
 
-These lines in the [debug log](/using/debug-logging/) show what the synchronization does. The lines for refused packets are on [Network packet validation](/systems/network-packet-validation/#finding-the-reason).
+These lines in the [debug log](/using/debug-logging/) show what the synchronization does. The lines for rejected packets are on [Network packet validation](/systems/network-packet-validation/#finding-the-reason).
 
 | Line | Meaning |
 | --- | --- |

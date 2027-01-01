@@ -19,6 +19,8 @@ related:
 
 When a multiplayer match goes [out of sync](/systems/reconnect-dialog/#out-of-sync-games), the game writes a report on the computer of each player who notices it. You don't have to turn anything on.
 
+It also writes one when a [replay](/using/command-line/#replay) plays out differently than the recorded match.
+
 ## Reporting a problem
 
 One report alone doesn't show what is different. **Send the reports of at least two players who saw each other as `Desynced`,** together with their [debug logs](/using/debug-logging/). Reports of players whose games were the same don't show the problem.

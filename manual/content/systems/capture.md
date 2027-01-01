@@ -46,7 +46,7 @@ With these settings, infantry can do something with a building or vehicle when i
 | `Engineer=yes` | [Captures](/systems/capture/#engineers) enemy buildings, repairs its owner's and allied buildings, and repairs [bridges](/systems/capture/#bridge-repair) | Yes |
 | `C4=yes` | Blows up buildings with a [charge](/systems/capture/#demolition-charges) | No |
 | `Agent=yes` and `Infiltrate=yes` | [Spies](/systems/capture/#spies) on buildings | Yes |
-| `VehicleThief=yes` | [Steals](/systems/capture/#vehicle-thieves) vehicles and landed aircraft | Yes, but usually comes out again when the vehicle is destroyed |
+| `VehicleThief=yes` | [Steals](/systems/capture/#vehicle-thieves) vehicles and landed aircraft | Yes, but usually comes out again when the vehicle or grounded aircraft is destroyed |
 
 The trigger event [Entered by...](/mapping/events/tevent-player-entered/) works for all of them, including spies. Attach it to the building or vehicle.
 
@@ -123,7 +123,7 @@ Repairable=yes          ; boolean, no prevents charges
 
 [CombatDamage]
 C4Delay=.03             ; float, minutes at 15 fps, until it explodes
-C4Warhead=              ; WarheadType, always set one with an AnimList
+C4Warhead=              ; WarheadType, always set one
 ```
 
 The charge destroys the building regardless of its health and armor, and even with `Immune=yes`, unless it is a [bridge repair hut](/keys/bridgerepairhut/) with `Immune=yes`. It can't be removed: the building also explodes if it is repaired or captured in the meantime. Until then, the building can't be sold or undeployed.
@@ -171,13 +171,13 @@ Players can't send a thief to a deployed vehicle or a train ([`IsTrain=yes`](/ke
 
 The vehicle keeps its health and rank. Passengers inside don't change sides, even when the new owner unloads them.
 
-When a stolen vehicle is destroyed, the thief normally gets out again and belongs to whoever owned the vehicle last. A stolen aircraft doesn't release its thief.
+When a stolen vehicle is destroyed, the thief normally gets out again, but not if a [passenger](/systems/transports/#losing-a-transport) does. The thief then belongs to whoever owned the vehicle last. The thief only gets out of a stolen aircraft if it is destroyed on the ground, but not on a landing pad.
 
 A thief of the AI looks for vehicles by itself on `Hunt`. On `Area Guard`, it only does so if it has a [`GuardRange`](/keys/guardrange/) and no weapon. With a weapon, it shoots at vehicles in range instead.
 
 ## Disguise
 
-Disguised infantry looks like another infantry type to all other players, including allies:
+Disguised infantry looks like another infantry type to enemies:
 
 ```ini title="rules.ini"
 [SOMEINFANTRY]          ; InfantryType
@@ -190,7 +190,7 @@ Disguise=               ; InfantryType, what it looks like
 Disguise=               ; InfantryType, default is the one in [General]
 ```
 
-They see it in their own color, even on the radar, as if it belonged to them. Only its owner sees what it really is. It doesn't lose the disguise when it moves, fires or is hit.
+They see it in their own color, even on the radar, as if it belonged to them. Its owner and allies see what it really is. It doesn't lose the disguise when it moves, fires or is hit.
 
 Units and buildings don't attack disguised infantry automatically. But players can order an attack on it, units that it attacks can retaliate, and explosions damage it.
 
@@ -208,7 +208,7 @@ DetectDisguise=no       ; boolean
 AIDetectDisguise=no     ; boolean, all units and buildings of the AI
 ```
 
-Players still see the disguise. Neither setting changes the artwork, the color or the radar.
+Enemy players still see the disguise. Neither setting changes the artwork, the color or the radar.
 
 ## Fear
 
@@ -258,7 +258,7 @@ Cyborg=no               ; boolean
 Fearless=no             ; boolean, set it to yes for cyborgs
 
 [AudioVisual]
-InfantryExplode=        ; AnimType, required, when it loses its legs or dies
+InfantryExplode=        ; AnimType, when it loses its legs or dies
 
 [CombatDamage]
 BerzerkAllowed=no       ; boolean, goes berserk below half of its health

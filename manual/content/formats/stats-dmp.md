@@ -10,7 +10,7 @@ source_files:
 - code/queue.cpp
 - code/mainloop.cpp
 - code/utracker.cpp
-- code/spawner.cpp
+- code/launch/launchini.cpp
 extensions:
 - .DMP
 role: persistence

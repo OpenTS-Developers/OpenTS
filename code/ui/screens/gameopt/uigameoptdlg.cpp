@@ -21,6 +21,7 @@
 #include "scenario.h"
 #include "session.h"
 #include "ui/screens/gameopt/uigameopt.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/uienginehost.h"
 #include "ui/uishell.h"
 #include "ui/uiview.h"
@@ -55,6 +56,12 @@ class UIGameOptionsEngineServiceClass : public UIGameOptionsServiceClass
 		{
 			return(LoadOptionsClass().Load());
 		}
+
+		virtual void Toggle_Replay_Bar(void) override
+		{
+			UI_Replay_Bar_Toggle();
+			UI_Replay_Bar_Update();
+		}
 };
 
 }
@@ -63,6 +70,17 @@ class UIGameOptionsEngineServiceClass : public UIGameOptionsServiceClass
 void UI_Game_Options_State(UIGameOptionsState & state)
 {
 	state = UIGameOptionsState();
+	if (Session.Is_Replay()) {
+		state.Replay = true;
+		state.BarShown = UI_Replay_Bar_Is_Shown();
+		// The gameopt.rml of a mod can still have these buttons.
+		state.BriefingEnabled = false;
+		state.LoadEnabled = false;
+		state.SaveEnabled = false;
+		state.DeleteEnabled = false;
+		return;
+	}
+
 	state.Solo = (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH);
 
 	if (state.Solo) {

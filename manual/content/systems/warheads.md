@@ -164,7 +164,7 @@ MaxDamage=1000          ; integer, for each target
 Some targets are treated differently:
 
 - A building takes full damage if the explosion is on it and no unit is in the same cell. In all other cases, the distance to the center of the building counts.
-- Units in the air are only damaged by explosions above the ground, and only up to 1 cell away. For aircraft, only half of the distance counts.
+- Units in the air are only damaged by explosions above the ground, and only up to 1 cell away. For aircraft in the air, only half of the distance counts.
 - An explosion on a bridge doesn't damage anything on the ground, and one on the ground doesn't damage anything on the bridge, unless the bridge collapses.
 - The unit that fired normally isn't damaged by its own shot.
 
@@ -234,7 +234,7 @@ Bright=no               ; boolean, flash of light, not for projectiles
 Particle=               ; ParticleSystemType, releases one particle
 
 [CombatDamage]
-SplashList=             ; list of AnimTypes, required, for all warheads
+SplashList=             ; list of AnimTypes, for all warheads
 ```
 
 The first animation in `AnimList` is for 1 to 24 damage, the second for 25 to 49, and so on in steps of 25. The last one is also used for all higher damage. `SplashList` works the same way, but in steps of 35.

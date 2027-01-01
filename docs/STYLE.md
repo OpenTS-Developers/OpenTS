@@ -44,7 +44,7 @@ Outside of `code/audio` and `code/ui`, call `sin`, `cos`, `tan`, `asin`, `acos`,
 
 - Classes use PascalCase and mostly end in `Class` or `TypeClass`.
 - Functions are written `Like_This`.
-- Constants and enum values are in capitals, with a prefix for their part of the engine.
+- Constants and enum values are in capitals, with a prefix for their part of the engine. The values of an `enum class` don't repeat its name: `ResultCode::OK`.
 - Don't use the prefix `m_` in old classes.
 - Don't rename anything that other programs or files use, unless you handle the old name as well.
 

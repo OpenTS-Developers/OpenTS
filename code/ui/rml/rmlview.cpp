@@ -712,7 +712,7 @@ void UIRmlViewClass::Serve_Tip(void)
 	float x = TipAt.x;
 	float y = TipAt.y + UI_TIP_BELOW_POINTER * ratio;
 	x = (x + size.x >= bounds.x) ? bounds.x - size.x : x;
-	y = (y + size.y >= bounds.y) ? bounds.y - size.y : y;
+	y = (y + size.y >= bounds.y) ? TipAt.y - size.y : y;
 
 	tip->SetProperty(Rml::PropertyId::Left, Rml::Property((x < 0.0f) ? 0.0f : x, Rml::Unit::PX));
 	tip->SetProperty(Rml::PropertyId::Top, Rml::Property((y < 0.0f) ? 0.0f : y, Rml::Unit::PX));

@@ -1,6 +1,6 @@
 ---
 key: TiberiumDeathToVisceroid
-summary: Whether infantry killed by Tiberium and anything killed by gas turn into visceroids.
+summary: Whether infantry killed by Tiberium, and infantry or crewed units and buildings killed by gas, turn into visceroids.
 section: tiberium#visceroids
 see_also: [SmallVisceroid]
 when_omitted:

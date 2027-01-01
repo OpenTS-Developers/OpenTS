@@ -12,6 +12,7 @@
 #include "coord.h"
 
 template<class T> class DynamicVectorClass;
+class SaveStreamClass;
 
 class IonBlastClass
 {
@@ -27,6 +28,7 @@ class IonBlastClass
 		static void Clear_All(void);
 		static void Delete_All(void);
 		static void Draw_All(void);
+		static void Serialize(SaveStreamClass & stream);
 
 	private:
 		Coord Position;

@@ -8,6 +8,4 @@ when_omitted:
   value: "no"
 ---
 
-Set [`InfantryExplode`](/keys/infantryexplode/) in `[AudioVisual]`, or the game crashes when a cyborg loses its legs.
-
 Cyborgs are the only infantry that an [EMP](/systems/emp-pulse/) disables. [`ImmuneToEMP=yes`](/keys/immunetoemp/) prevents this.

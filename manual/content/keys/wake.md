@@ -8,8 +8,4 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Always set an animation, or the game crashes when a unit or debris falls into water, or when ice breaks below a unit.
-:::
-
 Vehicles with [`Underwater=yes`](/keys/underwater/) don't leave a trail.

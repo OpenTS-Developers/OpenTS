@@ -49,11 +49,11 @@ When a player is defeated, the match normally ends in these cases:
 - Only one player is left, or all remaining players are allied with each other. AI players count too, but neutral countries and observers don't.
 - No human player is left, even if several AI players are still fighting. So a skirmish ends when the player is defeated. If all human players are [observers](/systems/observers/#when-the-match-ends), it goes on.
 
-Everyone who hasn't been defeated wins. Defeated players lose, even if their allies win.
+Everyone who hasn't been defeated wins. Defeated players win with them if one of the winners is a human ally. If only AI allies are left, defeated players lose.
 
 With [`Paranoid=yes`](/systems/base-attacked/#ai-alliances), the defeat of an AI player also ends all alliances between the AI and human players. Players then have to defeat their former AI allies too.
 
-Triggers on the map can also end a match, with actions such as [Winner is...](/mapping/actions/taction-win/).
+Triggers on the map can also end a match, with actions such as [Winner is...](/mapping/actions/taction-win/). The losers then count as defeated on the score screen, but keep their units and buildings.
 
 When the match has been decided, it normally goes on for the time in [`SavourDelay`](/keys/savourdelay/) before it ends.
 

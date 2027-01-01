@@ -47,8 +47,6 @@ The names `E1` and `E2` can't be changed. Both infantry types have to exist, or 
 
 The infantry is elite if [`VeteranCap`](/keys/veterancap/) is `2`. With the default `1`, it is veteran. It lands close together on free cells near the target, so the player can also target water or a building. After landing, it attacks enemies nearby. The AI lands it near its own base.
 
-The pods need [animations](/systems/drop-pods/#artwork) in `DropPod` and `AtmosphereEntry`, or the game crashes.
-
 ## Teams in drop pods
 
 A trigger can bring a team of infantry in drop pods. The team needs these settings:
@@ -93,6 +91,8 @@ DropPodSpeed=40         ; integer, leptons per frame, just before landing
 
 The pod normally brakes while it falls. Its speed at the start is about a tenth of `DropPodHeight`, or `DropPodSpeed` if that is higher.
 
+Enemies can shoot at a falling pod with [`AA=yes`](/keys/aa/) weapons. The pod has no health of its own: the infantry inside takes the damage, and if it dies, the pod is destroyed.
+
 Pods nearly always come from the right side of the screen. Near the edges of the playable area, they can come from another side.
 
 ## Weapon
@@ -104,8 +104,8 @@ Falling drop pods can fire at their landing place:
 DropPodWeapon=          ; WeaponType, also adds a smoke trail
 
 [SOMEWEAPON]            ; WeaponType, list it in [Weapons]
-Damage=0                ; integer, above 0, each shot does twice as much
-Warhead=                ; WarheadType, required, needs an AnimList
+Damage=0                ; integer, 0 or more, each shot does twice as much
+Warhead=                ; WarheadType, required
 Report=                 ; list of VocTypes, set at least one
 ```
 
@@ -121,8 +121,8 @@ Two animations belong to each drop pod, one in the air and one on the ground:
 
 ```ini title="rules.ini"
 [AudioVisual]
-AtmosphereEntry=        ; AnimType, required, where the fall begins
-DropPod=                ; list of AnimTypes, required, where the pod lands
+AtmosphereEntry=        ; AnimType, where the fall begins
+DropPod=                ; list of AnimTypes, where the pod lands
 ```
 
 The falling pod is always drawn with `POD.SHP`, regardless of the infantry in it. The file needs two frames: the first for pods that come from the right, the second for pods from the left. It uses the unit palette with the color of the owner, and needs no shadow frames.

@@ -14,7 +14,7 @@ These are the names of the animations:
 
 | Name | When it plays |
 | --- | --- |
-| `Ready` | Standing. For a jumpjet, hovering in one place too. Only the first frame of each facing is shown |
+| `Ready` | Standing. Only the first frame of each facing is shown |
 | `Walk` | Walking |
 | `FireUp` | Firing while standing |
 | `Down`, `Up` | Lying down and getting up |
@@ -23,7 +23,7 @@ These are the names of the animations:
 | `Idle1`, `Idle2` | [Idle actions](/systems/capture/#idle-actions) |
 | `Die1`, `Die2` | Killed by a warhead with [`InfDeath=1`](/keys/infdeath/) or `InfDeath=2` |
 | `Die5` | Only for [`Doggie=yes`](/keys/doggie/), killed by a warhead with `InfDeath=4` or `InfDeath=5` |
-| `Hover`, `Fly` | [Jumpjet](/systems/locomotors/#jumpjets) in the air, slow and fast |
+| `Hover`, `Fly` | [Jumpjet](/systems/locomotors/#jumpjets) in the air: `Hover` when it moves slowly or not at all, `Fly` when it is fast |
 | `FireFly` | Jumpjet that fires in the air |
 | `Struggle` | Caught in a [web](/keys/webby/) |
 

@@ -8,6 +8,4 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Without an animation, the game crashes when a unit that isn't immune drives into fully grown veins.
-:::
+Without an animation, veins do no damage.

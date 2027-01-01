@@ -12,6 +12,7 @@
 #include "crc.h"
 
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,7 +65,8 @@ namespace StateHash
 
 	void Arm_Start(void);
 	void Clear_Start(void);
-	void Take_Start(void);
+	bool Take_Start(void);
+	std::optional<unsigned int> Start_Hash(void);
 	void Print_Start(FILE * fp);
 	void Log_Start(void);
 }

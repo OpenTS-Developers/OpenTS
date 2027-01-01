@@ -95,13 +95,11 @@ struct CellZoneStruct
 
 struct CellSubzoneStruct
 {
-	int SubzoneID[SUBZONE_COUNT];	// An index into SubzoneTracking, 0 for none.
+	int SubzoneID[SUBZONE_COUNT] = {};	// An index into SubzoneTracking, 0 for none.
 
-	int ZoneID;
+	int ZoneID = 0;
 
-	unsigned char Height;
-
-	char Unused1;
+	int Height = 0;	// In levels.
 };
 
 
@@ -112,6 +110,13 @@ struct SubzoneConnectionStruct
 
 	bool operator==(const SubzoneConnectionStruct & that) const { return(SubzoneID == that.SubzoneID); }
 	bool operator!=(const SubzoneConnectionStruct & that) const { return(SubzoneID != that.SubzoneID); }
+
+	template<typename S>
+	void Serialize(S & stream)
+	{
+		stream.Serialize(SubzoneID);
+		stream.Serialize(IsCrossBlock);
+	}
 
 	int SubzoneID;
 
@@ -132,6 +137,15 @@ struct SubzoneTrackingStruct
 
 	bool operator==(const SubzoneTrackingStruct & that) const { return(ParentSubzoneID == that.ParentSubzoneID && Passability == that.Passability); }
 	bool operator!=(const SubzoneTrackingStruct & that) const { return(ParentSubzoneID != that.ParentSubzoneID || Passability != that.Passability); }
+
+	template<typename S>
+	void Serialize(S & stream)
+	{
+		stream.Serialize(Connections);
+		stream.Serialize(ParentSubzoneID);
+		stream.Serialize(Passability);
+		stream.Serialize(ThreatRegion);
+	}
 
 	DynamicVectorClass<SubzoneConnectionStruct> Connections;
 

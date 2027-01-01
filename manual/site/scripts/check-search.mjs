@@ -178,7 +178,7 @@ await expectRoute('RTTI_VEINHOLEMONSTER', `${base}/reference/enums/rtti-type/`);
 await expectRoute('developer builds', `${base}/using/project-status/`);
 await expectRoute('Toggle follow state', `${base}/commands/follow/`);
 await expectRoute('Command-line help', `${base}/using/command-line/`);
-await expectEntry('CAPTUREMAP', `${base}/using/command-line/`, 'capture-map');
+await expectEntry('PICTUREMAP', `${base}/using/command-line/`, 'picture-map');
 await expectEntry('Quiet mode', `${base}/using/command-line/`, 'quiet');
 await expectRoute('MIX archives', `${base}/formats/mix/`);
 await expectRoute('RandomMap', `${base}/reference/map-seeds/`);

@@ -40,7 +40,7 @@ class Launch::Game
 		static constexpr int PLAYER_MAX = 8;
 		static constexpr int START_MAX = 8;
 
-		// The same as in the engine. launcherapply.cpp checks these.
+		// The same as in the engine. launcher_apply.cpp checks these.
 		static constexpr int GAME_SPEED_COUNT = 7;
 		static constexpr int DIFFICULTY_COUNT = 3;
 		static constexpr int NAME_LENGTH_MAX = 63; // In bytes.
@@ -114,12 +114,11 @@ class Launch::Game
 		};
 
 		static std::span<OptionEntry const> Option_Table(void);
-
 		bool From_Message(Launch::Message::Game const & message, LimitsType const & limits, std::string & fault, Launch::FaultSite * site = nullptr);
 		Launch::Message::Game To_Message(void) const;
 		int Human_Count(void) const;
 
-		Launch::GameKind Kind = Launch::GameKind::GAME_KIND_UNKNOWN;
+		Launch::GameKind Kind = Launch::GameKind::UNKNOWN;
 		std::optional<std::uint32_t> Seed;
 		std::vector<PlayerType> Players;
 		OptionsType Options;
@@ -162,7 +161,6 @@ class Launch::Machine
 
 		bool From_Request(Launch::Message::Play const & request, Launch::Game const & game, std::string & fault, Launch::FaultSite * site = nullptr);
 		bool From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site = nullptr);
-
 		static int Timeout_Ticks(std::uint32_t milliseconds, int fallback);
 
 		int LocalPlayer = 0;
@@ -182,6 +180,12 @@ class Launch::Machine
 		std::optional<int> LoadScreenX;
 		std::optional<int> LoadScreenY;
 		std::optional<NetworkType> Network;
+		Launch::Message::Recording Recording;
+
+		// These two don't come from the request. Standalone means that all players are on this
+		// computer.
+		bool Standalone = false;
+		bool Playback = false;
 };
 
 
@@ -191,7 +195,24 @@ namespace Launch
 	bool Is_Address(std::string const & text);
 	bool Is_Tunnel_Number(int value);
 
-	bool Judge_Request(RequestFault fault, Message::Request const & request, char const * conflict, std::string & refusal);
+	bool Can_Combine_Switches(char const * launch_switch, char const * other, std::string & reason);
+	bool Can_Run_Request(RequestFault fault, Message::Request const & request, std::string & reason);
+	bool Can_Play_Setup(Game const & game, Machine const & machine, std::string & fault);
+	bool Set_Up_Picture(Message::Picture const & picture, bool campaign_map, Game::LimitsType const & limits, Game & game, Machine & machine, std::string & fault, FaultSite * site = nullptr);
+	bool Is_Headless(Message::Request const & request);
+	bool From_Recording(Message::Game const & recorded, std::optional<std::uint32_t> recorder, Message::Game & request, int & local, std::string & fault);
+	int Exit_Code_Of(ResultCode code);
+
+	// The values of a player after the game has replaced the random ones.
+	struct SeatType {
+		std::uint32_t House = 0;
+		std::string CountryName;
+		int Country = 0;
+		int Color = 0;
+		std::optional<int> Start;
+	};
+
+	Message::Game To_Recording(Message::Game launch, std::vector<SeatType> const & seats, int local, std::uint32_t & recorder);
 
 	enum class ScenarioEnd {
 		LEFT,
@@ -204,9 +225,8 @@ namespace Launch
 	};
 
 	Message::ScenarioResult Scenario_Result(std::string const & map_path);
-	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool joined, bool observer, std::uint32_t frame);
-	ResultCode Scenario_End_Code(ScenarioEnd end, bool joined);
-	bool Local_Win(bool campaign, bool player_wins, bool local_defeated);
+	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame);
+	ResultCode Scenario_End_Code(ScenarioEnd end, bool all_loaded);
 	Message::Result Crash_Result(Message::Result const & result);
 
 	// For files that include sun.h. They can't include launchfields.hh, because sun.h has a macro with

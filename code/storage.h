@@ -22,6 +22,7 @@ class StorageClass
 		int Increase_Amount(int amount, int slot);
 		int Decrease_Amount(int amount, int slot);
 		int First_Used_Slot(void) const;
+		int Slot_Of_Unit(int unit) const;
 
 		StorageClass operator+(StorageClass &that) const;
 		StorageClass operator+=(StorageClass &that);

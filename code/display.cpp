@@ -46,6 +46,7 @@
 #include "_tactica.h"
 #include "_tooltip.h"
 #include "_zbuffer.h"
+#include "aircrafttracker.h"
 #include "airctype.h"
 #include "animtype.h"
 #include "astar.h"
@@ -77,8 +78,8 @@
 #include "rules.h"
 #include "savestream.h"
 #include "session.h"
-#include "smudtype.h"
 #include "sidebar.h"
+#include "smudtype.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
@@ -87,8 +88,8 @@
 #include "terrtype.h"
 #include "uitooltip.h"
 #include "unittype.h"
-#include "vein.h"
 #include "vector3.h"
+#include "vein.h"
 #include "vox.h"
 #include "waypoint.h"
 #include "xpipe.h"
@@ -248,6 +249,7 @@ void DisplayClass::Init_Clear(void)
 	for (LayerType layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
 		Layer[layer].Init();
 	}
+	AircraftTracker.Clear();
 }
 
 
@@ -871,6 +873,10 @@ void DisplayClass::Submit(ObjectClass const * object)
 		if (layer != LAYER_NONE) {
 			if (Layer[layer].Submit(object, (layer == LAYER_GROUND))) {
 				((ObjectClass *)object)->Layer = layer;
+				FootClass * foot = ((ObjectClass *)object)->As_FootClass();
+				if (foot != NULL && (layer == LAYER_AIR || layer == LAYER_TOP)) {
+					AircraftTracker.Track(foot);
+				}
 			}
 		}
 	}
@@ -901,6 +907,10 @@ void DisplayClass::Remove(ObjectClass const * object)
 	assert(object->IsActive);
 
 	if (object) {
+		FootClass * foot = ((ObjectClass *)object)->As_FootClass();
+		if (foot != NULL) {
+			AircraftTracker.Untrack(foot);
+		}
 		if (object->Layer != LAYER_NONE) {
 			if (Layer[object->Layer].Delete((ObjectClass *)object)) {
 				((ObjectClass *)object)->Layer = LAYER_NONE;
@@ -2296,7 +2306,7 @@ void Bandbox_Selection_Callback(ObjectClass *object)
  *=============================================================================================*/
 void DisplayClass::Mouse_Left_Press(Point2D const & point)
 {
-	if (!IsRepairMode && !IsPowerMode && !IsSellMode && IsTargettingMode == SUPER_NONE && !PendingObject) {
+	if (!IsRepairMode && !IsPowerMode && !IsSellMode && IsTargettingMode == SUPER_NONE && !PendingObject && !Session.Is_Replay()) {
 		IsTentative = true;
 		BandX = point.X;
 		BandY = point.Y;
@@ -2967,6 +2977,9 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	}
 
 	Cell homecell = Scen->Get_Waypoint_Cell(Scen->GlobalFlags[0].Value ? Scen->AltHome : Scen->Home);
+	if (homecell == CELL_NONE) {
+		homecell = Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2);
+	}
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = homecell;
 	Coord homecoord = homecell;
 	TacticalMap->Set_Tactical_Position(homecoord);
@@ -3197,18 +3210,16 @@ int DisplayClass::Stash_Map_State(void * stash, int)
 
 	int count = 0;
 
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		if (Scen->Is_Valid_Waypoint((WAYPOINT)i)) {
+	for (auto const & waypoint : Scen->Get_Waypoints()) {
 
-			(*(int *)data) = i;
-			data += sizeof(i);
+		(*(int *)data) = waypoint.Number;
+		data += sizeof(int);
 
-			int val = Scen->Get_Waypoint_Cell((WAYPOINT)i).X + Scen->Get_Waypoint_Cell((WAYPOINT)i).Y * 1000;
-			(*(int *)data) = val;
-			data += sizeof(val);
+		int val = Cell_To_INI_Value(waypoint.Position);
+		(*(int *)data) = val;
+		data += sizeof(val);
 
-			count++;
-		}
+		count++;
 	}
 
 	int *nptr = (int *)data;
@@ -3288,8 +3299,7 @@ void DisplayClass::Restore_Map_State(void * stash)
 		int val = (*(int *)data);
 		data += sizeof(val);
 
-		Cell cell(val % 1000, val / 1000);
-		Scen->Set_Waypoint(wp, cell);
+		Scen->Set_Waypoint(wp, Cell_From_INI_Value(val));
 		wcount--;
 	}
 
@@ -3543,7 +3553,8 @@ bool DisplayClass::Load(SaveStreamClass & stream)
 		result = Layer[layer].Load(stream);
 		if (!result) break;
 	}
-	return(result);
+	AircraftTracker.Serialize(stream);
+	return(result && !stream.Was_Error());
 }
 
 
@@ -3554,7 +3565,8 @@ bool DisplayClass::Save(SaveStreamClass & stream)
 		result = Layer[layer].Save(stream);
 		if (!result) break;
 	}
-	return(result);
+	AircraftTracker.Serialize(stream);
+	return(result && !stream.Was_Error());
 }
 
 

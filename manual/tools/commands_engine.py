@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CODE = ROOT / "code"
 MANIFEST = ROOT / "manual" / "data" / "command-adapters.yaml"
 INIT_SOURCE = CODE / "init.cpp"
+LAUNCHER_SOURCE = CODE / "launch" / "launcher.cpp"
 LANGUAGE_SOURCE = CODE / "language" / "language.rc"
 
 ALL_BUILDS = ["release", "debug"]
@@ -379,6 +380,28 @@ def discover_fixed_sites(code_directory=CODE):
     return sorted(unique.values(), key=lambda site: (site.file, site.line, site.expression))
 
 
+def discover_switch_table(launcher_text=None):
+    """Return a site for each row of the launcher's SWITCHES table that starts a launch.
+
+    The other rows name switches that Parse_Command_Line matches itself.
+    """
+    raw = read(LAUNCHER_SOURCE) if launcher_text is None else launcher_text
+    stripped = extract_engine.strip_comments(raw)
+    table = re.search(r"\bSWITCHES\s*\[\s*\]\s*=\s*\{", stripped)
+    if table is None:
+        raise ValueError("code/launch/launcher.cpp: the SWITCHES table was not found")
+    closing = matching_brace(stripped, table.end() - 1)
+    source_lines = raw.splitlines()
+    sites = []
+    for row in re.finditer(r'\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*(\w+)', stripped[:closing]):
+        if row.start() < table.end() or row.group(2) != "true":
+            continue
+        line = line_number(raw, row.start())
+        sites.append(Site("code/launch/launcher.cpp", "SWITCHES", "literal:" + _decode_rc_string(row.group(1)),
+                          None, line, source_lines[line - 1].strip()))
+    return sites
+
+
 def discover_launch_sites(init_text=None):
     raw = read(INIT_SOURCE) if init_text is None else init_text
     stripped = extract_engine.strip_comments(raw)
@@ -497,7 +520,7 @@ def adapted_commands(manifest=None, code_directory=CODE):
         discover_fixed_sites(code_directory), manifest["fixed_controls"],
         manifest["fixed_exclusions"], "fixed-control")
     launch_sites = _adjudicate(
-        discover_launch_sites(), manifest["launch_options"],
+        [*discover_launch_sites(), *discover_switch_table()], manifest["launch_options"],
         manifest["launch_exclusions"], "launch-option")
     check_launch_builds(manifest["launch_options"], launch_sites)
 

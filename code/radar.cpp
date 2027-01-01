@@ -673,7 +673,12 @@ void RadarClass::Reposition_Sidebar(void)
 void RadarClass::Set_Local_Dimensions(Rect const & size)
 {
 	BASECLASS::Set_Local_Dimensions(size);
+	Compute_Radar_Extent();
+}
 
+
+void RadarClass::Compute_Radar_Extent(void)
+{
 	RadarRect.Y = 10000;
 	RadarRect.X = 10000;
 	RadarRect.Height = 0;
@@ -1220,7 +1225,8 @@ void RadarClass::Post_Load_Radar_Fixup(void)
 
 	Init_Radar();
 
-	Map.Set_Local_Dimensions(Map.LocalRect);
+	// Don't call Set_Local_Dimensions here. It changes IsLocked, which comes from the save.
+	Compute_Radar_Extent();
 	Compute_Radar_Image();
 
 	for (int i = 0; i < Technos.Count(); i++) {
@@ -1287,7 +1293,7 @@ void RadarClass::Plot_Radar_Pixel(Point2D const & point)
 
 			if (tech->RTTI == RTTI_INFANTRY) {
 				InfantryClass *inf = ((InfantryClass *)tech);
-				if (inf->Class->IsDisguised) {
+				if (inf->Is_Disguised_To_Player()) {
 					house = (HouseClass *)PlayerPtr;
 				}
 			}
@@ -1331,7 +1337,7 @@ void RadarClass::Render_Tracked_Objects(void)
 
 			if (tech->RTTI == RTTI_INFANTRY) {
 				InfantryClass *inf = (InfantryClass *)tech;
-				if (inf->Class->IsDisguised) {
+				if (inf->Is_Disguised_To_Player()) {
 					scheme = ColorSchemes[PlayerPtr->Scheme];
 				}
 			}

@@ -39,6 +39,7 @@
 #include "_rules.h"
 #include "_surface.h"
 #include "_tactica.h"
+#include "_ui.h"
 #include "building.h"
 #include "cell.h"
 #include "dbgprint.h"
@@ -53,9 +54,12 @@
 #include "rules.h"
 #include "savestream.h"
 #include "sdl/sdlwindow.h"
+#include "session.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
+#include "ui/uishell.h"
+#include "vox.h"
 #include "vidscale.h"
 #include "waypoint.h"
 #include "windowevent.hh"
@@ -215,7 +219,7 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 	**	If there is a currently selected object, then the action to perform if
 	**	the left mouse button were clicked must be determined.
 	*/
-	if (CurrentObject.Count()) {
+	if (CurrentObject.Count() && !Session.Is_Replay()) {
 		if (object != NULL) {
 			action = Best_Selected_Object()->What_Action(object);
 		} else {
@@ -325,6 +329,11 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 		if (Map.PendingObject != NULL) {
 			action = ACTION_NONE;
 		}
+	}
+
+	// In a replay, the player can only select units.
+	if (Session.Is_Replay() && action != ACTION_SELECT) {
+		action = ACTION_NONE;
 	}
 
 	return(action);
@@ -491,7 +500,7 @@ void ScrollClass::Scroll_AI(void)
 			ObjectClass *	object /*= 0*/;				// what object is in the cell
 			bool			fog;
 			bool			shadow;						// is the cell in shadow or not
-			if (Resolve_Point(point, cell, coord, object, fog, shadow)) {
+			if (!UIShell.Owns_Pointer() && Resolve_Point(point, cell, coord, object, fog, shadow)) {
 				HoverObject = object;
 				Map.Mouse_Left_Up(cell, shadow, object, What_Action(cell, object, true));
 			} else {
@@ -587,8 +596,13 @@ void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 			point.X = event.X - TacticalRect.X;
 			point.Y = event.Y - TacticalRect.Y;
 
-			Resolve_Point(point, cell, coord, object, fog, shadow);
-			Map.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));
+			// The mouse may have left the tactical view since the button was pressed.
+			if (Map.PendingObjectPtr != NULL && !TacticalRect.Is_Point_Within(Point2D(event.X, event.Y))) {
+				Speak(VOX_DEPLOY);
+			} else {
+				Resolve_Point(point, cell, coord, object, fog, shadow);
+				Map.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));
+			}
 			IsMouseDown = false;
 			Main_Window_Capture_Mouse(false);
 		}

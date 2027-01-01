@@ -48,9 +48,9 @@
 #include "theater.hh"
 #include "theme.hh"
 #include "vq.hh"
-#include "waypoint.hh"
 
 #include <cstdlib>
+#include <span>
 #include <vector>
 
 #define SCEN_LOCAL_COUNT 50
@@ -129,6 +129,7 @@ class ScenarioClass {
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
 		void Clear_Waypoint(WAYPOINT waypoint);
 		void Clear_All_Waypoints(void);
+		Cell Get_Random_Waypoint_Cell(void) const;
 
 	public:
 
@@ -167,15 +168,25 @@ class ScenarioClass {
 		mutable TTimerClass<SystemTimerClass> ElapsedTimer;
 
 	private:
-		/*
-		**	This is an array of waypoints; each waypoint corresponds to a letter of
-		**	the alphabet, and points to a cell number.  -1 means unassigned.
-		**	The CellClass has a bit that tells if that cell has a waypoint attached to
-		**	it; the only way to find which waypoint it is, is to scan this array.  This
-		**	shouldn't be needed often; usually, you know the waypoint & you want the CELL.
-		*/
-		Cell Waypoint[WAYPT_COUNT];
+		// A waypoint that is on the map.
+		struct MapWaypoint
+		{
+			WAYPOINT Number {};
+			Cell Position {};
+
+			template<typename S>
+			void Serialize(S & stream)
+			{
+				stream.Serialize(Number);
+				stream.Serialize(Position);
+			}
+		};
+
+		// Sorted by Number.
+		std::vector<MapWaypoint> Waypoint;
+
 	public:
+		std::span<MapWaypoint const> Get_Waypoints(void) const { return(Waypoint); }
 
 		/*
 		**	This holds the system wide mission countdown timer. Time based missions
@@ -463,11 +474,13 @@ enum class ScenarioState {
 ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen=false);
 SideType Side_For_Player(void);
 int Scan_Place_Object(ObjectClass * obj, Cell const & cell, int min_dist = 1, int max_dist = 31);
-void Draw_Player_Choices(void);
+void Init_Random(void);
+void Seed_And_Draw_Players(void);
 void Assign_Houses(void);
 
 void Post_Load_Game(void);
 bool End_Game(void);
+bool Read_Map_File(char const * name, std::vector<char> & bytes);
 bool Read_Scenario(char const * root);
 bool Start_Scenario(char const * name, bool briefing, CampaignType campaign);
 HousesType Select_House(void);
@@ -481,6 +494,7 @@ bool Restate_Mission(char const * name, int button1, int button2);
 
 void Lock_Scenario_Input(void);
 void Unlock_Scenario_Input(void);
+void Restore_Scenario_Input_Lock(void);
 
 void Pause_Scenario(void);
 void Resume_Scenario(void);

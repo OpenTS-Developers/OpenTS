@@ -25,6 +25,7 @@ enum UIGameOptionsChoice
 	UI_GAME_OPTIONS_LOAD,
 	UI_GAME_OPTIONS_DELETE,	// Unused.
 	UI_GAME_OPTIONS_ABORT,
+	UI_GAME_OPTIONS_LEAVE,	// Only in a replay.
 };
 
 
@@ -39,6 +40,7 @@ class UIGameOptionsServiceClass
 		virtual void Save(void) = 0;
 		virtual void Delete(void) = 0;
 		virtual bool Load(void) = 0;
+		virtual void Toggle_Replay_Bar(void) = 0;
 };
 
 
@@ -49,6 +51,10 @@ struct UIGameOptionsState
 	bool LoadEnabled = true;
 	bool SaveEnabled = true;
 	bool DeleteEnabled = true;
+
+	// In a replay, the menu has other buttons.
+	bool Replay = false;
+	bool BarShown = false;
 };
 
 

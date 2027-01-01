@@ -62,8 +62,9 @@ class CargoClass {
 		int How_Many(void) const {return(Quantity);};
 		int Total_Size(void) const;
 		bool Is_Something_Attached(void) const {return(CargoHold != 0);};
-		bool Is_Something_Attached(RTTIType rtti) const;
+		bool Is_Something_Attached(RTTIType rtti) const {return(Attached_Object(rtti) != 0);};
 		FootClass * Attached_Object(void) const;
+		FootClass * Attached_Object(RTTIType rtti) const;
 		FootClass * Detach_Object(void);
 		void Detach(FootClass * object);
 		void Attach(FootClass * object);

@@ -62,7 +62,7 @@ TiberiumFarScan=32      ; float, cells, range of a new search
 
 When its cell is empty, a harvester looks for the next one within `TiberiumNearScan`. If there is none, it returns to a refinery with what it has. When it is full, it remembers the nearest Tiberium in the same range and returns there after unloading, no matter how far away that is.
 
-On its first trip, or if there is no Tiberium to return to, it searches within `TiberiumFarScan`.
+On its first trip, or if there is no Tiberium to return to, it searches within `TiberiumFarScan`. If it finds nothing, it stays where it is and searches again every few seconds, as long as its owner has a refinery.
 
 In missions, a player's harvesters don't find Tiberium under the shroud. In skirmish and multiplayer, they do.
 

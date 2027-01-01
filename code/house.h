@@ -680,7 +680,7 @@ class HouseClass : public AbstractClass
 		BuildingClass * Find_Building(StructType type, ZoneType zone=ZONE_NONE) const;
 		int Expert_AI(void);
 		void Production_Begun(TechnoClass const * rtti);
-		void Sell_Wall(Cell const & cell, bool quiet = true);
+		bool Sell_Wall(Cell const & cell, bool quiet = true);
 		bool Flag_To_Die(void);
 		bool Flag_To_Win(bool silent = false);
 		bool Flag_To_Lose(bool silent = false);
@@ -770,6 +770,7 @@ class HouseClass : public AbstractClass
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
 		int Can_Build(ObjectTypeClass const * type, bool illegal, bool nofactory) const;
+		bool Owns_Building(BuildingTypeClass const * type) const;
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
 		void Recalc_Center(void);
@@ -823,6 +824,7 @@ class HouseClass : public AbstractClass
 
 		void Invalidate_Base_Node_Position(BuildingClass * building);
 		bool Is_Build_Limited(TechnoTypeClass const * type) const;
+		int Count_Hijackers(InfantryTypeClass const & type) const;
 
 		bool Is_Player_Control(void) const;
 		bool Is_Human_Player(void) const;
@@ -880,6 +882,8 @@ class HouseClass : public AbstractClass
 		**	and infantry for a house is destroyed.
 		*/
 		void MPlayer_Defeated(void);
+		bool Should_Win(void) const;
+		void Flag_Match_Result(bool won);
 
 		/*
 		**	When the game's over, this routine assigns everyone their score.
@@ -1048,3 +1052,4 @@ HouseClass * House_From_HousesType(HousesType house);
 HouseClass * House_At(int spawn_waypoint);
 HouseClass * House_From_Name(char const * name);
 bool House_Matches(HouseClass const * house, HousesType selector);
+bool Is_Match_Ending(void);

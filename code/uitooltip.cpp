@@ -40,7 +40,8 @@ UIToolTip::~UIToolTip()
 
 bool UIToolTip::Update(ToolTipText *)
 {
-	if (Get_Mouse_State() < 0) {
+	// A panel in front of the map or the sidebar has tooltips of its own.
+	if (Get_Mouse_State() < 0 || UIShell.Owns_Pointer()) {
 		return(false);
 	}
 

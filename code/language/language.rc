@@ -1091,6 +1091,13 @@ BEGIN
     TXT_INCREASE_GAME_SPEED_DESC "Increase game speed by one step."
     TXT_DECREASE_GAME_SPEED	"Decrease Game Speed"
     TXT_DECREASE_GAME_SPEED_DESC "Decrease game speed by one step."
+    TXT_REPLAY_PAUSE        "Pause Replay"
+    TXT_REPLAY_PAUSE_DESC   "Pause or continue a replay."
+    TXT_REPLAY_STEP         "Next Replay Frame"
+    TXT_REPLAY_STEP_DESC    "Play one frame of a paused replay."
+    TXT_REPLAY_DIFFERS      "From here on, the replay is different from the match."
+    TXT_REPLAY_BAR          "Toggle Replay Bar"
+    TXT_REPLAY_BAR_DESC     "Show or hide the bar with the replay controls."
 END
 
 #endif    // English (U.S.) resources

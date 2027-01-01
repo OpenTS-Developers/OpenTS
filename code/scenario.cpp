@@ -35,6 +35,7 @@
 #include "always.h"
 
 #include "scenario.h"
+#include "cell.h"
 
 #include "_bench.h"
 #include "_deploymentconfig.h"
@@ -88,6 +89,7 @@
 #include "ipxmgr.h"
 #include "isotype.h"
 #include "language/language.h"
+#include "launch/launcher.h"
 #include "light.h"
 #include "logic.h"
 #include "mainopt.h"
@@ -112,6 +114,7 @@
 #include "queue.h"
 #include "restate.h"
 #include "revent.h"
+#include "rndstraw.h"
 #include "rules.h"
 #include "savemgr.h"
 #include "savestream.h"
@@ -157,6 +160,7 @@
 #include "xstraw.h"
 
 #include "bench.hh"
+#include "waypoint.hh"
 
 #include <algorithm>
 #include <utility>
@@ -204,9 +208,6 @@ ScenarioClass::ScenarioClass(void)
 	AltNextScenarioName[0] = '\0';
 
 	int i;
-	for (i = 0; i < ARRAY_SIZE(Waypoint); i++) {
-		Waypoint[i] = CELL_NONE;
-	}
 	strcpy(Description, "");
 	strcpy(ScenarioName, "");
 	strcpy(BriefingText, "");
@@ -520,11 +521,25 @@ void Unlock_Scenario_Input(void)
 
 
 /// <summary>
+/// Call this after loading a saved game.
+/// </summary>
+void Restore_Scenario_Input_Lock(void)
+{
+	IgnoreInput = Scen->IsInputLocked;
+	if (!MouseCursor->Is_Hidden() && Scen->IsInputLocked) {
+		Hide_Mouse();
+	} else if (MouseCursor->Is_Hidden() && !Scen->IsInputLocked) {
+		Show_Mouse();
+	}
+}
+
+
+/// <summary>
 /// Returns false if the other players didn't load in time. They have been dropped then.
 /// </summary>
 bool Wait_For_Players_To_Load(void)
 {
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+	if (!Session.Is_Connected()) {
 		return(true);
 	}
 
@@ -637,10 +652,10 @@ bool Read_Scenario(char const * fname)
 	Scen->IsReadingScenario = true;
 	ScenarioInit++;
 
-	char * ext = name + strlen(name) - 4;
+	std::size_t const length = strlen(name);
 
 	CCINIClass requested;
-	bool const is_seed_file = (stricmp(ext, ".SED") == 0);
+	bool const is_seed_file = length >= 4 && stricmp(name + length - 4, ".SED") == 0;
 	bool file_read = false;
 	bool random_map = false;
 	if (!is_seed_file) {
@@ -848,6 +863,9 @@ void Fill_In_Data(void)
 		if (Session.Type == GAME_NORMAL) {
 			bool flag = Environment.Globals[0];
 			Cell view = Scen->Get_Waypoint_Cell(flag ? Scen->AltHome : Scen->Home);
+			if (view == CELL_NONE) {
+				view = Cell((Map.PlayRect.Width + Map.PlayRect.Height) / 2, (Map.PlayRect.Width + Map.PlayRect.Height) / 2);
+			}
 
 			Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = view;
 			Coord coord = Coord(view);
@@ -975,6 +993,7 @@ void Fill_In_Data(void)
 void Post_Load_Game(void)
 {
 	BuildingTypeClass::Post_Load_Game();
+	WaveClass::Init_Statics();
 	TiberiumClass::Post_Load_Game();
 	VeinholeMonsterClass::Init(Scen->Theater);
 
@@ -1017,6 +1036,7 @@ void Clear_Scenario(void)
 	Stop_All_Sound_Effects();
 	Sync_Recorder_Disarm();
 	StateHash::Clear_Start();
+	Launcher.Finish_Recording(false);
 	UI_Diplomacy_Close();
 	OptionsMenuRequested = false;
 
@@ -1075,6 +1095,7 @@ void Clear_Scenario(void)
 
 	MapTags.Clear();
 	LogicTags.Clear();
+	UnitRepairFacilities.Clear();
 
 
 	LightSourceClass::Reset();
@@ -1139,7 +1160,7 @@ void Clear_Scenario(void)
  *=============================================================================================*/
 void Do_Win(void)
 {
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	if (Session.Is_Connected()) {
 		Wait_For_End_Of_Queue();
 	}
 
@@ -1299,7 +1320,7 @@ void Do_Win(void)
  *=============================================================================================*/
 void Do_Lose(void)
 {
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	if (Session.Is_Connected()) {
 		Wait_For_End_Of_Queue();
 	}
 
@@ -1477,6 +1498,29 @@ static int Load_Held_Scenario_File(CCINIClass & ini, char const * name, bool wit
 }
 
 
+/// <summary>
+/// Returns false if the file is missing or empty.
+/// </summary>
+bool Read_Map_File(char const * name, std::vector<char> & bytes)
+{
+	bytes.clear();
+
+	CCFileClass file(name);
+	if (!file.Is_Available() || !file.Open(FileClass::READ)) {
+		return(false);
+	}
+
+	int const size = file.Size();
+	if (size > 0) {
+		bytes.resize(size);
+		int const read = file.Read(bytes.data(), size);
+		bytes.resize(read > 0 ? read : 0);
+	}
+	file.Close();
+	return(!bytes.empty());
+}
+
+
 // Keeps the file in Scen->SourceFile. Later loads of the same scenario use that copy.
 static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)
 {
@@ -1484,28 +1528,15 @@ static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdige
 		return(Load_Held_Scenario_File(ini, name, withdigest));
 	}
 
-	CCFileClass file(name);
-	if (!file.Is_Available() || !file.Open(FileClass::READ)) {
-		DebugString("Load_Scenario_File - %s is not available\n", name);
-		return(0);
-	}
-
 	std::vector<char> bytes;
-	int size = file.Size();
-	if (size > 0) {
-		bytes.resize(size);
-		int read = file.Read(bytes.data(), size);
-		bytes.resize(read > 0 ? read : 0);
-	}
-	file.Close();
-
-	if (bytes.empty()) {
+	if (!Read_Map_File(name, bytes)) {
+		DebugString("Load_Scenario_File - %s is not available\n", name);
 		return(0);
 	}
 	DebugString("Load_Scenario_File - %s read from the file (%d bytes)\n", name, (int)bytes.size());
 
 	BufferStraw straw(bytes.data(), (int)bytes.size());
-	int result = ini.Load(straw, withdigest, false, file.File_Name());
+	int result = ini.Load(straw, withdigest, false, name);
 	if (result != 0) {
 		Scen->SourceFile.Assign(name, std::move(bytes));
 	}
@@ -2280,11 +2311,9 @@ static std::vector<int> Open_Colors(std::vector<bool> const & taken)
 }
 
 
-/// <summary>
-/// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
-/// players, which must be the same on every PC.
-/// </summary>
-void Draw_Player_Choices(void)
+// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
+// players, which must be the same on every PC.
+static void Draw_Player_Choices(void)
 {
 	if (Session.LocalPlayer == -1) {
 		Clear_Vector(&Session.Computers);
@@ -2345,6 +2374,111 @@ void Draw_Player_Choices(void)
 		Session.House = local->Player.House;
 		Session.ColorIdx = local->Player.Color;
 		Session.PrefColor = Session.ColorIdx;
+	}
+}
+
+
+/***************************************************************************
+ * Init_Random -- Initializes the random-number generator                  *
+ *                                                                         *
+ * INPUT:                                                                  *
+ *      none.                                                              *
+ *                                                                         *
+ * OUTPUT:                                                                 *
+ *      none.                                                              *
+ *                                                                         *
+ * WARNINGS:                                                               *
+ *      none.                                                              *
+ *                                                                         *
+ * HISTORY:                                                                *
+ *   12/04/1995 BRR : Created.                                             *
+ *=========================================================================*/
+void Init_Random(void)
+{
+	DebugString("Init random number\n");
+	/*
+	**	Do nothing if we've loaded a multiplayer game; the random number
+	**	generator is initialized by loading the game.
+	*/
+	if (Session.LoadGame) {
+		return;
+	}
+
+	/*
+	**	Initialize the random number Seed.  For multiplayer, this will have been done
+	**	in the connection dialogs.  For single-player games, init the Seed to a
+	**	random value.
+	*/
+	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+
+	#ifdef WIN32
+		/*
+		**	Gather some "random" bits from the system timer. Actually, only the
+		**	low order millisecond bits are secure. The other bits could be
+		**	easily guessed from the system clock (most clocks are fairly accurate
+		**	and thus predictable).
+		*/
+		SYSTEMTIME t;
+		GetSystemTime(&t);
+		CryptRandom.Seed_Byte(t.wMilliseconds);
+		CryptRandom.Seed_Bit(t.wSecond);
+		CryptRandom.Seed_Bit(t.wSecond>>1);
+		CryptRandom.Seed_Bit(t.wSecond>>2);
+		CryptRandom.Seed_Bit(t.wSecond>>3);
+		CryptRandom.Seed_Bit(t.wSecond>>4);
+		CryptRandom.Seed_Bit(t.wMinute);
+		CryptRandom.Seed_Bit(t.wMinute>>1);
+		CryptRandom.Seed_Bit(t.wMinute>>2);
+		CryptRandom.Seed_Bit(t.wMinute>>3);
+		CryptRandom.Seed_Bit(t.wMinute>>4);
+		CryptRandom.Seed_Bit(t.wHour);
+		CryptRandom.Seed_Bit(t.wDay);
+		CryptRandom.Seed_Bit(t.wDayOfWeek);
+		CryptRandom.Seed_Bit(t.wMonth);
+		CryptRandom.Seed_Bit(t.wYear);
+	#else
+
+		/*
+		**	Gather some "random" bits from the DOS mode timer.
+		*/
+		struct timeb t;
+		ftime(&t);
+		CryptRandom.Seed_Byte(t.millitm);
+		CryptRandom.Seed_Byte(t.time);
+	#endif
+
+		/*
+		**	Set the optional user-specified seed
+		*/
+		if (CustomSeed) {
+			Seed = int(*CustomSeed);
+		} else {
+			CryptRandom.Get(&Seed, sizeof(Seed));
+			Seed = GetTickCount();
+			//srand(time(NULL));
+			//Seed = rand();
+		}
+	}
+
+	/*
+	**	Initialize the random-number generators
+	*/
+	DebugString("Seed is %08x\n", Seed);
+	Scen->RandomNumber = Seed;
+	NonCriticalRandomNumber = Seed;
+}
+
+
+/// <summary>
+/// Call this after the session is set up and before the scenario is read.
+/// </summary>
+void Seed_And_Draw_Players(void)
+{
+	Init_Random();
+
+	if (Session.Type != GAME_NORMAL) {
+		Draw_Player_Choices();
+		Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 	}
 }
 
@@ -2482,34 +2616,82 @@ void Assign_Houses(void)
 		}
 	}
 
-	HouseClass * neutral_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Neutral")]);
-	neutral_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
-	neutral_house->Initialize_Radar_Color();
-
-	HouseClass * special_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Special")]);
-	special_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
-	special_house->Initialize_Radar_Color();
+	for (char const * name : {"Neutral", "Special"}) {
+		// The official maps use Grey and LightGrey for the same thing.
+		HouseClass * housep = new HouseClass(HouseTypes[HouseTypeClass::From_Name(name)]);
+		if (stricmp(ColorSchemes[housep->Scheme]->Name, "Grey") == 0) {
+			housep->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
+		}
+		housep->Initialize_Radar_Color();
+	}
 }
 
 
-static void Append_Open_Start_Positions(DynamicVectorClass<Cell> & waypts, int & usable, int wanted)
+static Cell Random_Playable_Cell(void)
 {
-	if (usable >= wanted) {
-		return;
-	}
+	// These X and Y follow the screen. Two rows of cells are as high as one cell is wide.
+	int x = Map.LocalRect.X + Random_Pick(0, Map.LocalRect.Width - 1);
+	int y = 2 * Map.LocalRect.Y + Random_Pick(0, 2 * Map.LocalRect.Height - 1);
+	return(Cell(x + y / 2 + 1, Map.PlayRect.Width - x + (y + 1) / 2));
+}
 
-	DebugString("Multiplayer start waypoint deficiency - looking for more start positions\n");
 
-	while (usable < wanted) {
-		Cell trycell = Cell(Map.MapRect.X + Random_Pick(10, Map.MapRect.Width - 10), Map.MapRect.Y + 10 + Random_Pick(0, Map.MapRect.Height - 10));
+// Finds a start position for each house that has none, as far as possible from the other houses.
+static DynamicVectorClass<Cell> Open_Start_Positions(void)
+{
+	constexpr int CANDIDATES = 20;
 
-		trycell = Map.Nearby_Location(trycell, SPEED_TRACK, -1, MZONE_NORMAL, false, Point2D(8, 8));
-		if (trycell != CELL_NONE) {
-			waypts.Add(trycell);
-			usable++;
-			DebugString("Random multiplayer start waypoint added at cell %d,%d\n", trycell.X, trycell.Y);
+	DynamicVectorClass<Cell> taken;
+	int wanted = 0;
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass * housep = Houses[index];
+		if (housep->IsObserver || housep->Class->IsMultiplayPassive) {
+			continue;
+		}
+		if (housep->SpawnWaypoint >= 0) {
+			taken.Add(Scen->Get_Waypoint_Cell(housep->SpawnWaypoint));
+		} else {
+			wanted++;
 		}
 	}
+
+	DynamicVectorClass<Cell> positions;
+	while (positions.Count() < wanted) {
+		Cell best = CELL_NONE;
+		int bestdistance = -1;
+
+		for (int attempt = 0; attempt < CANDIDATES; attempt++) {
+			// No overlays, such as Tiberium, and not under a bridge.
+			Cell trycell = Map.Nearby_Location(Random_Playable_Cell(), SPEED_TRACK, -1, MZONE_NORMAL, false, Point2D(8, 8), true, false, false, false);
+			if (trycell == CELL_NONE || Map[trycell].Cell_Terrain() != NULL) {
+				continue;
+			}
+
+			int distance = INT_MAX;
+			for (int index = 0; index < taken.Count(); index++) {
+				distance = std::min(distance, Distance(trycell, taken[index]));
+			}
+			if (distance > bestdistance) {
+				bestdistance = distance;
+				best = trycell;
+			}
+		}
+
+		// The map has no room for a base. The units look for free cells around this one.
+		if (best == CELL_NONE) {
+			for (int attempt = 0; attempt < CANDIDATES; attempt++) {
+				best = Random_Playable_Cell();
+				if (Map.In_Local_Radar(best)) {
+					break;
+				}
+			}
+		}
+
+		positions.Add(best);
+		taken.Add(best);
+		DebugString("Random multiplayer start position at cell %d,%d\n", best.X, best.Y);
+	}
+	return(positions);
 }
 
 
@@ -2746,17 +2928,7 @@ static void Create_Units(bool official)
 
 	Assign_Start_Positions(official);
 
-	// Houses without a start position get a random place on the map.
-	DynamicVectorClass<Cell> open_ground;
-	int usable = 0;
-	int wanted = 0;
-	for (int index = 0; index < Houses.Count(); index++) {
-		HouseClass * housep = Houses[index];
-		if (!housep->IsObserver && !housep->Class->IsMultiplayPassive && housep->SpawnWaypoint < 0) {
-			wanted++;
-		}
-	}
-	Append_Open_Start_Positions(open_ground, usable, wanted);
+	DynamicVectorClass<Cell> open_ground = Open_Start_Positions();
 	int next_open = 0;
 
 	DynamicVectorClass<Cell> homes;
@@ -2862,12 +3034,14 @@ static void Create_Units(bool official)
 		}
 
 		int deployed_value = 0;
+		int failures = 0;
 
 		/*
 		**	Place objects; loop through all unit in this category
 		*/
 		// Two thirds of the value are units, the rest is infantry.
-		while (deployed_value < max_value) {
+		// If nothing more fits near the start position, start with fewer units.
+		while (deployed_value < max_value && failures < 100) {
 
 			TechnoTypeClass const * tech = NULL;
 
@@ -2892,9 +3066,11 @@ static void Create_Units(bool official)
 
 			if (!Scan_Place_Object(obj, centroid, MIN_PLACEMENT_DISTANCE, MAX_PLACEMENT_DISTANCE)) {
 				delete obj;
+				failures++;
 			} else {
 				DebugString("House %s deployed object %s\n", (char const *)hptr->Class->IniName, (char const *)tech->IniName);
 
+				failures = 0;
 				deployed_value += tech->Raw_Cost();
 
 				if (Scen->Special.IsInitialVeteran) {
@@ -3871,9 +4047,10 @@ void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoi
 	crc(RandomNumber.Index_2());
 	crc(RandomNumber.Peek());
 	checkpoint("unique ID and generator");
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		crc(Waypoint[i].X);
-		crc(Waypoint[i].Y);
+	for (auto const & waypoint : Waypoint) {
+		crc(waypoint.Number);
+		crc(waypoint.Position.X);
+		crc(waypoint.Position.Y);
 	}
 	checkpoint("waypoints");
 	crc((int)AmbientChangeTimer);
@@ -3910,23 +4087,22 @@ int ScenarioClass::Get_Unique_ID(void)
 }
 
 
+/// <summary>
+/// Returns CELL_NONE if the waypoint isn't on the map.
+/// </summary>
 Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 {
-	assert(waypoint < ARRAY_SIZE(Waypoint));
-	assert(waypoint >= 0);
-	assert(Waypoint[waypoint] != CELL_NONE);
-
-	return(Waypoint[waypoint]);
+	auto it = std::ranges::lower_bound(Waypoint, waypoint, {}, &MapWaypoint::Number);
+	if (it != Waypoint.end() && it->Number == waypoint) {
+		return(it->Position);
+	}
+	return(CELL_NONE);
 }
 
 
 AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 {
-	assert(waypoint < ARRAY_SIZE(Waypoint));
-	assert(waypoint >= 0);
-	assert(Waypoint[waypoint] != CELL_NONE);
-
-	return(&Map[Waypoint[waypoint]]);
+	return(&Map[Get_Waypoint_Cell(waypoint)]);
 }
 
 
@@ -3935,11 +4111,7 @@ AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 /// </summary>
 Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 {
-	assert(waypoint < ARRAY_SIZE(Waypoint));
-	assert(waypoint >= 0);
-	assert(Waypoint[waypoint] != CELL_NONE);
-
-	CellClass const * cell = &Map[Waypoint[waypoint]];
+	CellClass const * cell = &Map[Get_Waypoint_Cell(waypoint)];
 	Coord coord = cell->Center_Coord();
 
 	if (cell->IsUnderBridge || cell->WasUnderBridge) {
@@ -3951,21 +4123,13 @@ Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 
 void ScenarioClass::Clear_All_Waypoints(void)
 {
-	for (int index = 0; index < ARRAY_SIZE(Waypoint); index++) {
-		Waypoint[index] = CELL_NONE;
-	}
+	Waypoint.clear();
 }
 
 
 bool ScenarioClass::Is_Valid_Waypoint(WAYPOINT waypoint) const
 {
-	if (waypoint < ARRAY_SIZE(Waypoint) &&
-		waypoint >= 0 &&
-		Waypoint[waypoint] != CELL_NONE) {
-
-		return(true);
-	}
-	return(false);
+	return(Get_Waypoint_Cell(waypoint) != CELL_NONE);
 }
 
 
@@ -3973,14 +4137,13 @@ void ScenarioClass::Read_Waypoints(CCINIClass const & ini)
 {
 	char buf[20];
 
+	Clear_All_Waypoints();
+
 	for (int i = 0; i < WAYPT_COUNT; i++) {
 		snprintf(buf, sizeof(buf), "%d", i);
 		int val = ini.Get_Int("Waypoints", buf, 0);
-		if (val == 0) {
-			Waypoint[i] = CELL_NONE;
-		} else {
-			// Cells are saved as Y * 1000 + X.
-			Waypoint[i] = Cell(val % 1000, val / 1000);
+		if (val != 0) {
+			Set_Waypoint(i, Cell_From_INI_Value(val));
 		}
 	}
 }
@@ -3988,10 +4151,8 @@ void ScenarioClass::Read_Waypoints(CCINIClass const & ini)
 
 void ScenarioClass::Flag_Waypoint_Cells(void)
 {
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		if (Is_Valid_Waypoint(i)) {
-			Get_Waypoint_CellClass(i)->IsWaypoint = 1;
-		}
+	for (auto const & waypoint : Waypoint) {
+		Map[waypoint.Position].IsWaypoint = 1;
 	}
 }
 
@@ -4002,50 +4163,59 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 	char entry[32];
 
 	ini.Clear(WAYNAME);
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		if (Waypoint[i] != CELL_NONE) {
-			snprintf(entry, sizeof(entry), "%d", i);
-			ini.Put_Int(WAYNAME, entry, Waypoint[i].Y * 1000 + Waypoint[i].X);
-		}
+	for (auto const & waypoint : Waypoint) {
+		snprintf(entry, sizeof(entry), "%d", waypoint.Number);
+		ini.Put_Int(WAYNAME, entry, Cell_To_INI_Value(waypoint.Position));
 	}
 }
 
 
 void ScenarioClass::Clear_Waypoint(WAYPOINT waypoint)
 {
-	assert(waypoint < ARRAY_SIZE(Waypoint));
-	assert(waypoint >= 0);
-	assert(Waypoint[waypoint] != CELL_NONE);
-
-	Waypoint[waypoint] = CELL_NONE;
+	std::erase_if(Waypoint, [waypoint](MapWaypoint const & entry) { return(entry.Number == waypoint); });
 }
 
 
 void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 {
-	assert(waypoint < ARRAY_SIZE(Waypoint));
-	assert(waypoint >= 0);
+	// HomeCell in the map can be any number.
+	if (waypoint < 0 || waypoint >= WAYPT_COUNT) {
+		return;
+	}
 
-	Waypoint[waypoint] = cell;
+	auto it = std::ranges::lower_bound(Waypoint, waypoint, {}, &MapWaypoint::Number);
+	if (it != Waypoint.end() && it->Number == waypoint) {
+		it->Position = cell;
+	} else {
+		Waypoint.emplace(it, waypoint, cell);
+	}
 }
 
 
 CellClass * ScenarioClass::Get_Waypoint_CellClass(WAYPOINT waypoint) const
 {
-	assert(waypoint < ARRAY_SIZE(Waypoint));
-	assert(waypoint >= 0);
-	assert(Waypoint[waypoint] != CELL_NONE);
-
-	return(&Map[Waypoint[waypoint]]);
+	return(&Map[Get_Waypoint_Cell(waypoint)]);
 }
 
 
 char const * ScenarioClass::First_Unused_Waypoint_Name(void) const
 {
-	for (int index = 0; index < ARRAY_SIZE(Waypoint); index++) {
+	for (int index = 0; index < WAYPT_COUNT; index++) {
 		if (!Is_Valid_Waypoint(index)) {
 			return(Waypoint_To_Name(index));
 		}
 	}
 	return("");
+}
+
+
+/// <summary>
+/// Returns CELL_NONE if the map has no waypoints.
+/// </summary>
+Cell ScenarioClass::Get_Random_Waypoint_Cell(void) const
+{
+	if (Waypoint.empty()) {
+		return(CELL_NONE);
+	}
+	return(Waypoint[Random_Pick(0, (int)Waypoint.size() - 1)].Position);
 }

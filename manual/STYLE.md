@@ -84,7 +84,7 @@ Write from these notes, not from an old page. But if a page is short and already
 Each fact has one owner, and the subject decides which page that is:
 
 - **About one key:** the page of that key. Examples are special values, and units or buildings that it treats differently.
-- **About several keys:** the page of the key that the reader has to change because of it. Buildings with `SAM=yes` can't fire while they are cloaked unless their weapon has `DecloakToFire=no`, so that belongs to `DecloakToFire`.
+- **About several keys:** the page of the key that the reader has to change because of it. In the `TurretAnim` of a building with a weapon that charges, `LoopEnd` is also the frame at which the weapon is fully charged, so that belongs to `LoopEnd`.
 - **Something that works differently than in Red Alert 2, Yuri's Revenge or Vinifera:** the page about porting from there, [Red Alert 2](content/using/porting-red-alert-2-settings.md) or [Vinifera](content/using/porting-vinifera-mods.md). The page of the key only says how it works in OpenTS.
 - **Everything else:** the system page. Examples are settings that have to be changed together, and what the player sees without setting anything.
 

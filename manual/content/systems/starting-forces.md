@@ -124,11 +124,9 @@ Place one for each player that the map is for, and number them from `0` without 
 
 The first player gets a random position. Each of the others gets the free one that is farthest from those already taken, so two players start far apart. Only a client can let players choose their position. Then the others get what is left, in the same way.
 
-A player without a position starts at a random place with 8×8 open cells. The skirmish menu doesn't start a map that has too few positions. The LAN lobby doesn't count the AI players, and a client may not check it. A match should have at most eight players, including the AI.
+A player without a position starts at a random place, normally with 8×8 open cells without Tiberium or other overlays, and far from the others. The skirmish menu doesn't start a map that has too few positions. The LAN lobby doesn't count the AI players, and a client may not check it. A match should have at most eight players, including the AI.
 
-:::danger
-Leave enough open ground around each position for a base and the [starting units](/systems/starting-forces/#starting-units). If the random units don't fit within about 32 cells, or a player without a position finds no open ground, the match never finishes loading.
-:::
+Leave enough open ground around each position for a base and the [starting units](/systems/starting-forces/#starting-units). If the random units don't fit within about 32 cells, the player starts with fewer of them.
 
 ## Game options
 

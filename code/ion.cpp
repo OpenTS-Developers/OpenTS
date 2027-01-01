@@ -293,7 +293,10 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 	if (coord != COORD_NONE) {
 		Sound_Effect(Rule->LightningSound);
 		int damage = Rule->LightningDamage;
-		new AnimClass(Combat_Anim(damage, Rule->IonStormWarhead, cellptr->Land_Type(), coord), coord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_ZGRAD), Get_Explosion_Z(coord));
+		AnimTypeClass const * anim = Combat_Anim(damage, Rule->IonStormWarhead, cellptr->Land_Type(), coord);
+		if (anim != NULL) {
+			new AnimClass(anim, coord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_ZGRAD), Get_Explosion_Z(coord));
+		}
 
 		bool debris = false;
 		BuildingClass * building = cellptr->Cell_Building();
@@ -317,7 +320,9 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 			int count = Random_Pick(2, 6);
 			for (i = 0; i < count; i++) {
 				//new AnimClass(Rule->MetallicDebris.Random_Pick(Scen->RandomNumber), coord);
-				new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count()-1)], coord);
+				if (Rule->MetallicDebris.Count() > 0) {
+					new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count()-1)], coord);
+				}
 			}
 		}
 
@@ -413,7 +418,8 @@ void IonStormClass::AI(void)
 
 
 /// <summary>
-/// Call this after loading a saved game to bring back the effects of an active storm.
+/// Call this after loading a saved game to bring back the sound and colors of an active storm. The
+/// save contains everything else, such as the units without power.
 /// </summary>
 void IonStormClass::Apply_Secondary_Effect(bool do_static)
 {
@@ -421,15 +427,7 @@ void IonStormClass::Apply_Secondary_Effect(bool do_static)
 	static int static_frame = 0;
 
 	if (Is_Ion_Storm_Active()) {
-		for (i = 0; i < Feet.Count(); i++) {
-			FootClass * foot = Feet[i];
-			if (foot->Locomotion != NULL && foot->Locomotion->Is_Ion_Sensitive()) {
-				foot->Locomotion->Power_Off();
-			}
-		}
-
 		Start_Audio(true);
-		Scen->DesiredAmbientLight = Scen->IonAmbientLight;
 		PlayerPtr->RecalcRadar = true;
 
 		CDTimerClass<SystemTimerClass> static_timer;

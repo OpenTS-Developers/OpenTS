@@ -10,6 +10,4 @@ when_omitted:
 
 Without [`Bouncer=yes`](/keys/bouncer/) in `art.ini`, an animation normally doesn't fly. It plays where the unit was destroyed.
 
-:::danger
-Don't empty this list, or the game crashes as soon as it needs an animation from it. If a unit or building should throw no debris, set its [`MaxDebris`](/keys/maxdebris/) to `0` instead.
-:::
+If a single unit or building should throw no debris, set its [`MaxDebris`](/keys/maxdebris/) to `0`.

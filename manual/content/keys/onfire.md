@@ -8,6 +8,6 @@ when_omitted:
   value: ""
 ---
 
-Set three animations, or the game can crash when this happens. More than three have no effect.
+Set three animations. If there are fewer, the game starts again with the first one. More than three have no effect.
 
 The first one is the most common, and the third is rare. So put the smallest fire first and the largest last.

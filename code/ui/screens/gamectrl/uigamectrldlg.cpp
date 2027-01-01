@@ -135,6 +135,7 @@ void UI_Game_Controls_State(UIGameControlsState & state)
 	state.InGame = GameActive;
 	state.HasDifficulty = !GameActive;
 	state.SoundEnabled = AudioEngine.Is_Available();
+	state.SpeedEnabled = !Session.Is_Replay();
 
 	Fetch_Names(state.SpeedNames, GameSpeedNames, OptionsClass::MAX_SPEED_SETTING);
 	Fetch_Names(state.ScrollNames, GameScrollSpeedNames, OptionsClass::MAX_SCROLL_SETTING);

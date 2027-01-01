@@ -7,14 +7,15 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// Tests the rules a launch request is judged by, without the engine or game data: what is
-// refused, what is accepted, and the bytes an accepted game encodes to.
+// Tests the rules a launch request is checked by, without the engine or game data: what is
+// rejected, what is accepted, and the bytes an accepted game encodes to.
 
 #include "doctest/doctest.h"
 #include "launch/gamelaunch.h"
 #include "proto/wire.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -67,7 +68,7 @@ Launch::Message::Option Number(char const * key, std::int64_t value)
 Launch::Message::Game Skirmish(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = GameKind::GAME_KIND_SKIRMISH;
+	launch.Kind = GameKind::SKIRMISH;
 	launch.Players = { Human("Alpha", 3), Computer(), Computer(5) };
 	return(launch);
 }
@@ -76,7 +77,7 @@ Launch::Message::Game Skirmish(void)
 Launch::Message::Game Match(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = GameKind::GAME_KIND_MULTIPLAYER;
+	launch.Kind = GameKind::MULTIPLAYER;
 	launch.Seed = 0;
 	launch.Players = { Human("Alpha", 1), Human("Bravo", 4), Computer() };
 	return(launch);
@@ -86,14 +87,14 @@ Launch::Message::Game Match(void)
 Launch::Message::Game Campaign(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = GameKind::GAME_KIND_CAMPAIGN;
+	launch.Kind = GameKind::CAMPAIGN;
 	launch.Players = { Human("Commander", -1) };
 	launch.Players[0].Country = -1;
 	return(launch);
 }
 
 
-std::string Refusal(Launch::Message::Game const & launch)
+std::string Rejection(Launch::Message::Game const & launch)
 {
 	Launch::Game game;
 	std::string fault;
@@ -120,7 +121,7 @@ Launch::Message::Play Play_Request(Launch::Message::Game const & launch)
 	request.Game = launch;
 	request.MapPath = "maps/two.map";
 	request.Session.LocalPlayer = 0;
-	if (launch.Kind == GameKind::GAME_KIND_MULTIPLAYER) {
+	if (launch.Kind == GameKind::MULTIPLAYER) {
 		Launch::Message::Network network;
 		network.Port = 1234;
 		Launch::Message::Peer peer;
@@ -134,7 +135,19 @@ Launch::Message::Play Play_Request(Launch::Message::Game const & launch)
 }
 
 
-std::string Machine_Refusal(Launch::Message::Play const & request)
+Launch::Message::Picture Picture_Of(std::optional<Launch::Message::Game> const & game, std::uint32_t view_player, bool player_shroud, char const * map)
+{
+	Launch::Message::Picture picture;
+	picture.MapPath = map;
+	picture.OutPath = "out.png";
+	picture.Game = game;
+	picture.ViewPlayer = view_player;
+	picture.Shroud = player_shroud ? Launch::PictureShroud::PLAYER : Launch::PictureShroud::NONE;
+	return(picture);
+}
+
+
+std::string Machine_Rejection(Launch::Message::Play const & request)
 {
 	Launch::Game const game = Accepted(request.Game);
 	Launch::Machine machine;
@@ -184,31 +197,31 @@ TEST_CASE("a skirmish, a multiplayer game, and a campaign that keep the rules ar
 TEST_CASE("the kind of game must match the number of human players")
 {
 	Launch::Message::Game launch = Skirmish();
-	launch.Kind = GameKind::GAME_KIND_UNKNOWN;
-	Refusal(launch);
+	launch.Kind = GameKind::UNKNOWN;
+	Rejection(launch);
 
 	launch = Skirmish();
-	launch.Kind = GameKind::GAME_KIND_MULTIPLAYER;
+	launch.Kind = GameKind::MULTIPLAYER;
 	launch.Seed = 1;
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Match();
-	launch.Kind = GameKind::GAME_KIND_SKIRMISH;
-	Refusal(launch);
+	launch.Kind = GameKind::SKIRMISH;
+	Rejection(launch);
 
 	// An observer counts as a human player.
 	launch = Skirmish();
 	launch.Players.insert(launch.Players.begin() + 1, Human("Watcher", 4));
 	launch.Players[1].Observer = true;
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Skirmish();
 	launch.Players = { Computer(), Computer() };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Campaign();
 	launch.Players.push_back(Computer());
-	Refusal(launch);
+	Rejection(launch);
 }
 
 
@@ -216,7 +229,7 @@ TEST_CASE("a multiplayer game needs a seed and takes 0 as one")
 {
 	Launch::Message::Game launch = Match();
 	launch.Seed.reset();
-	Refusal(launch);
+	Rejection(launch);
 	launch.Seed = 0;
 	Accepted(launch);
 }
@@ -228,7 +241,7 @@ TEST_CASE("a launch lists at most eight players")
 	while (launch.Players.size() < 9) {
 		launch.Players.push_back(Computer());
 	}
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players.pop_back();
 	Accepted(launch);
 }
@@ -238,13 +251,13 @@ TEST_CASE("a player's name, observer flag, and ai_level are checked")
 {
 	Launch::Message::Game launch = Skirmish();
 	launch.Players[0].Name.assign(64, 'n');
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[0].Name.assign(63, 'n');
 	Accepted(launch);
 
 	launch = Skirmish();
 	launch.Players[0].Name.clear();
-	Refusal(launch);
+	Rejection(launch);
 
 	// A computer player may be unnamed.
 	launch = Skirmish();
@@ -253,19 +266,19 @@ TEST_CASE("a player's name, observer flag, and ai_level are checked")
 
 	launch = Skirmish();
 	launch.Players[1].Observer = true;
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Skirmish();
 	launch.Players[0].AILevel = 0;
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Skirmish();
 	launch.Players[1].AILevel = 2;
 	Accepted(launch);
 	launch.Players[1].AILevel = 3;
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[1].AILevel = -1;
-	Refusal(launch);
+	Rejection(launch);
 }
 
 
@@ -273,19 +286,19 @@ TEST_CASE("country, color, and start must be in range, and any player may ask fo
 {
 	Launch::Message::Game launch = Skirmish();
 	launch.Players[1].Country = 2;
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[1].Country = 1;
 	Accepted(launch);
 
 	launch = Skirmish();
 	launch.Players[1].Color = 16;
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Skirmish();
 	launch.Players[1].Start = 8;
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[1].Start = -2;
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[1].Start = 7;
 	Accepted(launch);
 
@@ -294,7 +307,7 @@ TEST_CASE("country, color, and start must be in range, and any player may ask fo
 	launch.Players[0].Color = -1;
 	Accepted(launch);
 	launch.Players[0].Country = -2;
-	Refusal(launch);
+	Rejection(launch);
 }
 
 
@@ -302,7 +315,7 @@ TEST_CASE("human players come first and ask for different colors")
 {
 	Launch::Message::Game launch = Match();
 	std::swap(launch.Players[1], launch.Players[2]);
-	Refusal(launch);
+	Rejection(launch);
 
 	// A player's house is its position, whatever order the colors come in.
 	launch = Match();
@@ -311,7 +324,7 @@ TEST_CASE("human players come first and ask for different colors")
 
 	launch = Match();
 	launch.Players[1].Color = launch.Players[0].Color;
-	Refusal(launch);
+	Rejection(launch);
 
 	launch.Players[0].Color = -1;
 	launch.Players[1].Color = -1;
@@ -326,24 +339,24 @@ TEST_CASE("allies are other players that are not observers, ascending, each once
 	Accepted(launch);
 
 	launch.Players[0].Allies = { 2, 1 };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[0].Allies = { 1, 1 };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[0].Allies = { 0 };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Players[0].Allies = { 3 };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Match();
 	launch.Players.insert(launch.Players.begin() + 2, Human("Watcher", 9));
 	launch.Players[2].Observer = true;
 	Accepted(launch);
 	launch.Players[0].Allies = { 2 };
-	Refusal(launch);
+	Rejection(launch);
 }
 
 
-TEST_CASE("an option the engine does not read, of the wrong type or kind, or set twice is refused")
+TEST_CASE("an option the engine does not read, of the wrong type or kind, or set twice is rejected")
 {
 	Launch::Message::Game launch = Skirmish();
 	launch.Options = { Flag("Crates", true), Number("Credits", 5000) };
@@ -352,65 +365,65 @@ TEST_CASE("an option the engine does not read, of the wrong type or kind, or set
 	CHECK(game.Options.Credits == 5000);
 
 	launch.Options = { Number("AIPlayers", 2) };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch.Options = { Number("Crates", 1) };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Options = { Flag("Credits", true) };
-	Refusal(launch);
+	Rejection(launch);
 	Launch::Message::Option text;
 	text.Key = "Credits";
 	text.Value = std::string("5000");
 	launch.Options = { text };
-	Refusal(launch);
+	Rejection(launch);
 	Launch::Message::Option unset;
 	unset.Key = "Credits";
 	launch.Options = { unset };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch.Options = { Number("Campaign", 0) };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Options.clear();
 	launch.GlobalFlags = { 0 };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Campaign();
 	launch.Options = { Flag("Crates", true) };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Options = { Number("Credits", 5000) };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Skirmish();
 	launch.Options = { Flag("Bases", false), Flag("Bases", false) };
-	Refusal(launch);
+	Rejection(launch);
 }
 
 
-TEST_CASE("an option value outside what the engine accepts is refused")
+TEST_CASE("an option value outside what the engine accepts is rejected")
 {
 	Launch::Message::Game launch = Skirmish();
 	launch.Options = { Number("GameSpeed", 7) };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Options = { Number("AIDifficulty", 3) };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Options = { Number("Credits", std::int64_t(1) << 31) };
-	Refusal(launch);
+	Rejection(launch);
 
 	launch = Campaign();
 	launch.Options = { Number("Campaign", 4) };
-	Refusal(launch);
+	Rejection(launch);
 	launch.Options = { Number("Campaign", -1) };
 	Accepted(launch);
 	launch.Options.clear();
 	launch.GlobalFlags = { 50 };
-	Refusal(launch);
+	Rejection(launch);
 	launch.GlobalFlags = { 3, 3 };
-	Refusal(launch);
+	Rejection(launch);
 	launch.GlobalFlags = { 4, 3 };
-	Refusal(launch);
+	Rejection(launch);
 	launch.GlobalFlags.clear();
 	launch.Options = { Number("CampaignPlayerDifficulty", 3) };
-	Refusal(launch);
+	Rejection(launch);
 }
 
 
@@ -437,6 +450,47 @@ TEST_CASE("an accepted launch encodes to the same bytes whatever order its optio
 	Launch::Game again;
 	REQUIRE_MESSAGE(again.From_Message(written, LIMITS, fault), fault);
 	CHECK(Launch::Encoded(again.To_Message()) == first);
+}
+
+
+// Values that the game could choose for the players of Match. The houses have a different order
+// than the list.
+std::vector<Launch::SeatType> Seats(void)
+{
+	return(std::vector<Launch::SeatType>{
+		Launch::SeatType{ 6, "Nod", 1, 4, 2 },
+		Launch::SeatType{ 4, "GDI", 0, 1, 0 },
+		Launch::SeatType{ 9, "GDI", 0, 7, std::nullopt },
+	});
+}
+
+
+TEST_CASE("a recorded launch lists its players and their allies by house")
+{
+	Launch::Message::Game launch = Accepted(Match()).To_Message();
+	launch.Players[0].Allies = { 1, 2 };
+	launch.Players[1].Allies = { 0 };
+
+	std::uint32_t recorder = 99;
+	Launch::Message::Game const recorded = Launch::To_Recording(launch, Seats(), 0, recorder);
+	CHECK(recorder == 1);
+	REQUIRE(recorded.Players.size() == 3);
+
+	CHECK(recorded.Players[0].Name == "Bravo");
+	CHECK(recorded.Players[0].House == 4);
+	CHECK(recorded.Players[0].CountryName == "GDI");
+	CHECK(recorded.Players[0].Allies == std::vector<std::uint32_t>{ 6 });
+
+	CHECK(recorded.Players[1].Name == "Alpha");
+	CHECK(recorded.Players[1].House == 6);
+	CHECK(recorded.Players[1].ResolvedCountry == 1);
+	CHECK(recorded.Players[1].ResolvedColor == 4);
+	CHECK(recorded.Players[1].ResolvedStart == 2);
+	CHECK(recorded.Players[1].Allies == std::vector<std::uint32_t>{ 4, 9 });
+
+	CHECK(recorded.Players[2].House == 9);
+	CHECK(!recorded.Players[2].ResolvedStart);
+	CHECK(recorded.Players[2].Allies.empty());
 }
 
 
@@ -471,29 +525,150 @@ TEST_CASE("this machine's part of a play request is checked against the shared p
 
 	request = Play_Request(Match());
 	request.Fixture = Launch::Message::Fixture();
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.MapPath.clear();
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.Session.LocalPlayer.reset();
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 	request.Session.LocalPlayer = 2;
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.Network.reset();
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Skirmish());
 	request.Network = Launch::Message::Network();
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Campaign());
 	request.Session.LocalPlayer = 1;
-	Machine_Refusal(request);
+	Machine_Rejection(request);
+}
+
+
+TEST_CASE("a multiplayer game is played over a network or with every player on this machine")
+{
+	Launch::Game const match = Accepted(Match());
+	Launch::Machine machine;
+	std::string fault;
+	REQUIRE_MESSAGE(machine.From_Request(Play_Request(Match()), match, fault), fault);
+	CHECK(!machine.Standalone);
+	CHECK_MESSAGE(Launch::Can_Play_Setup(match, machine, fault), fault);
+
+	machine.Standalone = true;
+	CHECK(!Launch::Can_Play_Setup(match, machine, fault));
+	CHECK(!fault.empty());
+
+	machine.Network.reset();
+	CHECK_MESSAGE(Launch::Can_Play_Setup(match, machine, fault), fault);
+
+	machine.Standalone = false;
+	CHECK(!Launch::Can_Play_Setup(match, machine, fault));
+
+	// A skirmish or a campaign has no network.
+	Launch::Game const skirmish = Accepted(Skirmish());
+	CHECK_MESSAGE(Launch::Can_Play_Setup(skirmish, machine, fault), fault);
+	machine.Standalone = true;
+	CHECK_MESSAGE(Launch::Can_Play_Setup(skirmish, machine, fault), fault);
+	CHECK_MESSAGE(Launch::Can_Play_Setup(Accepted(Campaign()), machine, fault), fault);
+	machine.Network = Launch::Machine::NetworkType();
+	machine.Standalone = false;
+	CHECK(!Launch::Can_Play_Setup(skirmish, machine, fault));
+
+	// The replay of a multiplayer game has no network either.
+	Launch::Machine playback;
+	playback.Playback = true;
+	CHECK_MESSAGE(Launch::Can_Play_Setup(match, playback, fault), fault);
+	playback.Network = Launch::Machine::NetworkType();
+	CHECK(!Launch::Can_Play_Setup(match, playback, fault));
+
+	// LocalPlayer has to be a human player.
+	machine.Network.reset();
+	machine.LocalPlayer = 1;
+	CHECK(!Launch::Can_Play_Setup(skirmish, machine, fault));
+}
+
+
+TEST_CASE("a picture shows a campaign mission, the listed players, or one observer, all on this machine")
+{
+	std::optional<Launch::Message::Game> const none;
+	Launch::Game game;
+	Launch::Machine machine;
+	std::string fault;
+
+	// The players in the request are ignored for a campaign map.
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(Match(), 1, true, "GDI1A.MAP"), true, LIMITS, game, machine, fault), fault);
+	CHECK(game.Kind == GameKind::CAMPAIGN);
+	CHECK(game.Players.size() == 1);
+	CHECK(game.Seed == std::optional<std::uint32_t>(1));
+	CHECK(game.Options.Campaign == -1);
+	CHECK(machine.Standalone);
+	CHECK(!machine.Network.has_value());
+	CHECK(machine.LocalPlayer == 0);
+	CHECK(machine.MapPath == "GDI1A.MAP");
+
+	// Without players, an observer watches an empty match.
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(none, 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(game.Kind == GameKind::SKIRMISH);
+	REQUIRE(game.Players.size() == 1);
+	CHECK(game.Players[0].Human);
+	CHECK(game.Players[0].Observer);
+	CHECK(game.Players[0].Country == 0);
+	CHECK(game.Players[0].Color == 0);
+	CHECK(!game.Options.Bases);
+	CHECK(!game.Options.Crates);
+	CHECK(!game.Options.FogOfWar);
+	CHECK(game.Options.UnitCount == 0);
+	CHECK(game.Seed == std::optional<std::uint32_t>(1));
+	CHECK(machine.Standalone);
+	CHECK(Launch::Can_Play_Setup(game, machine, fault));
+
+	// The observer is the only player.
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(none, 1, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	CHECK(!fault.empty());
+
+	// An observer has no shroud.
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(none, 0, true, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	CHECK(!fault.empty());
+
+	// All listed players are on this computer, and the seed of the request is used.
+	Launch::Message::Game listed = Match();
+	listed.Seed = 777;
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(listed, 1, true, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(game.Kind == GameKind::MULTIPLAYER);
+	CHECK(game.Players.size() == 3);
+	CHECK(game.Seed == std::optional<std::uint32_t>(777));
+	CHECK(machine.LocalPlayer == 1);
+	CHECK(machine.Standalone);
+	CHECK(!machine.Network.has_value());
+	CHECK(Launch::Can_Play_Setup(game, machine, fault));
+
+	Launch::Message::Game unseeded = Skirmish();
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(unseeded, 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(game.Seed == std::optional<std::uint32_t>(1));
+
+	// The view player has to be a human player, and not an observer if the shroud is drawn.
+	Launch::Game const kept = game;
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 2, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	CHECK(game.Players.size() == kept.Players.size());
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 3, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	listed.Players[1].Observer = true;
+	CHECK_MESSAGE(Launch::Set_Up_Picture(Picture_Of(listed, 1, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 1, true, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+
+	// The rules of launch.proto count for listed players too.
+	Launch::FaultSite site;
+	listed = Match();
+	listed.Players[1].Color = 99;
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault, &site));
+	CHECK(site.Player == 1);
+	CHECK(site.Field == "color");
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(Campaign(), 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
 }
 
 
@@ -501,23 +676,23 @@ TEST_CASE("the network part names every other human player once and a usable add
 {
 	Launch::Message::Play request = Play_Request(Match());
 	request.Network->Peers.clear();
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.Network->Peers.push_back(request.Network->Peers[0]);
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.Network->Peers[0].Player = 2;
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.Network->Peers[0].Address = "0.0.0.0";
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	request = Play_Request(Match());
 	request.Network->Port = 0;
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 
 	// Through a tunnel a port is a tunnel number, which may be negative, and addresses are ignored.
 	request = Play_Request(Match());
@@ -531,9 +706,9 @@ TEST_CASE("the network part names every other human player once and a usable add
 	CHECK_MESSAGE(machine.From_Request(request, game, fault), fault);
 
 	request.Network->Tunnel->Port = 0;
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 	request.Network->Tunnel = Launch::Message::Tunnel{ "", 50000, {} };
-	Machine_Refusal(request);
+	Machine_Rejection(request);
 }
 
 
@@ -560,80 +735,256 @@ Launch::Message::Request Request_Of(Launch::Verb verb)
 }
 
 
-std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict = nullptr)
+std::string Request_Rejection(Launch::RequestFault fault, Launch::Message::Request const & request)
 {
-	std::string refusal;
-	CHECK_MESSAGE(!Launch::Judge_Request(fault, request, conflict, refusal), "the request was accepted");
-	return(refusal);
+	std::string rejection;
+	CHECK_MESSAGE(!Launch::Can_Run_Request(fault, request, rejection), "the request was accepted");
+	return(rejection);
 }
 
 }
 
 
-TEST_CASE("a play request, a load request and a capture request are run")
+TEST_CASE("a play request, a load request and a picture request are run")
 {
-	std::string refusal = "untouched";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), nullptr, refusal), refusal);
-	CHECK(refusal.empty());
+	std::string rejection = "untouched";
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), rejection), rejection);
+	CHECK(rejection.empty());
 
 	Launch::Message::Load load;
 	load.Save = "SAVEGAME.001";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(load), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(load), rejection), rejection);
 
-	Launch::Message::Capture shorthand;
-	shorthand.MapPath = "maps/two.map";
-	shorthand.OutPath = "two.png";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(shorthand), nullptr, refusal), refusal);
+	Launch::Message::Picture picture;
+	picture.MapPath = "maps/two.map";
+	picture.OutPath = "two.png";
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(picture), rejection), rejection);
 
-	Launch::Message::Capture described;
-	described.DescriptionPath = "capture.ini";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(described), nullptr, refusal), refusal);
+	picture.Game = Match();
+	picture.ViewPlayer = 1;
+	picture.Shroud = Launch::PictureShroud::PLAYER;
+	picture.Area = Launch::PictureArea::FULL;
+	picture.Frames = 30;
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(picture), rejection), rejection);
 }
 
 
-TEST_CASE("a request that did not decode is refused for its fault")
+TEST_CASE("a request that did not decode is rejected for its fault")
 {
 	Launch::Message::Request request = Request_Of(Play_Request(Skirmish()));
-	CHECK(Request_Refusal(Launch::RequestFault::MALFORMED, request) == "The launch request is not a file this version can read.");
-	CHECK(Request_Refusal(Launch::RequestFault::TEXT, request) == "The launch request has text that is not UTF-8.");
-	CHECK(Request_Refusal(Launch::RequestFault::NO_VERB, request) == "The launch request asks for nothing this version can do.");
+	CHECK(Request_Rejection(Launch::RequestFault::MALFORMED, request) == "The file isn't a valid launch request.");
+	CHECK(Request_Rejection(Launch::RequestFault::TEXT, request) == "The launch request contains text that isn't valid UTF-8.");
+	CHECK(Request_Rejection(Launch::RequestFault::NO_VERB, request) == "The launch request doesn't contain anything that this version can start.");
 
 	request.Version = 2;
-	CHECK(Request_Refusal(Launch::RequestFault::VERSION, request) == "The launch request has version 2; this version runs version 1.");
+	CHECK(Request_Rejection(Launch::RequestFault::VERSION, request) == "The launch request has version 2, but this version of the game needs version 1.");
 }
 
 
-TEST_CASE("a request given with another switch that starts or changes a game is refused")
+TEST_CASE("a launch switch cannot be combined with another switch that starts or changes a game")
 {
-	Launch::Message::Request const request = Request_Of(Play_Request(Skirmish()));
-	for (char const * name : { "-SPAWN", "-CAPTUREMAP=", "-CAPTUREOUT=", "-CAPTURE=", "-TIME=", "-SEED" }) {
-		CHECK(Request_Refusal(Launch::RequestFault::NONE, request, name) == std::string("-LAUNCH= cannot be combined with ") + name + ".");
+	for (char const * name : { "-SPAWN", "-PICTUREMAP=", "-PICTUREOUT=", "-PICTURE=", "-REPLAY=", "-VERIFYREPLAY=", "-TIME=", "-SEED" }) {
+		std::string rejection;
+		CHECK(!Launch::Can_Combine_Switches("-LAUNCH=", name, rejection));
+		CHECK(rejection == std::string("-LAUNCH= can't be used together with ") + name + ".");
+	}
+
+	std::string rejection = "untouched";
+	CHECK(!Launch::Can_Combine_Switches("-SPAWN", "-PICTUREMAP=", rejection));
+	CHECK(rejection == "-SPAWN can't be used together with -PICTUREMAP=.");
+
+	CHECK(Launch::Can_Combine_Switches("-PICTUREMAP=", nullptr, rejection));
+	CHECK(rejection.empty());
+}
+
+
+TEST_CASE("a long fault is cut between UTF-8 characters")
+{
+	std::string name;
+	for (int index = 0; index < 200; index++) {
+		name += "\xD0\x96";
+	}
+	std::string fault;
+	CHECK(!Launch::Fault(fault, "%s", name.c_str()));
+	CHECK(fault == name.substr(0, 254));
+	CHECK(!Launch::Fault(fault, "%s", name.substr(0, 200).c_str()));
+	CHECK(fault == name.substr(0, 200));
+}
+
+
+TEST_CASE("only a picture or verify request runs headless")
+{
+	Launch::Message::Picture picture;
+	picture.MapPath = "maps/two.map";
+	picture.OutPath = "two.png";
+	CHECK(Launch::Is_Headless(Request_Of(picture)));
+
+	CHECK(!Launch::Is_Headless(Request_Of(Play_Request(Skirmish()))));
+	CHECK(!Launch::Is_Headless(Request_Of(Launch::Message::Load())));
+	CHECK(!Launch::Is_Headless(Request_Of(Launch::Message::Replay())));
+	CHECK(Launch::Is_Headless(Request_Of(Launch::Message::Verify())));
+}
+
+
+TEST_CASE("a launch exits with 0 only when its result is OK")
+{
+	using Launch::ResultCode;
+
+	CHECK(Launch::Exit_Code_Of(ResultCode::OK) == 0);
+	for (ResultCode const code : { ResultCode::UNKNOWN, ResultCode::REJECTED, ResultCode::FAILED, ResultCode::CRASHED, ResultCode::START_MISMATCH }) {
+		CHECK(Launch::Exit_Code_Of(code) == 1);
 	}
 }
 
 
-TEST_CASE("the verbs this version cannot run are refused")
+TEST_CASE("a replay request needs a file and can set only what this version supports")
 {
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Replay())) == "This version cannot play a replay.");
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Verify())) == "This version cannot verify a replay.");
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(Launch::Message::Replay())) == "No replay file was given.");
 
-	Launch::Message::Play fixture = Play_Request(Skirmish());
-	fixture.Fixture.emplace();
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(fixture)) == "The play request sets fixture, which this version does not run.");
+	Launch::Message::Replay replay;
+	replay.File = "Replays/game.cncr";
+	replay.MapPath = "maps/two.map";
+	std::string rejection;
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(replay), rejection), rejection);
+
+	Launch::Message::Replay seat = replay;
+	seat.WatchPlayer = 0u;
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(seat)) == "This version doesn't support watch_player.");
+
+	Launch::Message::Replay free = replay;
+	free.FreeView = true;
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(free)) == "This version doesn't support free_view.");
+
+	Launch::Message::Replay later = replay;
+	later.StartFrame = 60;
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(later)) == "This version doesn't support start_frame.");
 }
 
 
-TEST_CASE("a capture names a map and a picture, or a description alone")
+TEST_CASE("a verify request needs a file")
 {
-	Launch::Message::Capture both;
-	both.DescriptionPath = "capture.ini";
-	both.OutPath = "two.png";
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(both)) == "The capture request sets description_path together with map_path or out_path.");
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(Launch::Message::Verify())) == "No replay file was given.");
 
-	Launch::Message::Capture half;
+	Launch::Message::Verify verify;
+	verify.File = "Replays/game.cncr";
+	std::string rejection;
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(verify), rejection), rejection);
+}
+
+
+// LNCH as the recorder writes it, with the players sorted by house.
+Launch::Message::Game Recorded_Match(void)
+{
+	Launch::Message::Game launch = Accepted(Match()).To_Message();
+	launch.Players[0].Allies = { 1 };
+	launch.Players[1].Allies = { 0 };
+	for (std::size_t index = 0; index < launch.Players.size(); index++) {
+		Launch::Message::Player & player = launch.Players[index];
+		player.House = std::uint32_t(index);
+		player.CountryName = "GDI";
+		player.ResolvedCountry = 0;
+		player.ResolvedColor = int(index);
+		player.ResolvedStart = int(index);
+	}
+	return(launch);
+}
+
+
+TEST_CASE("a recording's launch turns back into the original request, with the recorder as the local player")
+{
+	Launch::Message::Game const recorded = Recorded_Match();
+
+	Launch::Message::Game request;
+	int local = -1;
+	std::string fault;
+	REQUIRE_MESSAGE(Launch::From_Recording(recorded, 1u, request, local, fault), fault);
+	CHECK(local == 1);
+	REQUIRE(request.Players.size() == recorded.Players.size());
+	for (Launch::Message::Player const & player : request.Players) {
+		CHECK(player.House == 0);
+		CHECK(player.CountryName.empty());
+		CHECK(!player.ResolvedCountry);
+		CHECK(!player.ResolvedColor);
+		CHECK(!player.ResolvedStart);
+	}
+	CHECK(request.Players[0].Allies == std::vector<std::uint32_t>{ 1 });
+
+	// Without the values that the game chose, this is the original launch again.
+	Launch::Message::Game expected = Accepted(Match()).To_Message();
+	expected.Players[0].Allies = { 1 };
+	expected.Players[1].Allies = { 0 };
+	CHECK(Launch::Encoded(request) == Launch::Encoded(expected));
+	CHECK(Launch::Encoded(Accepted(request).To_Message()) == Launch::Encoded(request));
+}
+
+
+TEST_CASE("allies recorded by house become positions in the player list")
+{
+	Launch::Message::Game recorded = Recorded_Match();
+	recorded.Players[0].House = 4;
+	recorded.Players[1].House = 6;
+	recorded.Players[2].House = 9;
+	recorded.Players[0].Allies = { 6 };
+	recorded.Players[1].Allies = { 4 };
+
+	Launch::Message::Game request;
+	int local = -1;
+	std::string fault;
+	REQUIRE_MESSAGE(Launch::From_Recording(recorded, 0u, request, local, fault), fault);
+	CHECK(request.Players[0].Allies == std::vector<std::uint32_t>{ 1 });
+	CHECK(request.Players[1].Allies == std::vector<std::uint32_t>{ 0 });
+}
+
+
+TEST_CASE("a recording without its recorder or seed, or with an ally no player has, cannot be launched")
+{
+	Launch::Message::Game const recorded = Recorded_Match();
+	Launch::Message::Game request;
+	int local = -1;
+	std::string fault;
+
+	CHECK(!Launch::From_Recording(recorded, std::nullopt, request, local, fault));
+	CHECK(fault == "The replay doesn't say which player recorded it.");
+	CHECK(!Launch::From_Recording(recorded, 3u, request, local, fault));
+	CHECK(fault == "The replay doesn't say which player recorded it.");
+
+	Launch::Message::Game unseeded = recorded;
+	unseeded.Seed.reset();
+	CHECK(!Launch::From_Recording(unseeded, 0u, request, local, fault));
+	CHECK(fault == "The replay has no seed.");
+
+	Launch::Message::Game stray = recorded;
+	stray.Players[1].Allies = { 7 };
+	CHECK(!Launch::From_Recording(stray, 0u, request, local, fault));
+	CHECK(fault == "Player 1 in the replay is allied with house 7, but no player has that house.");
+	CHECK(request.Players.empty());
+	CHECK(local == -1);
+}
+
+
+TEST_CASE("a play request with a fixture is rejected")
+{
+	Launch::Message::Play fixture = Play_Request(Skirmish());
+	fixture.Fixture.emplace();
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(fixture)) == "This version doesn't support fixture.");
+}
+
+
+TEST_CASE("a picture request names a map and a PNG file, and a shroud and an area this version draws")
+{
+	Launch::Message::Picture half;
 	half.MapPath = "maps/two.map";
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(half)) == "The capture request needs map_path and out_path, or description_path alone.");
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Capture())) == "The capture request needs map_path and out_path, or description_path alone.");
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(half)) == "A map picture needs a map and an output file.");
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(Launch::Message::Picture())) == "A map picture needs a map and an output file.");
+
+	Launch::Message::Picture picture = half;
+	picture.OutPath = "two.png";
+	picture.Shroud = Launch::PictureShroud(2);
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(picture)) == "Unknown value for shroud: 2.");
+
+	picture.Shroud = Launch::PictureShroud::NONE;
+	picture.Area = Launch::PictureArea(5);
+	CHECK(Request_Rejection(Launch::RequestFault::NONE, Request_Of(picture)) == "Unknown value for area: 5.");
 }
 
 
@@ -654,17 +1005,17 @@ TEST_CASE("a scenario's outcome is the local player's")
 	using Launch::GameOutcome;
 	using Launch::ScenarioEnd;
 
-	CHECK(Closed(ScenarioEnd::WON, true, false).Outcome == GameOutcome::GAME_OUTCOME_WON);
-	CHECK(Closed(ScenarioEnd::LOST, true, false).Outcome == GameOutcome::GAME_OUTCOME_LOST);
-	CHECK(Closed(ScenarioEnd::LEFT, true, false).Outcome == GameOutcome::GAME_OUTCOME_ABORTED);
+	CHECK(Closed(ScenarioEnd::WON, true, false).Outcome == GameOutcome::WON);
+	CHECK(Closed(ScenarioEnd::LOST, true, false).Outcome == GameOutcome::LOST);
+	CHECK(Closed(ScenarioEnd::LEFT, true, false).Outcome == GameOutcome::ABORTED);
 	CHECK(Closed(ScenarioEnd::WON, false, false).Completed);
 	CHECK(Closed(ScenarioEnd::LOST, false, false).Completed);
 	CHECK(!Closed(ScenarioEnd::LEFT, false, false).Completed);
 	CHECK(Closed(ScenarioEnd::LEFT, false, false).LastFrame == std::optional<std::uint32_t>(420));
 
-	CHECK(Closed(ScenarioEnd::WON, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
-	CHECK(Closed(ScenarioEnd::LOST, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
-	CHECK(Closed(ScenarioEnd::LEFT, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
+	CHECK(Closed(ScenarioEnd::WON, true, true).Outcome == GameOutcome::UNKNOWN);
+	CHECK(Closed(ScenarioEnd::LOST, true, true).Outcome == GameOutcome::UNKNOWN);
+	CHECK(Closed(ScenarioEnd::LEFT, true, true).Outcome == GameOutcome::UNKNOWN);
 	CHECK(Closed(ScenarioEnd::WON, true, true).Completed);
 }
 
@@ -678,13 +1029,13 @@ TEST_CASE("a network failure ends a scenario uncompleted, before or after its st
 
 	for (bool const observer : { false, true }) {
 		CAPTURE(observer);
-		CHECK(Closed(ScenarioEnd::DESYNC, true, observer).Outcome == GameOutcome::GAME_OUTCOME_DESYNC);
-		CHECK(Closed(ScenarioEnd::CONNECTION_LOST, true, observer).Outcome == GameOutcome::GAME_OUTCOME_CONNECTION_LOST);
-		CHECK(Closed(ScenarioEnd::START_MISMATCH, true, observer).Outcome == GameOutcome::GAME_OUTCOME_DESYNC);
+		CHECK(Closed(ScenarioEnd::DESYNC, true, observer).Outcome == GameOutcome::DESYNC);
+		CHECK(Closed(ScenarioEnd::CONNECTION_LOST, true, observer).Outcome == GameOutcome::CONNECTION_LOST);
+		CHECK(Closed(ScenarioEnd::START_MISMATCH, true, observer).Outcome == GameOutcome::DESYNC);
 
 		for (ScenarioEnd const end : { ScenarioEnd::CONNECTION_LOST, ScenarioEnd::WAIT_CANCELLED, ScenarioEnd::START_MISMATCH }) {
 			Launch::Message::ScenarioResult const entry = Closed(end, false, observer);
-			CHECK(entry.Outcome == GameOutcome::GAME_OUTCOME_NOT_STARTED);
+			CHECK(entry.Outcome == GameOutcome::NOT_STARTED);
 			CHECK_MESSAGE(!entry.LastFrame.has_value(), "a game that never started has no last frame");
 		}
 
@@ -696,8 +1047,8 @@ TEST_CASE("a network failure ends a scenario uncompleted, before or after its st
 		CHECK(Closed(ScenarioEnd::DESYNC, true, observer).LastFrame == std::optional<std::uint32_t>(420));
 	}
 
-	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, false).Outcome == GameOutcome::GAME_OUTCOME_ABORTED);
-	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
+	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, false).Outcome == GameOutcome::ABORTED);
+	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, true).Outcome == GameOutcome::UNKNOWN);
 }
 
 
@@ -706,26 +1057,11 @@ TEST_CASE("only a start mismatch before every machine joined gives the launch a 
 	using Launch::ResultCode;
 	using Launch::ScenarioEnd;
 
-	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, false) == ResultCode::RESULT_CODE_START_MISMATCH);
-	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, true) == ResultCode::RESULT_CODE_UNKNOWN);
+	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, false) == ResultCode::START_MISMATCH);
+	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, true) == ResultCode::UNKNOWN);
 	for (ScenarioEnd const end : { ScenarioEnd::LEFT, ScenarioEnd::WON, ScenarioEnd::LOST, ScenarioEnd::DESYNC, ScenarioEnd::CONNECTION_LOST, ScenarioEnd::WAIT_CANCELLED }) {
-		CHECK(Launch::Scenario_End_Code(end, false) == ResultCode::RESULT_CODE_UNKNOWN);
+		CHECK(Launch::Scenario_End_Code(end, false) == ResultCode::UNKNOWN);
 	}
-}
-
-
-// Defeating the last opponent flags the defeated house to win, which sets PlayerLoses on the
-// winner's machine, so a match is judged by whether the local house was defeated.
-TEST_CASE("a match is won by the player whose house was not defeated")
-{
-	CHECK(Launch::Local_Win(false, false, false));
-	CHECK(Launch::Local_Win(false, true, false));
-	CHECK_FALSE(Launch::Local_Win(false, true, true));
-	CHECK_FALSE(Launch::Local_Win(false, false, true));
-
-	CHECK(Launch::Local_Win(true, true, false));
-	CHECK_FALSE(Launch::Local_Win(true, false, false));
-	CHECK(Launch::Local_Win(true, true, true));
 }
 
 
@@ -735,14 +1071,14 @@ TEST_CASE("a launch result encodes the scenarios a launch started")
 {
 	Launch::Message::Result result;
 	result.RequestId = "match-17";
-	result.Code = Launch::ResultCode::RESULT_CODE_OK;
+	result.Code = Launch::ResultCode::OK;
 
 	Launch::Message::ScenarioResult first = Launch::Scenario_Result("TSGM01EA.MAP");
 	Launch::Close_Scenario(first, Launch::ScenarioEnd::WON, true, false, 9000);
 	result.Scenarios.push_back(first);
 	result.Scenarios.push_back(Launch::Scenario_Result("TSGM02EA.MAP"));
 
-	CHECK(first.NotRecorded == Launch::NotRecorded::NOT_RECORDED_DISABLED);
+	CHECK(first.NotRecorded == Launch::NotRecorded::DISABLED);
 	CHECK(first.ReplayPath.empty());
 
 	Launch::Bytes bytes;
@@ -751,15 +1087,15 @@ TEST_CASE("a launch result encodes the scenarios a launch started")
 	REQUIRE(Launch::Decode(bytes, back));
 
 	CHECK(back.RequestId == "match-17");
-	CHECK(back.Code == Launch::ResultCode::RESULT_CODE_OK);
+	CHECK(back.Code == Launch::ResultCode::OK);
 	REQUIRE(back.Scenarios.size() == 2);
 	CHECK(back.Scenarios[0].MapPath == "TSGM01EA.MAP");
-	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::GAME_OUTCOME_WON);
+	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::WON);
 	CHECK(back.Scenarios[0].Completed);
 	CHECK(back.Scenarios[0].LastFrame == std::optional<std::uint32_t>(9000));
-	CHECK(back.Scenarios[0].NotRecorded == Launch::NotRecorded::NOT_RECORDED_DISABLED);
+	CHECK(back.Scenarios[0].NotRecorded == Launch::NotRecorded::DISABLED);
 	CHECK(back.Scenarios[0].ReplayPath.empty());
-	CHECK(back.Scenarios[1].Outcome == Launch::GameOutcome::GAME_OUTCOME_UNKNOWN);
+	CHECK(back.Scenarios[1].Outcome == Launch::GameOutcome::UNKNOWN);
 	CHECK(!back.Scenarios[1].Completed);
 	CHECK(!back.Scenarios[1].LastFrame.has_value());
 
@@ -769,7 +1105,7 @@ TEST_CASE("a launch result encodes the scenarios a launch started")
 }
 
 
-// A load request is judged without its save: the save name, the speed, and, for a save played
+// A load request is checked without its save: the save name, the speed, and, for a save played
 // against other machines, the players and how to reach them.
 TEST_CASE("a load request keeps the rules of launch.proto")
 {
@@ -804,22 +1140,22 @@ TEST_CASE("a load request keeps the rules of launch.proto")
 	Launch::Message::Load fast = load;
 	fast.GameSpeed = 7;
 	CHECK(!machine.From_Load(fast, false, fault));
-	CHECK(fault == "The load request sets game_speed 7, outside 0 to 6.");
+	CHECK(fault == "The game speed is 7, but it must be from 0 to 6.");
 
 	Launch::Message::Load unnamed = load;
 	unnamed.Save.clear();
 	CHECK(!machine.From_Load(unnamed, false, fault));
-	CHECK(fault == "No saved game is given.");
+	CHECK(fault == "No saved game was given.");
 
 	Launch::Message::Load stranger = load;
 	stranger.Session.LocalPlayer = 2;
 	CHECK(!machine.From_Load(stranger, true, fault));
-	CHECK(fault == "local_player must be one of the load request's players.");
+	CHECK(fault == "local_player is missing or isn't one of the players.");
 
 	Launch::Message::Load unreached = load;
 	unreached.Network->Peers.clear();
 	CHECK(!machine.From_Load(unreached, true, fault));
-	CHECK(fault == "No peer is given for player 0.");
+	CHECK(fault == "Player 0 is missing from the peers.");
 
 	Launch::Message::Load offline = load;
 	offline.Network.reset();
@@ -851,11 +1187,11 @@ TEST_CASE("a crash result is the result so far with the report folder added")
 	Launch::Message::Result back;
 	REQUIRE(Launch::Decode(bytes, back));
 	CHECK(back.RequestId == "match-18");
-	CHECK(back.Code == Launch::ResultCode::RESULT_CODE_CRASHED);
+	CHECK(back.Code == Launch::ResultCode::CRASHED);
 	CHECK(back.Message == "The game crashed.");
 	CHECK(back.CrashPath == folder);
 	REQUIRE(back.Scenarios.size() == 2);
-	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::GAME_OUTCOME_WON);
-	CHECK_MESSAGE(back.Scenarios[1].Outcome == Launch::GameOutcome::GAME_OUTCOME_UNKNOWN, "the scenario that crashed has no outcome");
+	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::WON);
+	CHECK_MESSAGE(back.Scenarios[1].Outcome == Launch::GameOutcome::UNKNOWN, "the scenario that crashed has no outcome");
 	CHECK_MESSAGE(!back.Scenarios[1].LastFrame.has_value(), "the scenario that crashed gives no last frame");
 }

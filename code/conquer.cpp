@@ -59,7 +59,7 @@
 #include "ipxmgr.h"
 #include "keyboard.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainloop.h"
@@ -154,7 +154,8 @@ void Special_Dialog(void)
 void Ingame_Menu_Dialog(void)
 {
 	if (SpecialDialog != SDLG_NONE) {
-		if (Session.Type != GAME_NORMAL) {
+		// A defeated player can still open the menu in a replay.
+		if (Session.Type != GAME_NORMAL && !Session.Is_Replay()) {
 			if (PlayerPtr->IsToLose || PlayerPtr->IsToWin || PlayerPtr->IsToDie) {
 				SpecialDialog = SDLG_NONE;
 				return;
@@ -199,12 +200,7 @@ void Ingame_Menu_Dialog(void)
 						AutosaveClass::KindType kind = Session.Type == GAME_NORMAL ? AutosaveClass::KindType::Campaign : AutosaveClass::KindType::Skirmish;
 						if (LoadOptionsClass().Load_File(Quick_Save_File_Name(kind).c_str())) {
 							Keyboard->Clear();
-							IgnoreInput = Scen->IsInputLocked;
-							if (!MouseCursor->Is_Hidden() && Scen->IsInputLocked) {
-								Hide_Mouse();
-							} else if (MouseCursor->Is_Hidden() && !Scen->IsInputLocked) {
-								Show_Mouse();
-							}
+							Restore_Scenario_Input_Lock();
 							Map.Flag_To_Redraw(GS_REDRAW_ALL);
 							SpecialDialog = SDLG_NONE;
 						} else {
@@ -408,7 +404,7 @@ void Main_Game(int argc, char * argv[])
 		GameLoopActive = false;
 
 		// Has no effect if the result is already known.
-		Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
+		Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
 
 		Stop_Ingame_Movie();
 		IonStormClass::Stop_Audio();
@@ -423,6 +419,9 @@ void Main_Game(int argc, char * argv[])
 		DebugString("Game loop finished. Average FPS = %d\n", SecondsPassed ? TotalFrames / SecondsPassed : 0);
 
 		Print_MP_Stats();
+
+		// Do this after Print_MP_Stats, which writes nothing during a replay.
+		Launcher.Finish_Playback();
 
 		//VisiblePage.Clear();
 		Title_Screen_Restore(true);
@@ -1295,11 +1294,11 @@ char const * Name_From_Speed(SpeedType speed)
 
 
 /// <summary>
-/// Writes mpstats.txt. Only for Internet games.
+/// Writes mpstats.txt. Only for Internet games, but not for their replays.
 /// </summary>
 void Print_MP_Stats(void)
 {
-	if (Session.Type == GAME_INTERNET) {
+	if (Session.Type == GAME_INTERNET && Session.Is_Connected()) {
 		FILE *file = fopen("mpstats.txt", "wt");
 		if (file != NULL) {
 			fprintf(file, "Frames: %d\n", Frame);

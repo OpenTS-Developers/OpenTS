@@ -7,5 +7,3 @@ when_omitted:
   kind: value
   value: none
 ---
-
-Always set it, or the game can crash when a building is destroyed.

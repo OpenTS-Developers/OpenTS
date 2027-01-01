@@ -78,6 +78,8 @@ SuperClass::SuperClass(void) :
 	ChargeDrainState(SUSPENDED)
 {
 	SuperWeapons.Add(this);
+	AbstractTypePtrTracker.Add(this);
+	HousePtrTracker.Add(this);
 }
 
 

@@ -2,7 +2,7 @@
 key: AARate
 summary: Time until armed buildings on this mission look for targets again, in minutes at 15 fps.
 section: target-selection#reaction-time
-see_also: [Rate, SAM, HasStupidGuardMode]
+see_also: [Rate, HasStupidGuardMode]
 when_omitted:
   kind: inherited
   note: "The `Rate` of the same mission."

@@ -55,11 +55,9 @@ TiberiumClass::TiberiumClass(char const * ininame) :
 	RampVariety(0),
 	SpreadCount(0),
 	SpreadQueue(NULL),
-	SpreadState(NULL),
 	SpreadTimer(),
 	GrowthCount(0),
 	GrowthQueue(NULL),
-	GrowthState(NULL),
 	GrowthTimer(),
 	DamageToInfantry(-1)
 {
@@ -176,18 +174,14 @@ void TiberiumClass::Compute_CRC(CRCEngine & crc) const
 	crc(RampVariety);
 	crc(SpreadCount);
 	crc(SpreadQueue.Count());
-	if (SpreadState != NULL) {
-		for (int i = 0; i < Map_Cell_Count(); i++) {
-			crc(SpreadState[i]);
-		}
+	for (bool state : SpreadState) {
+		crc(state);
 	}
 	crc((int)SpreadTimer);
 	crc(GrowthCount);
 	crc(GrowthQueue.Count());
-	if (GrowthState != NULL) {
-		for (int i = 0; i < Map_Cell_Count(); i++) {
-			crc(GrowthState[i]);
-		}
+	for (bool state : GrowthState) {
+		crc(state);
 	}
 	crc((int)GrowthTimer);
 	crc(DamageToInfantry);
@@ -200,16 +194,6 @@ ClassID TiberiumClass::Class_ID(void) const
 }
 
 
-bool TiberiumClass::Load(SaveStreamClass & stream)
-{
-	Clear_Spread();
-	Clear_Growth();
-
-	return(Load_Members(stream));
-}
-
-
-// The queues aren't saved. They are built again after loading.
 void TiberiumClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -228,8 +212,12 @@ void TiberiumClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Variety);
 	stream.Serialize(RampVariety);
 	stream.Serialize(SpreadCount);
+	stream.Serialize(SpreadQueue);
+	stream.Serialize(SpreadState);
 	stream.Serialize(SpreadTimer);
 	stream.Serialize(GrowthCount);
+	stream.Serialize(GrowthQueue);
+	stream.Serialize(GrowthState);
 	stream.Serialize(GrowthTimer);
 	stream.Serialize(DamageToInfantry);
 }
@@ -337,7 +325,6 @@ void TiberiumClass::Init_Spread(void)
 {
 	Clear_Spread();
 
-	SpreadState = new bool [Map_Cell_Count()];
 	SpreadQueue.Reserve(Map_Cell_Count());
 
 	Recalc_Spread();
@@ -348,10 +335,7 @@ void TiberiumClass::Recalc_Spread(void)
 {
 	SpreadCount = 0;
 	SpreadQueue.Clear();
-
-	for (int i = Map_Cell_Count() - 1; i >= 0; i--) {
-		SpreadState[i] = false;
-	}
+	SpreadState.assign(Map_Cell_Count(), false);
 
 	Map.Reset_Iterator();
 	CellClass * iter = Map.Iterate();
@@ -371,12 +355,7 @@ void TiberiumClass::Recalc_Spread(void)
 void TiberiumClass::Clear_Spread(void)
 {
 	SpreadQueue.Clear();
-
-	if (SpreadState) {
-		delete [] SpreadState;
-		SpreadState = NULL;
-	}
-
+	SpreadState.clear();
 	SpreadCount = 0;
 }
 
@@ -481,7 +460,6 @@ void TiberiumClass::Init_Growth(void)
 {
 	Clear_Growth();
 
-	GrowthState = new bool [Map_Cell_Count()];
 	GrowthQueue.Reserve(Map_Cell_Count());
 
 	Recalc_Growth();
@@ -492,10 +470,7 @@ void TiberiumClass::Recalc_Growth(void)
 {
 	GrowthCount = 0;
 	GrowthQueue.Clear();
-
-	for (int i = Map_Cell_Count() - 1; i >= 0; i--) {
-		GrowthState[i] = false;
-	}
+	GrowthState.assign(Map_Cell_Count(), false);
 
 	Map.Reset_Iterator();
 	CellClass * iter = Map.Iterate();
@@ -513,12 +488,7 @@ void TiberiumClass::Recalc_Growth(void)
 void TiberiumClass::Clear_Growth(void)
 {
 	GrowthQueue.Clear();
-
-	if (GrowthState) {
-		delete [] GrowthState;
-		GrowthState = NULL;
-	}
-
+	GrowthState.clear();
 	GrowthCount = 0;
 }
 

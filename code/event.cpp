@@ -34,6 +34,8 @@
 
 #include "_map.h"
 #include "_rules.h"
+#include "aircraft.h"
+#include "airctype.h"
 #include "anim.h"
 #include "building.h"
 #include "cell.h"
@@ -730,49 +732,50 @@ EventClass::EventClass(int index, unsigned char type, void * ptr, unsigned int s
  * HISTORY:                                                                                    *
  *   12/27/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-void EventClass::Execute(void)
+// Returns false if the event had no effect.
+bool EventClass::Execute(void)
 {
 	if (!Is_Admitted()) {
-		return;
+		return(false);
 	}
 
 	switch (Type) {
 		case POWERON:
-		case POWEROFF:      Execute_POWER(); break;
-		case ARCHIVE:       Execute_ARCHIVE(); break;
-		case ALLY:          Execute_ALLY(); break;
-		case DESTRUCT:      Execute_DESTRUCT(); break;
-		case SPECIAL:       Execute_SPECIAL(); break;
-		case REPAIR:        Execute_REPAIR(); break;
-		case SELL:          Execute_SELL(); break;
-		case SELLCELL:      Execute_SELLCELL(); break;
-		case ANIMATION:     Execute_ANIMATION(); break;
-		case PLACE:         Execute_PLACE(); break;
-		case PRODUCE:       Execute_PRODUCE(); break;
-		case SUSPEND:       Execute_SUSPEND(); break;
-		case ABANDON:       Execute_ABANDON(); break;
-		case ABANDON_COUNT: Execute_ABANDON_COUNT(); break;
-		case PRIMARY:       Execute_PRIMARY(); break;
+		case POWEROFF:      return(Execute_POWER());
+		case ARCHIVE:       return(Execute_ARCHIVE());
+		case ALLY:          return(Execute_ALLY());
+		case DESTRUCT:      return(Execute_DESTRUCT());
+		case SPECIAL:       return(Execute_SPECIAL());
+		case REPAIR:        return(Execute_REPAIR());
+		case SELL:          return(Execute_SELL());
+		case SELLCELL:      return(Execute_SELLCELL());
+		case ANIMATION:     return(Execute_ANIMATION());
+		case PLACE:         return(Execute_PLACE());
+		case PRODUCE:       return(Execute_PRODUCE());
+		case SUSPEND:       return(Execute_SUSPEND());
+		case ABANDON:       return(Execute_ABANDON());
+		case ABANDON_COUNT: return(Execute_ABANDON_COUNT());
+		case PRIMARY:       return(Execute_PRIMARY());
 		case MEGAMISSION_F:
-		case MEGAMISSION:   Execute_MEGAMISSION(); break;
-		case IDLE:          Execute_IDLE(); break;
-		case DEPLOY:        Execute_DEPLOY(); break;
-		case SCATTER:       Execute_SCATTER(); break;
-		case SPECIAL_PLACE: Execute_SPECIAL_PLACE(); break;
-		case EXIT:          Execute_EXIT(); break;
-		case GAMESPEED:     Execute_GAMESPEED(); break;
-		case RESPONSE_TIME: Execute_RESPONSE_TIME(); break;
-		case SAVEGAME:      Execute_SAVEGAME(); break;
-		case ADDPLAYER:     Execute_ADDPLAYER(); break;
-		case REMOVEPLAYER:  Execute_REMOVEPLAYER(); break;
-		case LATENCYFUDGE:  Execute_LATENCYFUDGE(); break;
-		case TIMING:        Execute_TIMING(); break;
-		case PROCESS_TIME:  Execute_PROCESS_TIME(); break;
-		case NETWORK_REPORT: Execute_NETWORK_REPORT(); break;
-		case GRANT_CONTROL: Execute_GRANT_CONTROL(); break;
-		case SELECTED:      Execute_SELECTED(); break;
-		case UNDEPLOY:      Execute_UNDEPLOY(); break;
-		default:            break;
+		case MEGAMISSION:   return(Execute_MEGAMISSION());
+		case IDLE:          return(Execute_IDLE());
+		case DEPLOY:        return(Execute_DEPLOY());
+		case SCATTER:       return(Execute_SCATTER());
+		case SPECIAL_PLACE: return(Execute_SPECIAL_PLACE());
+		case EXIT:          return(Execute_EXIT());
+		case GAMESPEED:     return(Execute_GAMESPEED());
+		case RESPONSE_TIME: return(Execute_RESPONSE_TIME());
+		case SAVEGAME:      return(Execute_SAVEGAME());
+		case ADDPLAYER:     return(Execute_ADDPLAYER());
+		case REMOVEPLAYER:  return(Execute_REMOVEPLAYER());
+		case LATENCYFUDGE:  return(Execute_LATENCYFUDGE());
+		case TIMING:        return(Execute_TIMING());
+		case PROCESS_TIME:  return(Execute_PROCESS_TIME());
+		case NETWORK_REPORT: return(Execute_NETWORK_REPORT());
+		case GRANT_CONTROL: return(Execute_GRANT_CONTROL());
+		case SELECTED:      return(Execute_SELECTED());
+		case UNDEPLOY:      return(Execute_UNDEPLOY());
+		default:            return(false);
 	}
 }
 
@@ -856,60 +859,65 @@ TechnoClass * EventClass::Subject(SubjectRule & rule) const
 }
 
 
-void EventClass::Execute_POWER(void)
+bool EventClass::Execute_POWER(void)
 {
 	BuildingClass * building = Data.Target.Whom.As_Building();
 	if (building == NULL || !building->IsActive || building->IsInLimbo || building->Class->IsFirestormWall) {
-		return;
+		return(false);
 	}
 	if (Session.Is_Network_Game() && !building->Can_Toggle_Power()) {
 		Reject(RejectReason::PowerToggleNotAllowed, building->Class->HeapID);
-		return;
+		return(false);
 	}
 	if (Type == POWERON) {
 		building->Turn_On();
 	} else {
 		building->Turn_Off();
 	}
+	return(true);
 }
 
 
-void EventClass::Execute_ARCHIVE(void)
+bool EventClass::Execute_ARCHIVE(void)
 {
 	TechnoClass * techno = Data.NavCom.Whom.As_Techno();
-	if (techno && techno->IsActive) {
-		techno->ArchiveTarget = Data.NavCom.Where.As_Abstract();
+	if (techno == NULL || !techno->IsActive) {
+		return(false);
 	}
+	techno->ArchiveTarget = Data.NavCom.Where.As_Abstract();
+	return(true);
 }
 
 
-void EventClass::Execute_ALLY(void)
+bool EventClass::Execute_ALLY(void)
 {
 	HouseClass * house = Houses[ID];
 	int const index = Data.General.Value;
 	if (index < 0 || index >= Houses.Count() || Houses[index] == NULL) {
 		Reject(RejectReason::InvalidAllyHouse, index);
-		return;
+		return(false);
 	}
 	if (Session.Is_Network_Game() && !house->Can_Change_Alliance(Houses[index])) {
 		Reject(RejectReason::AllianceNotAllowed, index);
-		return;
+		return(false);
 	}
 	if (house->Is_Ally(Houses[index])) {
 		house->Make_Enemy((HousesType)index);
 	} else {
 		house->Make_Ally((HousesType)index);
 	}
+	return(true);
 }
 
 
-void EventClass::Execute_DESTRUCT(void)
+bool EventClass::Execute_DESTRUCT(void)
 {
 	Houses[ID]->Flag_To_Die();
+	return(true);
 }
 
 
-void EventClass::Execute_SPECIAL(void)
+bool EventClass::Execute_SPECIAL(void)
 {
 	HouseClass * house = Houses[ID];
 	Special = Data.Options.Data;
@@ -921,47 +929,51 @@ void EventClass::Execute_SPECIAL(void)
 		house->Scheme,
 		TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), 1200);
 	Map.Flag_To_Redraw();
+	return(true);
 }
 
 
-void EventClass::Execute_REPAIR(void)
+bool EventClass::Execute_REPAIR(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
 	if (techno == NULL || !techno->IsActive) {
-		return;
+		return(false);
 	}
 	if (Session.Is_Network_Game() && (techno->RTTI != RTTI_BUILDING || (!((BuildingClass *)techno)->IsRepairing && !techno->Can_Repair()))) {
 		Reject(RejectReason::RepairNotAllowed, techno->RTTI);
-		return;
+		return(false);
 	}
 	techno->Repair(-1);
+	return(true);
 }
 
 
-void EventClass::Execute_SELL(void)
+bool EventClass::Execute_SELL(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
 	if (techno == NULL || !techno->IsActive || techno->House->HeapID != ID) {
-		return;
+		return(false);
 	}
 
 	if (Session.Is_Network_Game()) {
 		if (!techno->Can_Demolish()) {
 			Reject(RejectReason::SaleNotAllowed, techno->RTTI);
-			return;
+			return(false);
 		}
 	}
 	if (techno->RTTI == RTTI_BUILDING || ((techno->RTTI == RTTI_UNIT || techno->RTTI == RTTI_AIRCRAFT) && Map[techno->Center_Coord()].Cell_Building() != NULL)) {
 		techno->Sell_Back();
+		return(true);
 	}
+	return(false);
 }
 
 
-void EventClass::Execute_UNDEPLOY(void)
+bool EventClass::Execute_UNDEPLOY(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
 	if (techno == NULL || !techno->IsActive || techno->RTTI != RTTI_BUILDING) {
-		return;
+		return(false);
 	}
 
 	BuildingClass * building = techno->As_BuildingClass();
@@ -970,44 +982,46 @@ void EventClass::Execute_UNDEPLOY(void)
 	if (Session.Is_Network_Game()) {
 		if (!packs_up) {
 			Reject(RejectReason::UndeployNotAllowed, techno->RTTI);
-			return;
+			return(false);
 		}
 	}
 
 	if (packs_up) {
 		building->Undeploy();
+		return(true);
 	}
+	return(false);
 }
 
 
-void EventClass::Execute_SELLCELL(void)
+bool EventClass::Execute_SELLCELL(void)
 {
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.SellCell.Where.X, Data.SellCell.Where.Y);
 	bool const wall = Map.In_Radar(cell) && Map[cell].Overlay != OVERLAY_NONE && OverlayTypes[Map[cell].Overlay]->IsWall;
 	if (Session.Is_Network_Game() && (!Map.In_Radar(cell) || (wall && !house->Can_Sell_Wall(cell)))) {
 		Reject(RejectReason::WallNotOwned, (cell.X << 16) | (cell.Y & 0xFFFF));
-		return;
+		return(false);
 	}
-	house->Sell_Wall(cell, false);
+	return(house->Sell_Wall(cell, false));
 }
 
 
-void EventClass::Execute_ANIMATION(void)
+bool EventClass::Execute_ANIMATION(void)
 {
 	int const animation_type = (int)Data.Anim.What;
 	int const owner = (int)Data.Anim.Owner;
 	if (animation_type != ANIM_NONE && (animation_type < 0 || animation_type >= AnimTypes.Count() || AnimTypes[animation_type] == NULL)) {
 		Reject(RejectReason::InvalidAnimationType, animation_type);
-		return;
+		return(false);
 	}
 	if (animation_type == ANIM_NONE && Rule->MoveFlash == NULL) {
 		Reject(RejectReason::InvalidAnimationType, animation_type);
-		return;
+		return(false);
 	}
 	if (owner != HOUSE_NONE && (owner < 0 || owner >= Houses.Count() || Houses[owner] == NULL)) {
 		Reject(RejectReason::InvalidAnimationOwner, owner);
-		return;
+		return(false);
 	}
 
 	Coord coord(Data.Anim.Where.X, Data.Anim.Where.Y);
@@ -1022,20 +1036,22 @@ void EventClass::Execute_ANIMATION(void)
 	} else {
 		anim = new AnimClass(AnimTypes[Data.Anim.What], coord);
 	}
-	if (anim) {
-		if (owner != HOUSE_NONE && !Houses[owner]->Is_Player_Control()) {
-			anim->Draw.IsInvisible = true;
-		}
+	if (anim == NULL) {
+		return(false);
 	}
+	if (owner != HOUSE_NONE && !Houses[owner]->Is_Player_Control()) {
+		anim->Draw.IsInvisible = true;
+	}
+	return(true);
 }
 
 
 // With CELL_NONE, the object leaves its factory by the exit.
-void EventClass::Execute_PLACE(void)
+bool EventClass::Execute_PLACE(void)
 {
 	if (Data.Place.Category >= Rule->ProductionCategories.Count()) {
 		Reject(RejectReason::InvalidProductionCategory, Data.Place.Category);
-		return;
+		return(false);
 	}
 
 	HouseClass * house = Houses[ID];
@@ -1057,108 +1073,127 @@ void EventClass::Execute_PLACE(void)
 		}
 		if (reason != RejectReason::Count) {
 			Reject(reason, (cell.X << 16) | (cell.Y & 0xFFFF));
-			return;
+			return(false);
 		}
 	}
-	house->Place_Object(queue, cell);
+	return(house->Place_Object(queue, cell));
 }
 
 
-void EventClass::Execute_PRODUCE(void)
+bool EventClass::Execute_PRODUCE(void)
 {
 	HouseClass * house = Houses[ID];
 	if (!Production_Selector_Is_Valid(Data.Specific.Type, Data.Specific.ID, false)) {
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
-		return;
+		return(false);
 	}
 	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
 		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
-		return;
+		return(false);
 	}
 	if (Session.Is_Network_Game() && !house->Can_Order_Production(Fetch_Techno_Type(Data.Specific.Type, Data.Specific.ID))) {
 		Reject(RejectReason::ProductionNotAllowed, Data.Specific.ID);
-		return;
+		return(false);
 	}
-	house->Begin_Production(Data.Specific.Type, Data.Specific.ID);
+	return(house->Begin_Production(Data.Specific.Type, Data.Specific.ID) == PROD_OK);
 }
 
 
-void EventClass::Execute_SUSPEND(void)
+bool EventClass::Execute_SUSPEND(void)
 {
 	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
 		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
-		return;
+		return(false);
 	}
-	Houses[ID]->Suspend_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)));
+	return(Houses[ID]->Suspend_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category))) == PROD_OK);
 }
 
 
-void EventClass::Execute_ABANDON(void)
+bool EventClass::Execute_ABANDON(void)
 {
 	if (!Production_Selector_Is_Valid(Data.Specific.Type, Data.Specific.ID, true)) {
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
-		return;
+		return(false);
 	}
 	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
 		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
-		return;
+		return(false);
 	}
-	Houses[ID]->Abandon_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)), Data.Specific.ID);
+	return(Houses[ID]->Abandon_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)), Data.Specific.ID) == PROD_OK);
 }
 
 
-void EventClass::Execute_ABANDON_COUNT(void)
+bool EventClass::Execute_ABANDON_COUNT(void)
 {
 	if (!Production_Selector_Is_Valid(Data.AbandonCount.Type, Data.AbandonCount.ID, true)) {
 		Reject(RejectReason::InvalidProductionSelector, Data.AbandonCount.ID);
-		return;
+		return(false);
 	}
 	if (!Production_Category_Is_Valid(Data.AbandonCount.Type, Data.AbandonCount.ID, Data.AbandonCount.Category)) {
 		Reject(RejectReason::InvalidProductionCategory, Data.AbandonCount.Category);
-		return;
+		return(false);
 	}
 	if (Data.AbandonCount.Count < 1 || Data.AbandonCount.Count > Rule->MaximumQueuedObjects + 1) {
 		Reject(RejectReason::InvalidAbandonCount, Data.AbandonCount.Count);
-		return;
+		return(false);
 	}
+	bool any = false;
 	for (int abandoned = 0; abandoned < Data.AbandonCount.Count; abandoned++) {
-		Houses[ID]->Abandon_Production(ProductionQueueType(Data.AbandonCount.Type, ProdCategoryType(Data.AbandonCount.Category)), Data.AbandonCount.ID);
+		if (Houses[ID]->Abandon_Production(ProductionQueueType(Data.AbandonCount.Type, ProdCategoryType(Data.AbandonCount.Category)), Data.AbandonCount.ID) == PROD_OK) {
+			any = true;
+		}
 	}
+	return(any);
 }
 
 
-void EventClass::Execute_PRIMARY(void)
+bool EventClass::Execute_PRIMARY(void)
 {
 	BuildingClass * building = Data.Target.Whom.As_Building();
-	if (building && building->IsActive) {
-		building->Toggle_Primary();
+	if (building == NULL || !building->IsActive) {
+		return(false);
+	}
+	building->Toggle_Primary();
+	return(true);
+}
+
+
+// A carryall is tethered to the vehicle that it is going to pick up.
+static void Cancel_Carryall_Pickup(TechnoClass * techno)
+{
+	if (techno->RTTI != RTTI_AIRCRAFT || !((AircraftClass *)techno)->Class->IsCarryall || techno->Cargo.Is_Something_Attached()) {
+		return;
+	}
+	TechnoClass const * vehicle = techno->Contact_With_Whom();
+	if (vehicle != NULL && vehicle->RTTI == RTTI_UNIT) {
+		techno->Transmit_Message(RADIO_OVER_OUT);
 	}
 }
 
 
-void EventClass::Execute_MEGAMISSION(void)
+bool EventClass::Execute_MEGAMISSION(void)
 {
 	HouseClass * house = Houses[ID];
 	if (Data.MegaMission.Mission != MISSION_NONE && (Data.MegaMission.Mission < 0 || Data.MegaMission.Mission >= MISSION_COUNT)) {
 		Reject(RejectReason::InvalidMission, Data.MegaMission.Mission);
-		return;
+		return(false);
 	}
 	if (Session.Is_Network_Game()) {
 		if (!Mission_Is_Player_Order(Data.MegaMission.Mission)) {
 			Reject(RejectReason::MissionNotAllowed, Data.MegaMission.Mission);
-			return;
+			return(false);
 		}
 		ObjectClass const * target = Data.MegaMission.Target.As_Object();
 		ObjectClass const * destination = Data.MegaMission.Destination.As_Object();
 		if ((target != NULL && !house->Can_See_Target(target)) || (destination != NULL && !house->Can_See_Target(destination))) {
 			Reject(RejectReason::TargetHidden, Data.MegaMission.Mission);
-			return;
+			return(false);
 		}
 	}
 
 	TechnoClass * techno = Data.MegaMission.Whom.As_Techno();
 	if (techno == NULL || !techno->IsActive || techno->Strength <= 0 || techno->IsInLimbo) {
-		return;
+		return(false);
 	}
 
 	/*
@@ -1169,7 +1204,7 @@ void EventClass::Execute_MEGAMISSION(void)
 	if (Data.MegaMission.Target.Is_Valid()) {
 		object = Data.MegaMission.Target.As_Object();
 		if (object != NULL && (!object->IsActive || object->Strength == 0 || object->IsInLimbo)) {
-			return;
+			return(false);
 		}
 	}
 
@@ -1180,7 +1215,7 @@ void EventClass::Execute_MEGAMISSION(void)
 	if (Data.MegaMission.Destination.Is_Valid()) {
 		object = Data.MegaMission.Destination.As_Object();
 		if (object != NULL && (!object->IsActive || object->Strength == 0 || object->IsInLimbo)) {
-			return;
+			return(false);
 		}
 	}
 
@@ -1188,7 +1223,7 @@ void EventClass::Execute_MEGAMISSION(void)
 	if (Data.MegaMission.Mission == MISSION_ENTER && techno->CurrentMission == MISSION_ENTER && techno->Is_Foot()) {
 		AbstractClass * target = Data.MegaMission.Destination.As_Abstract();
 		if (target != NULL && target->RTTI == RTTI_BUILDING && techno->Contact_With_Whom() == target) {
-			return;
+			return(false);
 		}
 	}
 
@@ -1198,6 +1233,7 @@ void EventClass::Execute_MEGAMISSION(void)
 	if (!techno->IsTethered) {
 		techno->Transmit_Message(RADIO_OVER_OUT);
 	} else {
+		Cancel_Carryall_Pickup(techno);
 		TechnoClass * radio = techno->Contact_With_Whom();
 		if (radio != NULL && radio->IsActive) {
 			BuildingClass * building = dynamic_cast<BuildingClass *>(radio); // Note, not As_BuildingClass(), that uses Abstract to Building, this is Techno to Building
@@ -1261,22 +1297,27 @@ void EventClass::Execute_MEGAMISSION(void)
 			techno->Assign_Destination(Data.MegaMission.Destination.As_Abstract());
 		}
 	}
+	return(true);
 }
 
 
-void EventClass::Execute_IDLE(void)
+bool EventClass::Execute_IDLE(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
-	if (techno == NULL || !techno->IsActive || techno->IsInLimbo || techno->IsTethered) {
-		return;
+	if (techno == NULL || !techno->IsActive || techno->IsInLimbo) {
+		return(false);
+	}
+	Cancel_Carryall_Pickup(techno);
+	if (techno->IsTethered) {
+		return(false);
 	}
 
 	if (techno->CurrentMission == MISSION_CONSTRUCTION || techno->CurrentMission == MISSION_DECONSTRUCTION) {
-		return;
+		return(false);
 	}
 
 	if (!techno->IsOnBridge && Map[(Coord const &)techno->PositionCoord].Ramp == RAMP_NONE && techno->Is_On_Elevation()) {
-		return;
+		return(false);
 	}
 
 	if (techno->Is_Foot()) {
@@ -1297,24 +1338,25 @@ void EventClass::Execute_IDLE(void)
 		techno->Assign_Mission(MISSION_GUARD);
 		techno->Commence();
 	}
+	return(true);
 }
 
 
-void EventClass::Execute_DEPLOY(void)
+bool EventClass::Execute_DEPLOY(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
 	if (techno == NULL || !techno->IsActive || techno->IsInLimbo || techno->IsTethered || techno->StunDuration != 0) {
-		return;
+		return(false);
 	}
 
 	if (!techno->IsOnBridge) {
 		if (!Map[(Coord const &)techno->PositionCoord].Ramp != 0 && techno->Is_On_Elevation()) {
-			return;
+			return(false);
 		}
 	}
 
 	if (techno->CurrentMission == MISSION_CONSTRUCTION || techno->CurrentMission == MISSION_DECONSTRUCTION) {
-		return;
+		return(false);
 	}
 
 	bool should_unload = false;
@@ -1334,139 +1376,155 @@ void EventClass::Execute_DEPLOY(void)
 		techno->Assign_Target(NULL);
 		techno->Assign_Mission(MISSION_UNLOAD);
 	}
+	return(should_unload);
 }
 
 
-void EventClass::Execute_SCATTER(void)
+bool EventClass::Execute_SCATTER(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
-	if (techno != NULL && techno->Is_Foot() && techno->IsActive && !techno->IsInLimbo && !techno->IsTethered) {
-		((FootClass *)techno)->IsScattering = true;
-		techno->Scatter(COORD_NONE, true, false);
+	if (techno == NULL || !techno->Is_Foot() || !techno->IsActive || techno->IsInLimbo || techno->IsTethered) {
+		return(false);
 	}
+	((FootClass *)techno)->IsScattering = true;
+	techno->Scatter(COORD_NONE, true, false);
+	return(true);
 }
 
 
-void EventClass::Execute_SPECIAL_PLACE(void)
+bool EventClass::Execute_SPECIAL_PLACE(void)
 {
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.Special.Where.X, Data.Special.Where.Y);
 	if (Data.Special.ID < 0 || Data.Special.ID >= house->SuperWeapon.Count()) {
 		Reject(RejectReason::InvalidSuperWeapon, Data.Special.ID);
-		return;
+		return(false);
 	}
 	SuperClass const * super = house->SuperWeapon[Data.Special.ID];
 	if (Session.Is_Network_Game() && super->Class->Action == ACTION_EMPULSE && !super->Is_In_Range(cell)) {
 		Reject(RejectReason::SuperWeaponOutOfRange, Data.Special.ID);
-		return;
+		return(false);
 	}
 	house->Place_Special_Blast((SuperWeaponType)Data.Special.ID, cell);
+	return(true);
 }
 
 
-void EventClass::Execute_EXIT(void)
+bool EventClass::Execute_EXIT(void)
 {
-	PlayerAborts = true;
+	// If the recorded player left, the replay stays open until the viewer leaves too.
+	if (!Session.Is_Replay()) {
+		PlayerAborts = true;
+	}
+	return(true);
 }
 
 
-void EventClass::Execute_GAMESPEED(void)
+bool EventClass::Execute_GAMESPEED(void)
 {
 	if (Data.General.Value < 0 || Data.General.Value >= OptionsClass::MAX_SPEED_SETTING) {
 		Reject(RejectReason::InvalidGameSpeed, Data.General.Value);
-		return;
+		return(false);
 	}
 	Session.Options.GameSpeed = Data.General.Value;
 	Announce_Setting_Change(TXT_PLAYER_CHANGED_SPEED);
+	return(true);
 }
 
 
-void EventClass::Execute_RESPONSE_TIME(void)
+bool EventClass::Execute_RESPONSE_TIME(void)
 {
 	int const master = Session.Timing_Master_ID();
 	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
-		return;
+		return(false);
 	}
 	if (!NetTiming::Response_Time_Is_Valid(Data.FrameInfo.Delay, NETWORK_MIN_MAX_AHEAD, Session.FrameSendRate,
 		Session.CommProtocol == COMM_PROTOCOL_MULTI_E_COMP)) {
 		Reject(RejectReason::InvalidTimingValues, Data.FrameInfo.Delay);
-		return;
+		return(false);
 	}
 	Session.Apply_Network_Response_Time(Data.FrameInfo.Delay, Frame >= 0 ? static_cast<unsigned int>(Frame) : 0u);
+	return(true);
 }
 
 
-void EventClass::Execute_SAVEGAME(void)
+bool EventClass::Execute_SAVEGAME(void)
 {
-	SaveManager.Request_Multiplayer_Save(Fetch_String(TXT_MULTIPLAYER_GAME), false,
-		SaveManagerClass::NoticeType::Requested);
+	// A replay must not overwrite the player's saves.
+	if (!Session.Is_Replay()) {
+		SaveManager.Request_Multiplayer_Save(Fetch_String(TXT_MULTIPLAYER_GAME), false, SaveManagerClass::NoticeType::Requested);
+	}
+	return(true);
 }
 
 
-void EventClass::Execute_ADDPLAYER(void)
+bool EventClass::Execute_ADDPLAYER(void)
 {
 	// Only received data was allocated for the event.
 	if (ID != PlayerPtr->HeapID) {
 		delete [] Data.Variable.Pointer;
 	}
+	return(true);
 }
 
 
 // A player is only removed once more than half of the others have reported it.
-void EventClass::Execute_REMOVEPLAYER(void)
+bool EventClass::Execute_REMOVEPLAYER(void)
 {
 	HouseClass * house = Houses[ID];
 	int const index = Data.General.Value;
 	if (index < 0 || index >= Houses.Count() || Houses[index] == NULL) {
 		Reject(RejectReason::InvalidRemovedHouse, index);
-		return;
+		return(false);
 	}
 	HouseClass * target = Houses[index];
 	if (!target->Is_Human_Player() || Session.Is_Player_Removed(target) || target == house) {
-		return;
+		return(false);
 	}
 
 	// A player we are still connected to can't remove us.
 	if (target == PlayerPtr && Ipx.Connection_Index(ID) != -1) {
 		Reject(RejectReason::LiveRemoval, index);
-		return;
+		return(false);
 	}
 
 	DebugString("Executing REMOVEPLAYER event from player %d for player %d. Frame is %d\n", ID, index, ::Frame);
 	Session.Report_Departure(house, target, Frame);
+	return(true);
 }
 
 
-void EventClass::Execute_LATENCYFUDGE(void)
+bool EventClass::Execute_LATENCYFUDGE(void)
 {
 	if (Data.General.Value < 0 || Data.General.Value > 3) {
 		Reject(RejectReason::InvalidLatencyFudge, Data.General.Value);
-		return;
+		return(false);
 	}
 	DebugString("Executing LATENCYFUDGE event. Frame is %d\n", ::Frame);
 	Session.LatencyFudge = Data.General.Value;
 	DebugString("LatencyFudge is %d\n", Session.LatencyFudge);
 	Announce_Setting_Change(TXT_PLAYER_CHANGED_LATENCY);
+	return(true);
 }
 
 
-void EventClass::Execute_TIMING(void)
+bool EventClass::Execute_TIMING(void)
 {
 	HouseClass * house = Houses[ID];
 	int const master = Session.Timing_Master_ID();
 	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
-		return;
+		return(false);
 	}
 
 	if (Session.CommProtocol != COMM_PROTOCOL_MULTI_E_COMP || Frame < 0) {
 		Reject(RejectReason::InvalidTimingArithmetic, Frame);
-		return;
+		return(false);
 	}
 	if (!NetTiming::Timing_Values_Are_Valid(Data.Timing.DesiredFrameRate, Data.Timing.MaxAhead, Data.Timing.FrameSendRate)) {
 		Reject(RejectReason::InvalidTimingValues, Data.Timing.MaxAhead);
-		return;
+		return(false);
 	}
 
 	NetTiming::TimingSettings const settings{Data.Timing.FrameSendRate, Data.Timing.MaxAhead};
@@ -1479,14 +1537,14 @@ void EventClass::Execute_TIMING(void)
 			+ settings.FrameSendRate - 1) / settings.FrameSendRate);
 		if (boundary > static_cast<std::uint64_t>((std::numeric_limits<int>::max)())) {
 			Reject(RejectReason::InvalidTimingArithmetic, Frame);
-			return;
+			return(false);
 		}
 	}
 
 	NetTiming::ScheduleResult const result = Session.Schedule_Network_Timing(settings, Data.Timing.DesiredFrameRate, static_cast<unsigned int>(Frame));
 	if (result == NetTiming::ScheduleResult::Rejected) {
 		Reject(RejectReason::UnschedulableTiming, static_cast<int>(settings.MaxAhead));
-		return;
+		return(false);
 	}
 
 	DebugString("Network timing event at frame %d from player %d: %u/%u at %u fps %s\n", Frame, ID, settings.FrameSendRate, settings.MaxAhead,
@@ -1521,10 +1579,11 @@ void EventClass::Execute_TIMING(void)
 		NewMaxAheadFrame2 = 0;
 	}
 #endif
+	return(true);
 }
 
 
-void EventClass::Execute_PROCESS_TIME(void)
+bool EventClass::Execute_PROCESS_TIME(void)
 {
 	for (int i = 0; i < Session.Players.Count(); i++) {
 		if (ID == Session.Players[i]->Player.ID) {
@@ -1532,21 +1591,20 @@ void EventClass::Execute_PROCESS_TIME(void)
 			break;
 		}
 	}
+	return(true);
 }
 
 
-void EventClass::Execute_NETWORK_REPORT(void)
+bool EventClass::Execute_NETWORK_REPORT(void)
 {
 	if (Session.CommProtocol != COMM_PROTOCOL_MULTI_E_COMP || Frame < 0
 		|| !Session.Record_Network_Report(ID, Data.NetworkReport.AverageProcessMilliseconds,
 			Data.NetworkReport.WorstRoundTripMilliseconds, Data.NetworkReport.StallMilliseconds, static_cast<unsigned int>(Frame))) {
 		Reject(RejectReason::InvalidNetworkReport, Data.NetworkReport.WorstRoundTripMilliseconds);
-	} else {
-		DebugString("Network report at frame %d from player %d: process %u ms, RTT %d ms, longest wait %u ms\n", Frame, ID,
-			(unsigned int)Data.NetworkReport.AverageProcessMilliseconds,
-			Data.NetworkReport.WorstRoundTripMilliseconds == NETWORK_RTT_UNAVAILABLE ? -1 : (int)Data.NetworkReport.WorstRoundTripMilliseconds,
-			(unsigned int)Data.NetworkReport.StallMilliseconds);
+		return(false);
 	}
+	DebugString("Network report at frame %d from player %d: process %u ms, RTT %d ms, longest wait %u ms\n", Frame, ID, (unsigned int)Data.NetworkReport.AverageProcessMilliseconds, Data.NetworkReport.WorstRoundTripMilliseconds == NETWORK_RTT_UNAVAILABLE ? -1 : (int)Data.NetworkReport.WorstRoundTripMilliseconds, (unsigned int)Data.NetworkReport.StallMilliseconds);
+	return(true);
 }
 
 
@@ -1566,18 +1624,18 @@ void EventClass::Announce_Setting_Change(int text) const
 }
 
 
-void EventClass::Execute_GRANT_CONTROL(void)
+bool EventClass::Execute_GRANT_CONTROL(void)
 {
 	HouseClass * house = Houses[ID];
 	int const index = Data.General.Value;
 	if (index < 0 || index >= Houses.Count() || Houses[index] == NULL) {
 		Reject(RejectReason::InvalidGrantHouse, index);
-		return;
+		return(false);
 	}
 	HouseClass * grantee = Houses[index];
 	if (!house->Can_Grant_Control(grantee)) {
 		Reject(RejectReason::ControlGrantNotAllowed, index);
-		return;
+		return(false);
 	}
 
 	bool const granted = house->Toggle_Control_Grant(grantee);
@@ -1587,16 +1645,19 @@ void EventClass::Execute_GRANT_CONTROL(void)
 			Session.Shown_Name(house).c_str(), Session.Shown_Name(grantee).c_str());
 		Session.Messages.Add_Message(NULL, 0, msg, house->Scheme, TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), Rule->MessageDelay * TICKS_PER_MINUTE);
 	}
+	return(true);
 }
 
 
-void EventClass::Execute_SELECTED(void)
+bool EventClass::Execute_SELECTED(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
 	if (techno == NULL || !techno->IsActive || techno->Strength <= 0 || techno->House != Houses[ID]) {
-		return;
+		return(false);
 	}
-	if (techno->Tag != NULL) {
-		techno->Tag->Spring(TEVENT_SELECTED, techno);
+	if (techno->Tag == NULL) {
+		return(false);
 	}
+	techno->Tag->Spring(TEVENT_SELECTED, techno);
+	return(true);
 }

@@ -89,8 +89,8 @@ A transport that is disabled by an EMP can't unload.
 
 What happens to the passengers depends on how the transport is lost:
 
-- **Vehicle destroyed:** the passengers usually get out unharmed. They die if they can't stand in the cell of the transport, such as infantry on water, or if there is no room for them there. They also die if the transport leaves a [wreck](/systems/destruction-and-debris/#vehicle-wrecks), or is destroyed by a [laser fence](/systems/walls-and-gates/#laser-fences), a [firestorm wall](/systems/laser-fences/), a collapsing bridge or the [Self destruct](/mapping/missions/tmission-self-destruct/) mission of a team.
-- **Aircraft destroyed:** all passengers die, in the air and on the ground. A carryall also loses its vehicle, with everyone inside.
+- **Vehicle destroyed, or aircraft destroyed on the ground:** the passengers usually get out unharmed. They die if they can't stand in the cell of the transport, such as infantry on water or on a landing pad, or if there is no room for them there. They also die if a vehicle leaves a [wreck](/systems/destruction-and-debris/#vehicle-wrecks), or if the transport is destroyed by a [laser fence](/systems/walls-and-gates/#laser-fences), a [firestorm wall](/systems/laser-fences/), a collapsing bridge or the [Self destruct](/mapping/missions/tmission-self-destruct/) mission of a team. If no passenger gets out, the [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) sometimes does.
+- **Aircraft destroyed in the air:** all passengers die. A carryall also loses its vehicle, with everyone inside.
 - **Sold on a service depot:** the passengers are lost, and the refund is only for the transport. Unload it first.
 - **Stolen by a [vehicle thief](/systems/capture/):** the passengers stay aboard and still belong to their old owner, even when the new owner unloads them.
 
@@ -136,9 +136,9 @@ Carryalls can pick up vehicles of their owner and of allies, if the alliance is 
 
 ### Pickup and drop-off
 
-To pick up a vehicle, the player selects an empty carryall and clicks the vehicle. This doesn't work while the vehicle is being repaired, is letting passengers in or out, is in a tunnel, is under a bridge, or is still in the war factory. After the order, the vehicle waits for the carryall. A move order for the vehicle cancels the pickup.
+To pick up a vehicle, the player selects an empty carryall and clicks the vehicle. This doesn't work while the vehicle is being repaired, is letting passengers in or out, is in a tunnel, is under a bridge, or is still in the war factory. After the order, the vehicle waits for the carryall. A new order for the carryall or a move order for the vehicle cancels the pickup.
 
-With the vehicle aboard, the carryall hovers just above the ground until it gets a move order. It normally drops the vehicle off at its destination, or in another cell nearby. As long as the vehicle can't be placed there, it stays aboard. To drop it off right below the carryall, but not on a building, the player clicks the carryall again or presses the [Deploy Object](/commands/deployobject/) hotkey.
+With the vehicle aboard, the carryall hovers just above the ground until it gets a move order. There, enemies attack it like a unit on the ground. It normally drops the vehicle off at its destination, or in another cell nearby. As long as the vehicle can't be placed there, it stays aboard. To drop it off right below the carryall, but not on a building, the player clicks the carryall again or presses the [Deploy Object](/commands/deployobject/) hotkey.
 
 A carryall can also bring a damaged vehicle directly to a [service depot](/systems/repair/#service-depots). A harvester that is dropped off on the ground starts harvesting immediately.
 
@@ -160,7 +160,7 @@ Salvo=-1                ; integer, passengers per round of Ammo
 Range=0                 ; float, cells, above 2 unless the aircraft strafes
 
 [AudioVisual]
-Parachute=              ; AnimType, required
+Parachute=              ; AnimType
 ChuteSound=             ; VocType, for every passenger that is dropped
 ```
 

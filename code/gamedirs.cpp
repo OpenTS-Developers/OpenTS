@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <system_error>
 #include <windows.h>
 
 // From the command line. Both are empty if they weren't set, and end with a separator otherwise.
@@ -26,6 +27,8 @@ static std::string UserDirectory;
 static char const * const SavedGamesFolder = "Saved Games";
 
 static char const * const ScreenshotsFolder = "Screenshots";
+
+static char const * const ReplaysFolder = "Replays";
 
 
 static std::string Trim_Path(std::string const & path)
@@ -282,6 +285,53 @@ std::string Saved_Game_Name(char const * filename)
 std::string Screenshot_Name(char const * filename)
 {
 	return(Own_Folder_Name(ScreenshotsFolder, filename));
+}
+
+
+/// <summary>
+/// Returns the path of a replay. Creates the folder if necessary.
+/// </summary>
+std::string Replay_Name(char const * filename)
+{
+	return(Own_Folder_Name(ReplaysFolder, filename));
+}
+
+
+/// <summary>
+/// The files don't have to exist. False if one of the paths is empty.
+/// </summary>
+bool Is_Same_File(std::string const & left, std::string const & right)
+{
+	if (left.empty() || right.empty()) {
+		return(false);
+	}
+
+	std::error_code error;
+	if (std::filesystem::equivalent(left, right, error)) {
+		return(true);
+	}
+
+	std::string const left_path = std::filesystem::absolute(left, error).lexically_normal().string();
+	std::string const right_path = std::filesystem::absolute(right, error).lexically_normal().string();
+	return(stricmp(left_path.c_str(), right_path.c_str()) == 0);
+}
+
+
+/// <summary>
+/// Replaces the characters that Windows doesn't allow in file names, and removes spaces and dots at
+/// the end. The name must not have a folder.
+/// </summary>
+std::string Valid_File_Name(std::string name)
+{
+	for (char & character : name) {
+		if ((unsigned char)character < ' ' || std::strchr("<>:\"/\\|?*", character) != NULL) {
+			character = '_';
+		}
+	}
+	while (!name.empty() && (name.back() == ' ' || name.back() == '.')) {
+		name.pop_back();
+	}
+	return(name);
 }
 
 

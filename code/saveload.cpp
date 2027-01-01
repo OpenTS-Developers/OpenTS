@@ -49,6 +49,7 @@
 #include "anim.h"
 #include "animtype.h"
 #include "armortype.h"
+#include "astar.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"
@@ -63,6 +64,7 @@
 #include "enviro.h"
 #include "factory.h"
 #include "fog.h"
+#include "foot.h"
 #include "gamedirs.h"
 #include "globals.h"
 #include "goptions.h"
@@ -71,8 +73,9 @@
 #include "infatype.h"
 #include "init.h"
 #include "ion.h"
+#include "ionblast.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "light.h"
 #include "logic.h"
@@ -117,6 +120,7 @@
 #include "terrtype.h"
 #include "tevent.h"
 #include "tiberium.h"
+#include "tracker.h"
 #include "trigger.h"
 #include "trigtype.h"
 #include "tube.h"
@@ -136,6 +140,7 @@
 
 #include "objheaps.hh"
 
+#include <algorithm>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -150,7 +155,7 @@
 */
 // Raise this by one in each commit that changes the saved data or what the simulation computes. Set
 // it to 0 when the version of OpenTS changes. Saves with another number can't be loaded.
-static constexpr unsigned int GameVersionSerial = 92;
+static constexpr unsigned int GameVersionSerial = 118;
 static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed version leaves free");
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;
@@ -685,6 +690,11 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 {
 	Clear_Scenario();
 	Scen->Load(stream);
+
+	// Creating the objects uses up IDs and random numbers, so restore both at the end.
+	int const unique_id = Scen->UniqueID;
+	Random2Class const random_number = Scen->RandomNumber;
+
 	Disable_Addon(ADDON_ANY);
 	Set_Required_Addon(Scen->RequiredAddOn);
 	if (!Addon_Installed(Scen->RequiredAddOn)) {
@@ -743,7 +753,7 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 		return(false);
 	}
 
-	Map.Reset_All_Subzones();
+	Search.Reset();
 	if (!Logic.Load(stream)) {
 		return(false);
 	}
@@ -926,6 +936,16 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 
+	Scen->UniqueID = unique_id;
+	Scen->RandomNumber = random_number;
+
+	// The objects were added class by class. Sort them by age again, because the simulation depends
+	// on the order of these lists.
+	std::ranges::stable_sort(Objects, {}, &AbstractClass::Fetch_ID);
+	std::ranges::stable_sort(Technos, {}, &AbstractClass::Fetch_ID);
+	std::ranges::stable_sort(Feet, {}, &AbstractClass::Fetch_ID);
+	std::ranges::stable_sort(ObjectPtrTracker, {}, &AbstractClass::Fetch_ID);
+
 	return(!stream.Was_Error());
 }
 
@@ -1085,7 +1105,7 @@ bool Load_Game(const char *file_name)
 	Swizzler.Discard();
 
 	// Without other players, keep the current game speed. The one in the save is ignored.
-	int const solo_speed = Launch::Is_Active() ? Session.Pending_Game_Speed() : Options.GameSpeed;
+	int const solo_speed = Launcher.Has_Started() ? Session.Pending_Game_Speed() : Options.GameSpeed;
 
 	SaveStreamClass stream(file.Content, SaveStreamClass::MODE_LOAD);
 	bool res = false;
@@ -1124,8 +1144,6 @@ bool Load_Game(const char *file_name)
 	Map.Init_IO();
 	Map.Activate(1);
 	Map.Reposition_Sidebar();
-	TiberiumClass::Init_Tiberium_Growth_System();
-	TiberiumClass::Init_Tiberium_Spread_System();
 	Map.Complete_Radar_Refresh();
 
 	// Drop the orders that were given before the load.
@@ -1170,9 +1188,11 @@ static void Serialize_Misc_Values(SaveStreamClass & stream)
 	stream.Serialize(ControlGroups);
 
 	IonStormClass::Serialize(stream);
+	IonBlastClass::Serialize(stream);
 
 	stream.Serialize(LogicTags);
 	stream.Serialize(MapTags);
+	stream.Serialize(UnitRepairFacilities);
 	stream.Serialize(Session.ObiWan);
 	stream.Serialize(Session.AIOnly);
 

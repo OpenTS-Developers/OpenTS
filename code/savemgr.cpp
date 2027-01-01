@@ -15,19 +15,17 @@
 #include "_rules.h"
 #include "_ui.h"
 #include "_wsproto.h"
-#include "ccfile.h"
 #include "data.h"
 #include "dbgprint.h"
 #include "gamedirs.h"
 #include "globals.h"
 #include "ipxmgr.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "msgbox.h"
 #include "netdlg.h"
 #include "netglobal.h"
-#include "rawfile.h"
 #include "rules.h"
 #include "saveload.h"
 #include "savever.h"
@@ -46,7 +44,6 @@
 #include <cstdio>
 #include <string>
 #include <thread>
-#include <vector>
 
 
 static AutosaveClass::KindType Single_Player_Kind(void)
@@ -157,9 +154,6 @@ void SaveManagerClass::Process_Pending_Save_Game(void)
 		bool saved = Save_Game(file_name.c_str(), description.c_str());
 		box.Hide();
 		Record_Save_Outcome(notice, saved);
-		if (saved && SpawnCopyPending) {
-			Write_Spawn_Copy();
-		}
 	}
 }
 
@@ -234,6 +228,11 @@ bool SaveManagerClass::Is_Multiplayer_Saving_Allowed(void) const
 
 void SaveManagerClass::Autosave_Service(void)
 {
+	// The autosaves of a replay would overwrite those of the player.
+	if (Session.Is_Replay()) {
+		return;
+	}
+
 	bool single = Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH;
 
 	if (!single && (!MultiplayerSavingAllowed || MultiplayerLoad.Is_Pending())) return;
@@ -255,7 +254,8 @@ void SaveManagerClass::Autosave_Service(void)
 		return;
 	}
 
-	if ((single || Launch::Is_Active()) && Autosave.Is_Due(Frame)) {
+	// In multiplayer, all players need the same interval, so it has to come from a launch file.
+	if ((single || Launcher.Has_Started()) && Autosave.Is_Due(Frame)) {
 		// Save on the next call, so that the message is drawn first.
 		Autosave.Arm();
 		Add_Save_Message(SAVE_ANNOUNCEMENT_ID, TXT_AUTOSAVING);
@@ -326,39 +326,6 @@ void SaveManagerClass::Multiplayer_Saves_Begin_Match(bool resumed)
 	}
 	if (removed > 0) {
 		DebugString("Removed %d multiplayer saves of a previous match\n", removed);
-	}
-	if (DeleteFileA(Saved_Game_Name("spawnSG.ini").c_str())) {
-		DebugString("Removed the launch-file copy of a previous match\n");
-	}
-
-	SpawnCopyPending = Launch::Is_From_Spawn_File();
-}
-
-
-void SaveManagerClass::Write_Spawn_Copy(void)
-{
-	CCFileClass source("SPAWN.INI");
-	if (!source.Is_Available() || !source.Open(FileClass::READ)) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
-		return;
-	}
-	int size = source.Size();
-	std::vector<char> bytes(size > 0 ? size : 0);
-	bool read = size > 0 && source.Read(bytes.data(), size) == size;
-	source.Close();
-	if (!read) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
-		return;
-	}
-
-	// Keep this string, because the file object only stores a pointer to it.
-	std::string copy_path = Saved_Game_Name("spawnSG.ini");
-	RawFileClass copy(copy_path.c_str());
-	bool written = copy.Open(FileClass::WRITE) && copy.Write(bytes.data(), size) == size;
-	copy.Close();
-	DebugString(written ? "Wrote spawnSG.ini beside the multiplayer saves\n" : "spawnSG.ini could not be written\n");
-	if (written) {
-		SpawnCopyPending = false;
 	}
 }
 
@@ -493,9 +460,10 @@ bool SaveManagerClass::Perform_Multiplayer_Load(char const * file_name)
 		return(false);
 	}
 	Ipx.Set_Timing(std::max<unsigned>(TIMER_SECOND, Ipx.Global_Response_Time() + 2), (unsigned int)-1, 10 * TIMER_SECOND);
-	Launch::Announce_Master();
+	Launcher.Announce_Master();
 
 	Reset_Multiplayer_Save_State();
+	Restore_Scenario_Input_Lock();
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 	return(true);
 }

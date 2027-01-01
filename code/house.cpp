@@ -783,7 +783,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_POWER: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisitePower.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisitePower[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisitePower[j]])) {
 							found = true;
 							break;
 						}
@@ -795,7 +795,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_FACTORY: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteFactory.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteFactory[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteFactory[j]])) {
 							found = true;
 							break;
 						}
@@ -807,7 +807,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_BARRACKS: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteBarracks.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteBarracks[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteBarracks[j]])) {
 							found = true;
 							break;
 						}
@@ -819,7 +819,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_RADAR: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteRadar.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteRadar[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteRadar[j]])) {
 							found = true;
 							break;
 						}
@@ -831,7 +831,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_TECH: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteTech.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteTech[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteTech[j]])) {
 							found = true;
 							break;
 						}
@@ -843,7 +843,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_GDIFACTORY: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteGDIFactory.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteGDIFactory[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteGDIFactory[j]])) {
 							found = true;
 							break;
 						}
@@ -855,7 +855,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_NODFACTORY: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteNodFactory.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteNodFactory[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteNodFactory[j]])) {
 							found = true;
 							break;
 						}
@@ -864,33 +864,9 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				}
 				break;
 
-				default: {
-					BuildingTypeClass * btype = BuildingTypes[pre[i]];
-					if (!btype->PowersUpBuilding.empty()) {
-						BuildingClass * bptr;
-						bool found = false;
-						for (int j = Buildings.Count() - 1; j >= 0; j--) {
-							bptr = Buildings[j];
-							if (!bptr->IsInLimbo && bptr->House == this && bptr->IsOn) {
-								if (bptr->Mission != MISSION_DECONSTRUCTION && bptr->MissionQueue != MISSION_DECONSTRUCTION) {
-									found = true;
-									break;
-								}
-							}
-						}
-						if (found) {
-							for (int k = 0; k < ARRAY_SIZE(bptr->Upgrades); k++) {
-								if (bptr->Upgrades[k] == btype) {
-									goto breakout;
-								}
-							}
-						}
-						return(0);
-					}
-					if (ABQuantity.Value(pre[i]) == 0) return(0);
-					breakout:;
-				}
-				break;
+				default:
+					if (!Owns_Building(BuildingTypes[pre[i]])) return(0);
+					break;
 			}
 		}
 
@@ -958,12 +934,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 			}
 			int count = IQuantity.Value(type->Fetch_Heap_ID());
 			if (itype->IsVehicleThief) {
-				for (int i = 0; i < Units.Count(); i++) {
-					UnitClass * unit = Units[i];
-					if (unit->House == this && unit->EnteredByInfType == type->Fetch_Heap_ID()) {
-						count++;
-					}
-				}
+				count += Count_Hijackers(*itype);
 			}
 			if (itype->BuildLimit <= 0 || count < itype->BuildLimit) {
 				return(1);
@@ -1110,10 +1081,21 @@ void HouseClass::AI(void)
 		IsAlerted = true;
 	}
 
+	// All houses are flagged when a match is decided. The first one that gets here ends it, so that
+	// it ends on the same frame for all players.
+	if (Session.Type != GAME_NORMAL && (IsToWin || IsToLose) && BorrowedTime == 0 && !PlayerWins && !PlayerLoses) {
+		CDTimerClass<SystemTimerClass> _timer = TIMER_SECOND * 2;
+		while (Is_Speaking() && _timer) {
+			Call_Back();
+		}
+		PlayerWins = PlayerPtr->IsToWin;
+		PlayerLoses = !PlayerWins;
+	}
+
 	/*
 	**	Check to see if the house wins.
 	*/
-	if (IsToWin && BorrowedTime == 0 && (Session.Type != GAME_NORMAL || Blockage <= 0)) {
+	if (Session.Type == GAME_NORMAL && IsToWin && BorrowedTime == 0 && Blockage <= 0) {
 		CDTimerClass<SystemTimerClass> _timer = TIMER_SECOND * 2;
 		while (Is_Speaking() && _timer) {
 			Call_Back();
@@ -1129,7 +1111,7 @@ void HouseClass::AI(void)
 	/*
 	**	Check to see if the house loses.
 	*/
-	if (/*Session.Type == GAME_NORMAL &&*/ IsToLose && BorrowedTime == 0) {
+	if (Session.Type == GAME_NORMAL && IsToLose && BorrowedTime == 0) {
 		CDTimerClass<SystemTimerClass> _timer = TIMER_SECOND * 2;
 		while (Is_Speaking() && _timer) {
 			Call_Back();
@@ -3365,16 +3347,61 @@ void HouseClass::MPlayer_Defeated(void)
 	*/
 	bool game_over = Session.AIOnly ? (num_alive == 1 && foe_fell) : (num_alive == 1 || num_humans == 0);
 	if (game_over) {
-		IsToDie = false;
+		if (Session.Type == GAME_NORMAL) {
+			IsToDie = false;
 
-		if (PlayerPtr->IsDefeated) {
-			DebugString("MPlayer_Defeated() - Flag_To_Lose\n");
-			Flag_To_Lose(false);
-		} else {
-			DebugString("MPlayer_Defeated() - Flag_To_Win\n");
-			Flag_To_Win(false);
+			if (PlayerPtr->IsDefeated) {
+				DebugString("MPlayer_Defeated() - Flag_To_Lose\n");
+				Flag_To_Lose(false);
+			} else {
+				DebugString("MPlayer_Defeated() - Flag_To_Win\n");
+				Flag_To_Win(false);
+			}
+		} else if (!Is_Match_Ending()) {
+			for (int index = 0; index < Houses.Count(); index++) {
+				Houses[index]->Flag_Match_Result(Houses[index]->Should_Win());
+			}
 		}
 	}
+}
+
+
+/// <summary>
+/// Call this for all houses, or the match goes out of sync if somebody surrenders before it ends.
+/// </summary>
+void HouseClass::Flag_Match_Result(bool won)
+{
+	// A pending surrender would keep the house from being flagged.
+	IsToDie = false;
+	if (won) {
+		Flag_To_Win();
+	} else {
+		Flag_To_Lose();
+	}
+}
+
+
+/// <summary>
+/// Call this when a match is over. In network games, a defeated player wins with an ally who is
+/// still alive. The AI doesn't count as such an ally.
+/// </summary>
+bool HouseClass::Should_Win(void) const
+{
+	if (!IsDefeated) {
+		return(true);
+	}
+	if (IsObserver || !Session.Is_Network_Game()) {
+		return(false);
+	}
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass const * house = Houses[index];
+		if (house->IsHuman && !house->IsObserver && !house->IsDefeated && !house->Class->IsMultiplayPassive
+			&& Is_Ally(house) && house->Is_Ally(this)) {
+
+			return(true);
+		}
+	}
+	return(false);
 }
 
 
@@ -3694,7 +3721,8 @@ double HouseClass::Power_Fraction(void) const
  *   08/05/1995 JLB : Created.                                                                 *
  *   11/02/1996 JLB : Checks unsellable bit for wall type.                                     *
  *=============================================================================================*/
-void HouseClass::Sell_Wall(Cell const & cell, bool quiet)
+// Returns true if a wall was sold.
+bool HouseClass::Sell_Wall(Cell const & cell, bool quiet)
 {
 	if (cell != CELL_NONE) {
 		CellClass const & cptr = Map[cell];
@@ -3730,11 +3758,13 @@ void HouseClass::Sell_Wall(Cell const & cell, bool quiet)
 						Map.Radar_Background(cell);
 						Map.Update_Cell_Zone(cell);
 						Map.Update_Cell_Subzones(cell);
+						return(true);
 					}
 				}
 			}
 		}
 	}
+	return(false);
 }
 
 
@@ -4285,7 +4315,7 @@ bool HouseClass::AI_Raise_Money(UrgencyType urgency)
 				ProductionMode = UNITS;
 			} else {
 				int next = Base.Next_Buildable_Index();
-				if (next != 0) {
+				if (next > 0) {
 					Base.Nodes.Insert_After(next - 1, BaseNodeClass(refinery->HeapID, Cell(0, 0)));
 					for (j = Base.Nodes.Count() - 1; j > next; j--) {
 						if (Base.Nodes[j].Type >= STRUCT_FIRST && Rule->BuildRefinery.Is_In_List(BuildingTypes[Base.Nodes[j].Type])) {
@@ -4736,7 +4766,8 @@ int HouseClass::AI_Unit(void)
 	**	A computer controlled house will try to build a replacement
 	**	harvester if possible.
 	*/
-	if (IQ >= Rule->IQHarvester && !IsTiberiumShort && !Is_Human_Player() && ref * mult > harv) {
+	// Without a harvester, nothing would notice that there is Tiberium again.
+	if (IQ >= Rule->IQHarvester && (!IsTiberiumShort || harv == 0) && !Is_Human_Player() && ref * mult > harv) {
 		UnitTypeClass const * harvester = Get_Preferred(Rule->HarvesterUnit);
 		if (harvester != NULL && (unsigned int)harvester->Level <= (unsigned int)Control.TechLevel && Production.Choice(harvester->Production_Queue()) == NULL
 			&& Has_Factory_For(harvester->Production_Queue())) {
@@ -6309,6 +6340,17 @@ bool House_Matches(HouseClass const * house, HousesType selector)
 		return(House_At(spawn_waypoint) == house);
 	}
 	return(house->Class->House == selector);
+}
+
+
+bool Is_Match_Ending(void)
+{
+	for (int index = 0; index < Houses.Count(); index++) {
+		if (Houses[index]->IsToWin || Houses[index]->IsToLose) {
+			return(true);
+		}
+	}
+	return(false);
 }
 
 
@@ -8747,6 +8789,51 @@ void HouseClass::Enable_Available_Super_Weapons(void)
 }
 
 
+/// <summary>
+/// An upgrade only counts if its building is switched on.
+/// </summary>
+bool HouseClass::Owns_Building(BuildingTypeClass const * type) const
+{
+	if (type->PowersUpBuilding.empty()) {
+		return(ABQuantity.Value(type->HeapID) > 0);
+	}
+
+	// Upgrades aren't in ABQuantity.
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass * building = Buildings[index];
+		if (building->House != this || building->IsInLimbo || !building->IsOn) {
+			continue;
+		}
+		for (int slot = 0; slot < ARRAY_SIZE(building->Upgrades); slot++) {
+			if (building->Upgrades[slot] == type) {
+				return(true);
+			}
+		}
+	}
+	return(false);
+}
+
+
+// Counts the hijackers that are inside stolen vehicles, deployed or not.
+int HouseClass::Count_Hijackers(InfantryTypeClass const & type) const
+{
+	int count = 0;
+	for (int index = 0; index < Units.Count(); index++) {
+		UnitClass const * unit = Units[index];
+		if (unit->House == this && unit->EnteredByInfType == type.HeapID) {
+			count++;
+		}
+	}
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass const * building = Buildings[index];
+		if (building->House == this && building->EnteredByInfType == type.HeapID && building->Class->UndeploysInto != NULL) {
+			count++;
+		}
+	}
+	return(count);
+}
+
+
 bool HouseClass::Is_Build_Limited(TechnoTypeClass const * type) const
 {
 	if (type == NULL) {
@@ -8787,13 +8874,7 @@ bool HouseClass::Is_Build_Limited(TechnoTypeClass const * type) const
 			InfantryTypeClass const * inft = (InfantryTypeClass const *)type;
 			int owned = IQuantity.Value(type->Fetch_Heap_ID());
 			if (inft->IsVehicleThief) {
-				// A thief inside a stolen vehicle still counts.
-				for (int i = 0; i < Units.Count(); i++) {
-					UnitClass * unit = Units[i];
-					if (unit->House == this && unit->EnteredByInfType == type->Fetch_Heap_ID()) {
-						owned++;
-					}
-				}
+				owned += Count_Hijackers(*inft);
 			}
 			if (type->BuildLimit > 0) {
 				if (queued + owned >= type->BuildLimit) {
@@ -8928,11 +9009,11 @@ bool HouseClass::Grants_Control_To(HouseClass const * house) const
 
 /// <summary>
 /// True if the player on this computer can give orders to the house, even if only through shared
-/// control.
+/// control. Always false in a replay.
 /// </summary>
 bool HouseClass::Is_Player_Commanded(void) const
 {
-	return(Is_Player_Control() || (PlayerPtr != NULL && Grants_Control_To(PlayerPtr)));
+	return(!Session.Is_Replay() && (Is_Player_Control() || (PlayerPtr != NULL && Grants_Control_To(PlayerPtr))));
 }
 
 
