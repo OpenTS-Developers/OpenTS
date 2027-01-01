@@ -245,16 +245,6 @@ void CargoClass::Detach(FootClass * object)
 
 
 /// <summary>
-/// Returns whether there is at least one instance of this specific type of object is in the cargo hold.
-/// </summary>
-/// <param name="rtti">The type of object to count in the cargo hold.</param>
-bool CargoClass::Is_Something_Attached(RTTIType rtti) const
-{
-	return How_Many(rtti) > 0;
-}
-
-
-/// <summary>
 /// Returns how many objects of this specific type are in the cargo hold.
 /// </summary>
 /// <param name="rtti">The type of object to count in the cargo hold.</param>
