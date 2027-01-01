@@ -242,3 +242,23 @@ void CargoClass::Detach(FootClass * object)
 		}
 	}
 }
+
+
+/// <summary>
+/// Returns how many objects of this specific type are in the cargo hold.
+/// </summary>
+/// <param name="rtti">The type of object to count in the cargo hold.</param>
+int CargoClass::How_Many(RTTIType rtti) const
+{
+	ObjectClass * object = CargoHold;
+	int count = 0;
+
+	while (object != nullptr) {
+		if (object->RTTI == rtti) {
+			count++;
+		}
+		object = object->Next;
+	}
+
+	return count;
+}

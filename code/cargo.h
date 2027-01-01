@@ -32,7 +32,6 @@
 
 #include "rtti.hh"
 
-
 class FootClass;
 class MonoClass;
 
@@ -60,6 +59,7 @@ class CargoClass {
 		void AI(void) {};
 
 		int How_Many(void) const {return(Quantity);};
+		int How_Many(RTTIType rtti) const;
 		int Total_Size(void) const;
 		bool Is_Something_Attached(void) const {return(CargoHold != 0);};
 		bool Is_Something_Attached(RTTIType rtti) const {return(Attached_Object(rtti) != 0);};

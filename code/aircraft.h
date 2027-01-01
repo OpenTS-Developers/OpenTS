@@ -216,6 +216,7 @@ class AircraftClass : public FootClass, public IFlyControl
 
 		int Do_MISSION_MOVE_Carryall(void);
 		int Do_MISSION_MOVE_Normal(void);
+		bool Should_Apply_QMove();
 
 		static char const * const INI_NAME;
 };
