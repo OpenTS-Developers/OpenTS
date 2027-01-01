@@ -4440,6 +4440,12 @@ bool BuildingClass::Captured(HouseClass * newowner)
 
 		IsToDisplay = true;
 
+
+		// Add this building to the list of buildings captured this game if it's a scored building. For stats collection purposes.
+		if (!Class->IsDontScore) {
+			newowner->Stats.Captured[RTTI].Increment(TClass->Fetch_Heap_ID());
+		}
+
 		/*
 		**	If there is something loaded, then it gets captured as well.
 		*/

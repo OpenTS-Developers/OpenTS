@@ -4719,6 +4719,9 @@ bool TechnoClass::Captured(HouseClass * newowner)
 		newowner->Stats.PointTotal += TClass->Cost_Of(House);
 		House->Tracking_Remove(this);
 		newowner->Tracking_Add(this);
+		if (!TClass->IsDontScore) {
+			newowner->Stats.Lost[RTTI].Increment(TClass->Fetch_Heap_ID());
+		}
 		newowner->Stats.Captured[(RTTIType)RTTI].Increment(TClass->Fetch_Heap_ID());
 		House->WhoLastHurtMe = newowner->Class->House;
 
@@ -5095,6 +5098,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 void TechnoClass::Record_The_Kill(TechnoClass * source, bool destroyed)
 {
 	int points = TClass->Cost_Of(House);
+	bool should_score = source != NULL && !TClass->IsDontScore;
 
 	/*
 	**	Handle any trigger event associated with this object.
@@ -5112,7 +5116,7 @@ void TechnoClass::Record_The_Kill(TechnoClass * source, bool destroyed)
 		if (IsActive && Tag) Tag->Spring(TEVENT_DESTROYED_ANY_X, this);
 	}
 
-	if (source != NULL) {
+	if (should_score) {
 		if (source->TClass->IsTrainable && !House->Is_Ally(source)) {
 			source->Veterancy.Made_A_Kill(source->TClass->Cost_Of(House), points);
 		}
@@ -5132,27 +5136,28 @@ void TechnoClass::Record_The_Kill(TechnoClass * source, bool destroyed)
 		}
 	}
 
+	if (!should_score) return;
+
 	switch ((RTTIType)RTTI) {
 		case RTTI_BUILDING:
-			if (!TClass->IsInsignificant && ((BuildingClass *)this)->WhoLastHurtMe != HOUSE_NONE) {
-				House->BuildingsLost++;
+		{			
+			if (!TClass->IsInsignificant) {
+				if (((BuildingClass *)this)->WhoLastHurtMe != HOUSE_NONE) {
+					House->BuildingsLost++;
+				}
 			}
 			break;
+		}
 
 		case RTTI_AIRCRAFT:
 		case RTTI_INFANTRY:
-		case RTTI_UNIT:
-			House->UnitsLost++;
+		case RTTI_UNIT:			
+			source->House->UnitsLost++;			
 			break;
 
 		default:
 			break;
 	}
-
-	/*
-	**	Since we lost an object, we lose the associated points as well.
-	*/
-	//House->PointTotal -= points;
 }
 
 
@@ -8779,7 +8784,7 @@ void TechnoClass::On_Promoted(bool silent)
 	auto new_rank = Veterancy.Get_Rank();
 
 	Look();
-	
+
 	if (new_rank == RANK_REGULAR) return;
 	if (!silent) return;
 	if (!House->Is_Player_Control()) return;

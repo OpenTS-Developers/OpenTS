@@ -82,7 +82,7 @@ Only the unit that does the last damage gets the experience, even if others help
 - the passengers that die with a [transport](/systems/transports/)
 - everything that is destroyed by the explosion of a target with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype)
 
-Neutral and civilian units and buildings count like enemies. The player's own and allied ones don't, and neither do walls, trees and bridges.
+Neutral and civilian units and buildings count like enemies. The player's own and allied ones don't, and neither do walls, trees, bridges or types with [`DontScore=yes`](/keys/dontscore/).
 
 Nobody gets experience for damage by:
 

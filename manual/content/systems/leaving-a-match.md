@@ -3,6 +3,7 @@ title: End of a match
 summary: "When players are defeated, when a match ends, what happens to the base of a player who leaves, and how the score is calculated."
 category: multiplayer-networking
 keys:
+  - DontScore
   - Insignificant
 related:
   - type: format
@@ -28,6 +29,8 @@ With `Insignificant=yes`, a unit or building doesn't keep its owner in the match
 [SOMETECHNO]            ; TechnoType
 Insignificant=no        ; boolean, yes: ignored when checking for defeat
 ```
+
+A unit or building with [`DontScore=yes`](/keys/dontscore/) doesn't keep its owner in the match either.
 
 Walls are always ignored. With Short Game, so are [buildings that can turn into a vehicle](/systems/deploying/#deployed-vehicles), except those with `ConstructionYard=yes`. Units inside a transport count, even if it belongs to an ally.
 
@@ -84,10 +87,15 @@ After somebody has left, the match [can't be saved](/formats/save-games/) until 
 
 Everyone who is still there at the end of the match sees the score screen, unless the client or the map [skips it](#skipping-the-score-screen). It has a row for each player, including the AI and defeated players, but not for observers. Undefeated players come first, and in both groups the player with the higher score is above the others.
 
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+DontScore=no            ; boolean, yes: no points, kills or experience
+```
+
 | Column | What it shows |
 | --- | --- |
 | Losses | How many units and buildings of the player were destroyed or captured. Sold buildings don't count, but normally everything that is destroyed when the player is defeated does. Destroyed buildings with `Insignificant=yes` don't count |
-| Kills | How many units and buildings the player destroyed or captured, including their own and allied ones, but not destroyed buildings with `Insignificant=yes` |
+| Kills | How many units and buildings the player destroyed or captured, including their own and allied ones, but not destroyed buildings with `Insignificant=yes` or anything with `DontScore=yes` |
 | Economy | How many credits the player spent, including repairs, as a percentage of the highest amount that a player spent |
 | Score | The points of the player |
 
@@ -95,7 +103,7 @@ Players normally get points for these things:
 
 | Reason | Points |
 | --- | --- |
-| Destroying or capturing a unit or building | What it costs its owner |
+| Destroying or capturing a unit or building | What it costs its owner. Destroying something with `DontScore=yes` gives no points, but capturing it still does |
 | Unloading Tiberium | 5 for each unit of Tiberium, regardless of its type and even if the silos are full |
 | Not being defeated | Half of the average points of all other players, at least 100 |
 

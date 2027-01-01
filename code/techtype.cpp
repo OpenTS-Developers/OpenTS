@@ -212,7 +212,8 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	VeteranSightRange(-1),
 	EliteSightRange(-1),
 	ReloadRate(-1),
-	CrewCount(1)
+	CrewCount(1),
+	IsDontScore(false)
 {
 	IsSentient = true;
 
@@ -683,6 +684,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
 		ReloadRate = ini.Get_Float(Name(), "ReloadRate", ReloadRate);
 		CrewCount = ini.Get_Int(Name(), "CrewCount", CrewCount);
+		IsDontScore = ini.Get_Bool(Name(), "DontScore", IsDontScore);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -1078,6 +1080,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(EliteSightRange);
 	stream.Serialize(ReloadRate);
 	stream.Serialize(CrewCount);
+	stream.Serialize(IsDontScore);
 }
 
 
@@ -1221,6 +1224,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(EliteSightRange);
 	crc(ReloadRate);
 	crc(CrewCount);
+	crc(IsDontScore);
 }
 
 

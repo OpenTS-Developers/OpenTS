@@ -146,7 +146,7 @@ BuildLimit=2147483647   ; integer, the default is no limit
 | `0` | Players can't build it |
 | `-1` or less | As many in the whole match as the number without its minus sign, even if they are lost |
 
-For walls, [upgrades](/keys/powersupbuilding/) and everything with [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype), only a negative limit works.
+For walls, [upgrades](/keys/powersupbuilding/) and everything with [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype), only a negative limit works. Units and buildings with [`DontScore=yes`](/keys/dontscore/) aren't counted by either limit.
 
 When a positive limit is reached, the cameo turns dark. When a negative one is used up, the cameo disappears.
 

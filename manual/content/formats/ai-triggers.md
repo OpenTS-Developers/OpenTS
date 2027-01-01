@@ -119,7 +119,7 @@ If a condition doesn't need the type, write `<none>`. If it doesn't need the num
 
 The enemy is always the one that the AI wants to attack at the moment, not any other player ([AI behavior](/systems/base-attacked/)). Without an enemy, only `-1` and `1` can be true, and only for AI triggers with [defensive teams](/systems/ai-team-production/#defensive-teams).
 
-Units inside transports don't count. If you make a mistake in the ID, the number is `0`.
+Units inside transports and types with [`DontScore=yes`](/keys/dontscore/) don't count. If you make a mistake in the ID, the number is `0`.
 
 You can only set one counted type. If GDI and Nod have different versions of a unit, write an AI trigger for each.
 
