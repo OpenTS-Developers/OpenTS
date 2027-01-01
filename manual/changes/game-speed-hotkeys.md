@@ -1,5 +1,5 @@
 ---
-title: Add hotkeys to change game speed
+title: Add hotkeys to change the game speed
 category: feature
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-Bind keys to speed up or slow down a campaign mission or skirmish one step at a time. Neither command has a default key.
+[Increase Game Speed](/commands/increasegamespeed/) and [Decrease Game Speed](/commands/decreasegamespeed/) make a mission or skirmish one step faster or slower. Neither has a default key.

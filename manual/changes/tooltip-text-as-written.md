@@ -1,5 +1,5 @@
 ---
-title: Show tooltip text as written
+title: Fix tooltips with a percent sign or very long text
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-Tooltips now show a `%` sign as written, and show long text in full. Previously a `%` in a name or `Description=` was read as a formatting code, which could print stray numbers or crash the game, and text of 256 bytes or more drew with stray characters at its end.
+A `%` in a name or [`Description`](/keys/description/#scope-aircrafttype) could show random numbers in the tooltip or crash the game, and a text of 256 bytes or more had wrong characters at the end. Now both appear correctly.

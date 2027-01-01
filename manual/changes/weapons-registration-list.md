@@ -1,5 +1,5 @@
 ---
-title: Declare weapons in the rules
+title: Add the list [Weapons], so that the game always reads the settings of the weapons in it
 category: feature
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A `[Weapons]` list in a rules file, such as `rules.ini` or `firestrm.ini`, now registers each weapon it names, and every listed weapon reads its section even when no other key names it. Before, a weapon that only the engine or a projectile's `AirburstWeapon=` names read its section only if an object type also named it as a weapon. Without such an object type, the [Mobile EM-Pulse](/systems/emp-pulse/#mobile-emp-vehicle) vehicle's pulse (`MobileEMPulseWeapon`) fired nothing, and the Multi-Missile crashed the game when its `MultiCluster` burst.
+A rules file, such as `rules.ini` or `firestrm.ini`, can now have a [`[Weapons]`](/formats/rules-registries/#new-types) list. The game reads the sections of all weapons in it, even if no unit uses them. Before, a weapon that is only used by the game itself or in [`AirburstWeapon`](/keys/airburstweapon/) of a projectile only had default settings, because the game didn't read its section unless a unit or building also had it as a weapon. If none had it, the [mobile EMP](/systems/emp-pulse/#mobile-emp), which uses `MobileEMPulseWeapon`, had no effect, and the Multi-Missile crashed the game when its `MultiCluster` split.
 
-The [Do Explosion At](/mapping/actions/taction-do-explosion/) trigger action picks its weapon by number. Weapons in the `rules.ini` `[Weapons]` list now take the first numbers, in list order, ahead of any weapon the list leaves out. Before, every weapon was numbered in the order other keys first named it. When a rules file has a `[Weapons]` list, a map written for the old numbering can detonate a different weapon.
+If you add a `[Weapons]` list, check the trigger action [Do Explosion At](/mapping/actions/taction-do-explosion/) in your maps, because it can now use a different weapon. It stores the number of the weapon. The weapons in the list of `rules.ini` now have the first numbers, in the order of the list, and all others come after them. Before, all weapons were numbered in the order in which other settings first used them.

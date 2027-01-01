@@ -811,15 +811,7 @@ intptr_t __cdecl VQA_Memory_Handler(VQAHandle *vqa, long action, void *buffer, l
 }
 
 
-/// <summary>
-/// Determines whether any loop boundary falls off a codebook boundary.
-/// This routine is used while sizing the codebook ring, so that extra slots can be
-/// reserved when a mid-loop seek will need a codebook of its own. A codebook boundary
-/// is a multiple of the group size, or -- for a movie that has no fixed group size --
-/// any frame listed in the codebook information table.
-/// </summary>
-/// <param name="needs_start_cb">Set to 1 if a loop start needs an extra codebook buffer.</param>
-/// <param name="needs_end_cb">Set to 1 if a loop end needs an extra codebook buffer.</param>
+// Loops that do not start or end with a codebook group need another codebook buffer.
 void VQA_BufferPerpareLoop(VQAHandleP *vqap, long * needs_start_cb, long * needs_end_cb)
 {
 	VQALoopInfo::DATA *ldata;

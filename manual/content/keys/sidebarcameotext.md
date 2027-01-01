@@ -1,14 +1,12 @@
 ---
 key: SidebarCameoText
-summary: Draws each sidebar cameo's object name across the bottom of the cameo.
-see_also: ["system:sidebar"]
+summary: Writes the names of units, buildings and superweapons on their cameos in the sidebar.
+section: sidebar#cameo-text
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-The caption is the object's name alone, wrapped to the width of the cameo. The setting also changes the cameo's tooltip: with captions on, the tooltip shows only the price, and with captions off it shows the name and the price. [Captions and tooltips](/systems/sidebar/#captions-and-tooltips) describes both.
+Players can change this in the options, with the check box "Sidebar Text" during a game or "Cameo Text" in the main menu.
 
-The game controls dialog has the same switch. Accepting the dialog applies the change at once and saves it to `sun.ini`.
-
-A loaded saved game shows captions as they were when it was saved, whatever the setting says. The setting applies again from the next scenario that starts.
+After loading, the names are on or off as they were when the game was saved.

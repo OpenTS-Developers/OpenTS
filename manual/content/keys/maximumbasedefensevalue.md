@@ -1,14 +1,18 @@
 ---
 key: MaximumBaseDefenseValue
-summary: Caps each of the three defense values computed for a base defense BuildingType.
-see_also: ["system:ai-base-building"]
+summary: The highest rating that a base defense can get when the AI chooses one.
+section: ai-base-building#base-defenses
 when_omitted:
   kind: value
   value: "60"
 ---
 
-A base defense's anti-air, anti-armor and anti-infantry values are each held at or below this figure. The computer uses those values to decide which part of its base needs a defense, which kind of defense to add, and where to place it. [Defense values](/systems/ai-base-building/#defense-values) shows how each value is computed from the type's primary weapon.
+The AI rates a defense against aircraft, vehicles and infantry separately. The rating is roughly the damage that its `Primary` does in 40 frames:
 
-Set it to at least `1`. At `0` or below, no structure has a defense value in any category, so the computer has no candidate defenses and builds no base defenses.
+```text
+rating = Damage × 40 / ROF × Verses × modifier
+```
 
-The values also weight the random draw between candidate defenses, together with cost. When several types reach the cap in a category, their values there are equal, so only their costs make their chances differ. A cheaper type is more likely to be picked, but not certain to be.
+The `Verses` are those against `heavy` for aircraft and vehicles, and against `none` for infantry. The modifier is the [`AircraftModifier`](/keys/aircraftmodifier/), [`VehicleModifier`](/keys/vehiclemodifier/) or [`InfantryModifier`](/keys/infantrymodifier/) of the warhead.
+
+If all defenses reach the maximum, only their cost matters. With a higher maximum, the AI then chooses the strong ones more often. With `0`, the AI doesn't choose any base defenses. It only builds those that are in the [plan of a map](/systems/ai-base-building/#base-plans-in-maps) by name.

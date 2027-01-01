@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 14, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -111,90 +109,45 @@ class BuildingClass : public TechnoClass
 		**	of this usage are the advanced tech center, which needs to know
 		**	when the sputdoor animation has reached a certain stage.
 		*/
+		// Unused.
 		AbstractClass * AnimToTrack;
 
-		/*
-		 * These are the animations this building currently has running, one slot per BAnimType.
-		 */
 		AnimClass * Anims[BANIM_COUNT];
 
-		/*
-		 * These are the building types installed in this building as upgrades, in the order
-		 * they were added. Each carries the extra weapon, power, and super weapon it grants.
-		 */
 		BuildingTypeClass const * Upgrades[BUILDING_UPGRADE_MAX];
 
-		/*
-		 * This is the super weapon being launched from this building, so that a silo serving
-		 * both the nuclear and the chemical missile fires the right one. If -1, none has fired.
-		 */
+		// The superweapon that is launched from here, or -1.
 		int LastSuperWeaponIndex;
 
-		/*
-		 * This is the lettered turret variant that this building displays. A turret drawn as
-		 * artwork rather than as a voxel has one variant per facing group, and this picks
-		 * between them. If -1, then no turret is up at all.
-		 */
+		// Letter at the end of the name of the turret animation: 0 is B, 1 is C, 2 is D. -1 for
+		// none.
 		int TurretIndex;
 
-		/*
-		 * If this building carries a spotlight, then this points to the light that sweeps the
-		 * ground in front of it. Its sweep behavior can be changed by a trigger.
-		 */
 		BuildingLightClass *BuildingLight;
 
-		/*
-		 * This is the delay that a gate holds itself open for. It is restarted while anything
-		 * stands in the gateway, so that the gate cannot close on what is passing through.
-		 */
 		ProgressTimerClass<FrameTimerClass> GateTimer;
 
-		/*
-		 * If this building tints the terrain around it, then this points to the light source
-		 * doing so. It is switched off whenever the building loses power.
-		 */
 		LightSourceClass *LightSource;
 
-		/*
-		 * This is the shape frame that a laser fence section displays. Frames 8 and 12 are the
-		 * dormant fence, which can be walked and shot through; the rest are live and kill
-		 * whatever shares the cell. On a fence post it is instead a bitfield of the sides that
-		 * carried fence, so that the runs can be laid down again afterwards.
-		 */
+		// For laser fences, 8 and 12 mean switched off and lower values switched on. For fence
+		// posts, one bit per side that had a fence.
 		int LaserFenceFrame;
 
-		/*
-		 * This is the shape frame that a firestorm wall section displays. The low bits pick the
-		 * artwork joining the section to its neighbors, and 32 is added while the house has its
-		 * firestorm defense switched on -- which is also what makes the wall lethal.
-		 */
+		// One bit per neighboring firestorm wall, plus 32 while the firestorm defense is active.
 		int FirestormWallFrame;
 
-		/*
-		 * This is a second animation stager, for sequences the building's own stager is already
-		 * busy with -- an electric turret charging up, or the tick timing of a repair bay.
-		 */
+		// Charge of the turret, or the progress of a repair.
 		StageClass BuildingStage;
 
-		/*
-		 * These record the rectangle that Get_Render_Rect last handed out, along with the
-		 * building coordinate and tactical scroll offset it was computed for. The rectangle is
-		 * asked for repeatedly, so it is only recomputed once one of those inputs has moved.
-		 */
+		// The last result of Get_Render_Rect and the values that it was calculated from.
 		Rect LastRenderRect;
 		Coord LastRenderCoord;
 		Point2D LastRenderOffset;
 
-		/*
-		 * If this building is switched on, then this flag will be true. A building switched off
-		 * draws no power and performs no service until it is switched back on.
-		 */
+		// False if the player has switched the building off.
 		bool IsOn;
 
-		/*
-		 * If this building should always be identified by its real name, then this flag will be
-		 * true. An enemy structure is otherwise glossed over with generic help text.
-		 */
+		// Show the real name of the building to enemies.
 		bool IsNominal;
 
 		/*
@@ -260,17 +213,8 @@ class BuildingClass : public TechnoClass
 		*/
 		bool HasOpened;
 
-		/*
-		 * If the animations this building is running are the damaged versions, then this flag
-		 * will be true. Taking damage then restarts them only if the form must actually change.
-		 */
 		bool IsDamagedAnims;
 
-		/*
-		 * If this building is being shown as a remembered "fogged" picture rather than drawn
-		 * live, then this flag will be true. The building itself must not then draw, be
-		 * selected, or plot on the radar, since the player is only seeing what was last seen.
-		 */
 		bool IsFogged;
 
 		/*
@@ -281,82 +225,44 @@ class BuildingClass : public TechnoClass
 		*/
 		bool IsRepairing;
 
-		/*
-		 * If this building's type has buildup animation data, then this flag will be true. A
-		 * building without it can never be sold, since there is no animation to play the sale
-		 * through. It is answered once, when the building is created, to spare the file read.
-		 */
 		bool HasBuildupData;
 
-		/*
-		 * If this building is on the house power grid, then this flag will be true. It is
-		 * cleared while the building is switched off or stunned by an EM pulse, and its light
-		 * source, cloaking field, laser fence, and powered animations then all stay shut down.
-		 */
+		// False if the building is switched off or disabled by an EMP. Low power doesn't change
+		// this.
 		bool IsPoweredOn;
 
-		/*
-		 * This is which way a cloak generator's field is moving. It moves one ring of cells a
-		 * frame.
-		 */
 		enum {
 			CLOAK_COLLAPSING = -1,
 			CLOAK_SETTLED = 0,
 			CLOAK_GROWING = 1,
 		} CloakGeneratorState;
 
-		/*
-		 * This is how far a cloak generator's field currently reaches, expressed in cells.
-		 */
+		// In cells.
 		char CurrentCloakRadius;
 
-		/*
-		 * These mark the cells of the cloaking grid around a cloak generator that its own field
-		 * covers, so its cover is counted on and off without disturbing another generator's.
-		 */
+		// 1 for each cell that is cloaked by this building. Same layout as CloakingSurface.
 		std::vector<std::uint8_t> CloakFieldCells;
 
-		/*
-		 * Has this sensor array counted its coverage on the map? The coverage is counted once,
-		 * however often the array is switched on.
-		 */
-		bool IsSensing;
-
-		/*
-		 * This is how far this building has faded from sight, from 0 (solid) to 15 (invisible).
-		 * A cloaking building steps it up a level per frame and an uncloaking one steps it back.
-		 */
+		// 0 is visible, 15 is cloaked.
 		char TranslucencyLevel;
 
-		/*
-		 * This is the lighting level the building was last drawn at (1000 is normal light).
-		 * It is kept so that the animations attached to the building can be drawn to match.
-		 */
+		// 1000 is normal.
 		unsigned short Brightness;
 
-		/*
-		 * This is the number of upgrades installed in this building. It doubles as the cursor
-		 * into the Upgrades list, so the last upgrade added is the first to be sold or lost.
-		 */
+		// Number of installed upgrades.
 		char UpgradeLevel;
 
-		/*
-		 * This is the gate animation frame that was last displayed. A gate asks for a redraw
-		 * only when this changes, rather than on every frame of the door's travel.
-		 */
 		char GateFrame;
 
-		/*
-		 * Cash production state. Grand_Opening seeds it before the building opens, so what
-		 * the constructor leaves behind is never read.
-		 */
 		CDTimerClass<FrameTimerClass> ProduceCashTimer;
-		int ProduceCashRemaining;			// Budget left to move; zero is spent and negative is unlimited.
+		// -1 for no limit.
+		int ProduceCashRemaining;
 		bool IsProduceCashStartupPaid;
 
-		// The production categories this factory is primary for, as a mask of 1 << ProdCategoryType.
-		// IsLeader is set exactly while this is not zero.
+		// One bit per ProdCategoryType for which this is the primary building.
 		std::uint16_t PrimaryCategories;
+
+		bool IsUndeploying;
 
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.
@@ -513,7 +419,7 @@ class BuildingClass : public TechnoClass
 		void Animation_AI(void);
 		virtual bool Revealed(HouseClass * house) override;
 		virtual void Repair(int control) override;
-		virtual void Sell_Back(int control) override;
+		virtual void Sell_Back() override;
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param) override;
 		virtual void AI(void) override;
 		virtual void Cloaking_AI(bool fast) override;
@@ -521,7 +427,7 @@ class BuildingClass : public TechnoClass
 		virtual void Do_Destruction(TechnoClass * last_contact, TechnoClass * source, bool forced, Cell const * offset);
 		virtual bool Toggle_Primary(void);
 		bool Is_Primary_For(ProdCategoryType category) const;
-		virtual unsigned entry_380(void); /// Returns 0. A reserved vtable slot that nothing implements.
+		virtual unsigned entry_380(void); // Unused.
 		void Turn_On(void);
 		void Turn_Off(void);
 		void Power_On(void);
@@ -533,8 +439,9 @@ class BuildingClass : public TechnoClass
 		void Enable_Cloak_Generator(void);
 		void Disable_Cloak_Generator(void);
 		bool Cover_Cloak_Cell(int index, CellClass * cellptr, bool cover);
-		void Disable_Sensor_Array(void);
-		void Enable_Sensor_Array(void);
+		void Update_Sensor_Array(void);
+		virtual int Sensor_Radius(void) const override;
+		virtual void Set_Owner(HouseClass * newowner) override;
 
 		virtual bool Ready_To_Commence(void) override;
 		virtual int Do_MISSION_UNLOAD(void) override;
@@ -583,6 +490,9 @@ class BuildingClass : public TechnoClass
 		void Set_Anim_Translucency(int translucency);
 		bool Anim_Active(BAnimType anim) { return(Anims[anim] != NULL); }
 		void Exit_Object_After_Repairs_Done();
+		void Undeploy();
+		bool Should_Enable_AI_Repair(void) const;
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Scenario and debug support.
@@ -600,6 +510,8 @@ class BuildingClass : public TechnoClass
 
 	private:
 		void Drop_Debris(AbstractClass * source = NULL);
+		void Release_Hijacker(void);
+		bool Can_Vehicle_Go_To(Cell const & cell) const;
 		AircraftClass * Place_Free_Aircraft(AircraftTypeClass const * type);
 		void Place_Free_Unit(void);
 		void Produce_Cash_Startup(void);
@@ -616,11 +528,10 @@ class BuildingClass : public TechnoClass
 		ExitResultType Exit_From_Refinery(TechnoClass * base);
 		ExitResultType Place_Computer_Building(TechnoClass * base);
 
-		/*
-		 * This is the scenario INI section that lists the buildings to place upon the map.
-		 */
 		static char const * const INI_NAME;
 };
+
+extern DynamicVectorClass<BuildingClass *> UnitRepairFacilities;
 
 void Adjust_House_Power(HouseClass * house);
 BuildingClass * Find_Unit_Repair_Facility(HouseClass * house, TechnoClass * obj);

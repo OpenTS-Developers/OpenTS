@@ -25,11 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RGBClass::Adjust -- Adjust one RGB value toward another.                                  *
- *   RGBClass::Difference -- Determines the "distance" between two colors.                     *
- *   RGBClass::operator HSVClass -- Conversion operator for RGB to HSV object.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -44,13 +39,9 @@ RGBClass const BlackColor(0, 0, 0);
 
 
 /// <summary>
-/// Sets this color to a blend of two other colors.
-/// This routine will interpolate each color component between the two colors specified,
-/// clamping the result to the legal color range.
+/// Sets this color to a mix of a and b.
 /// </summary>
-/// <param name="t">The blend fraction, where zero yields the first color and one yields
-/// the second.</param>
-/// <returns>Returns with a reference to this color object.</returns>
+/// <param name="t">From 0 for a to 1 for b.</param>
 RGBClass & RGBClass::Lerp(RGBClass const & a, RGBClass const & b, float t)
 {
 	Red = (unsigned char)std::max(0.0f, std::min(255.0f, a.Red * (1.0f - t) + b.Red * t));
@@ -62,12 +53,8 @@ RGBClass & RGBClass::Lerp(RGBClass const & a, RGBClass const & b, float t)
 
 
 /// <summary>
-/// Sets this color to a scaled version of another color.
-/// This routine will multiply each color component of the source color by the value
-/// specified, clamping the result to the legal color range.
+/// Sets this color to rgb multiplied by value.
 /// </summary>
-/// <param name="value">The scale to apply to each color component.</param>
-/// <returns>Returns with a reference to this color object.</returns>
 RGBClass & RGBClass::Set(RGBClass const & rgb, float value)
 {
 	Red = (unsigned char)std::max(0.0f, std::min(255.0f, rgb.Red * value));

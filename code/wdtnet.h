@@ -38,209 +38,93 @@ class WDTTerritory {
 		char *To_String(void);
 
 	public:
-		/*
-		 * This is the territory's position in the tour's territory list, and the number
-		 * the ladder server and the click map both know it by.
-		 */
 		int Index;
 
-		/*
-		 * This is the seed the battlefield is generated from, so that every player fighting
-		 * over this territory is given the same map. If zero, a seed is picked at random.
-		 */
-		unsigned short Seed;
+		unsigned short Seed;	// 0 for a random seed.
 
-		/*
-		 * This is the number of vehicles each player starts the battle with (1 - 10).
-		 */
 		unsigned char UnitCount;
 
-		/*
-		 * This is the highest build level the players may reach in the battle (1 - 10),
-		 * which is what limits how advanced their armies are allowed to become.
-		 */
 		unsigned char TechLevel;
 
-		/*
-		 * This is the number of credits each player starts the battle with.
-		 */
 		unsigned short StartingCredits;
 
-		/*
-		 * These are the dimensions of the battlefield, expressed as a size step (0 - 3)
-		 * rather than in cells. Together they name the shape of map the player is told to
-		 * expect -- tiny, narrow, tall, huge and so on.
-		 */
+		// The size is a step from 0 to 3, not a number of cells.
 		unsigned char Width;
 		unsigned char Height;
 
-		/*
-		 * This is the number of players the battle over this territory is fought between.
-		 * Only two and four are used, which the front end offers as 1on1 and 2on2.
-		 */
 		unsigned char NumPlayers;
 
-		/*
-		 * This is the number of veinhole monsters seeded into the battlefield (0 - 5).
-		 */
 		unsigned char Veinholes;
 
-		/*
-		 * This specifies the terrain the battlefield is generated from -- tundra, desert,
-		 * taiga, temperate or mutated. The mutated setting needs the Firestorm addon.
-		 */
 		unsigned char Biome;
 
-		/*
-		 * This specifies the time of day the battle is lit by -- afternoon, dusk, morning
-		 * or night.
-		 */
 		unsigned char Time;
 
-		/*
-		 * These are the limits the tour places on how much of the battlefield is broken up
-		 * by cliffs, along with the amount it starts out with (0 - 100).
-		 */
+		// These limits and defaults are from 0 to 100.
 		unsigned char CliffsMin;
 		unsigned char CliffsMax;
 		unsigned char CliffsDefault;
 
-		/*
-		 * These are the limits the tour places on how freely units may cross the
-		 * battlefield, along with the openness the ground starts out with (0 - 100).
-		 */
 		unsigned char AccessibilityMin;
 		unsigned char AccessibilityMax;
 		unsigned char AccessibilityDefault;
 
-		/*
-		 * These are the limits the tour places on how hilly the battlefield is, along with
-		 * the amount of high ground it starts out with (0 - 100).
-		 */
 		unsigned char HillsMin;
 		unsigned char HillsMax;
 		unsigned char HillsDefault;
 
-		/*
-		 * These are the limits the tour places on how much water the battlefield holds,
-		 * along with the amount it starts out with (0 - 100).
-		 */
 		unsigned char WaterMin;
 		unsigned char WaterMax;
 		unsigned char WaterDefault;
 
-		/*
-		 * These are the limits the tour places on how rich the battlefield's tiberium is,
-		 * along with the amount it starts out with (0 - 100).
-		 */
 		unsigned char TiberiumAmountMin;
 		unsigned char TiberiumAmountMax;
 		unsigned char TiberiumAmountDefault;
 
-		/*
-		 * These are the limits the tour places on how widely the battlefield's tiberium is
-		 * spread about, along with the layout it starts out with (0 - 100).
-		 */
 		unsigned char TiberiumFieldsMin;
 		unsigned char TiberiumFieldsMax;
 		unsigned char TiberiumFieldsDefault;
 
-		/*
-		 * These are the limits the tour places on how much tree cover the battlefield has,
-		 * along with the amount it starts out with (0 - 100).
-		 */
 		unsigned char VegetationMin;
 		unsigned char VegetationMax;
 		unsigned char VegetationDefault;
 
-		/*
-		 * These are the limits the tour places on how built up the battlefield is, along
-		 * with the number of civilian settlements it starts out with (0 - 100).
-		 */
 		unsigned char CitiesMin;
 		unsigned char CitiesMax;
 		unsigned char CitiesDefault;
 		union {
 			struct {
-				/*
-				 * Does the battlefield's lighting shift with the time of day?
-				 */
 				unsigned int TimeTransitions : 1;
 
-				/*
-				 * Do tiberium lifeforms roam the battlefield?
-				 */
 				unsigned int TiberiumCreatures : 1;
 
-				/*
-				 * May the players form alliances during the battle?
-				 */
 				unsigned int AlliesAllowed : 1;
 
-				/*
-				 * Are harvesters protected from being fired upon?
-				 */
 				unsigned int HarvTruce : 1;
 
-				/*
-				 * May the players build bases, or fight the battle out with the units
-				 * they start with?
-				 */
 				unsigned int Bases : 1;
 
-				/*
-				 * May a deployed construction yard pack itself back up?
-				 */
 				unsigned int MCVRedeploy : 1;
 
-				/*
-				 * Does explored ground fade back into fog once nothing of the player's
-				 * can see it any longer?
-				 */
 				unsigned int FogOfWar : 1;
 
-				/*
-				 * May bridges be brought down by weapon fire?
-				 */
 				unsigned int BridgeDestruction : 1;
 
-				/*
-				 * Are crates scattered across the battlefield?
-				 */
 				unsigned int Goodies : 1;
 
-				/*
-				 * Does the battlefield's tiberium include the richer blue strain as
-				 * well as the green?
-				 */
 				unsigned int BlueTiberium : 1;
 
-				/*
-				 * Is a player defeated the moment his last building falls?
-				 */
 				unsigned int ShortGame : 1;
 
-				/*
-				 * Are engineers reduced to damaging a healthy building rather than
-				 * capturing it outright?
-				 */
 				unsigned int CrapEngineer : 1;
 			};
 
-			/*
-			 * This is the whole set of game option flags as one word, which is how the ladder
-			 * server sends them down and how each option's bitmask picks out its own.
-			 */
+			// The bits above in one value. GameOption::Bitmask uses them.
 			unsigned int Booleans;
 		};
+		// 1 if the players may change the setting. The first bits are the same as in Booleans.
 		union {
 			struct {
-				/*
-				 * These flags say which of the territory's settings the player is
-				 * left free to change before the battle begins. A setting whose flag
-				 * is clear is fixed by the tour, and its control in the map generator
-				 * and game option dialogs is grayed out.
-				 */
 				unsigned int UserModTimeTransitions : 1;
 				unsigned int UserModTiberiumCreatures : 1;
 				unsigned int UserModAlliances : 1;
@@ -273,16 +157,11 @@ class WDTTerritory {
 				unsigned int UserModVeinholeMonsters : 1;
 			};
 
-			/*
-			 * This is the whole set of user modifiable flags as one word, which is how the
-			 * ladder server sends them down and how each option's bitmask picks out its own.
-			 */
 			unsigned int UserModBooleans;
 		};
 };
 
 enum {
-	/// the minimum size the data WDTState::Create_Territories requires to be read
 	MIN_TERRITORY_DATA_SIZE = size_of(WDTTerritory, Seed)
 							+ size_of(WDTTerritory, UnitCount)
 							+ size_of(WDTTerritory, TechLevel)
@@ -327,78 +206,29 @@ class WDTState {
 		};
 
 	public:
-		/*
-		 * This is the one line description of the tour cycle that the ladder server sent
-		 * down, used wherever the campaign must be named in passing.
-		 */
 		char *ShortDesc;
 
-		/*
-		 * This is the full description of the tour cycle that the ladder server sent down.
-		 * It is the caption the selection screen wears while no territory is picked out.
-		 */
 		char *LongDesc;
 
-		/*
-		 * This is the address of the web page the ladder server advertises for this cycle,
-		 * where the standings are published.
-		 */
 		char *WebURL;
 
-		/*
-		 * This specifies which of the tour's world maps the cycle is fought over, and so
-		 * which region artwork and territory list the selection screen loads.
-		 */
 		unsigned char MapID;
 
-		/*
-		 * This identifies the tour cycle. A campaign that remembers a different cycle has
-		 * been left behind by the tour and is started over rather than resumed.
-		 */
 		unsigned int CycleID;
 
-		/*
-		 * This is the number of ticks a full tour cycle runs for.
-		 */
-		unsigned int CycleLength;
+		unsigned int CycleLength;	// In ticks.
 
-		/*
-		 * This is the number of territories being fought over in this cycle.
-		 */
 		unsigned int NumTerritories;
 
-		/*
-		 * This is the number of ticks the cycle has reached, and so the number of rows the
-		 * ownership history holds. The last of them is the state of the world right now.
-		 */
-		unsigned int NumTicks;
+		unsigned int NumTicks;	// The current tick is the last one.
 
-		/*
-		 * This is the length of a tour tick, expressed in seconds. A report on a cycle that
-		 * has already finished carries no timing of its own.
-		 */
-		unsigned int TickTime;
+		unsigned int TickTime;	// In seconds.
 
-		/*
-		 * This is the list of territory records for the cycle, each carrying the
-		 * battlefield and the game options that the fight over that territory is
-		 * settled by.
-		 */
 		DynamicVectorClass<WDTTerritory *> Territories;
 
-		/*
-		 * This records who held each territory at each tick of the cycle -- a row per
-		 * tick, an entry per territory. The selection screen replays it to show the player
-		 * how the map changed hands while he was away.
-		 */
-		unsigned char **OwnerHistory;
+		unsigned char **OwnerHistory;	// A State value for each tick and territory.
 
-		/*
-		 * If this state is a report on the cycle that has already ended, then this flag
-		 * will be true. Such a report brings the finished ownership history alone -- it has
-		 * no territory records and no tick timing.
-		 */
-		bool IsPreviousCycle;
+		bool IsPreviousCycle;	// If this is set, Territories is empty.
 };
 
 
@@ -427,19 +257,11 @@ namespace WorldDominationTour
 			State & operator=(State const & that);
 			bool operator==(State const & that);
 			TerritoryState Get_Territory_State(unsigned int terr);
-			int Count_Owned_Territories(int player_faction);
+			int Count_Owned_Territories(int player_faction);	// 2 is GDI, 3 is Nod.
 		public:
-			/*
-			 * This points to the tour state the snapshot was taken from, and is what a
-			 * territory number is checked against. The state is not owned.
-			 */
 			WDTState *TourState;
 
-			/*
-			 * This points to the row of the tour state's ownership history belonging to the
-			 * tick this snapshot was taken at. If NULL, then nobody owns anything.
-			 */
-			unsigned char *Owners;
+			unsigned char *Owners;	// Belongs to TourState. NULL if the tick is not valid.
 	};
 
 	class History {
@@ -451,10 +273,6 @@ namespace WorldDominationTour
 			State Get_State(unsigned int tick);
 
 		public:
-			/*
-			 * This points to the tour state whose ownership history is read out. It belongs to
-			 * the campaign rather than to the history, and is NULL when no state arrived.
-			 */
 			WDTState *TourState;
 	};
 
@@ -476,11 +294,6 @@ namespace WorldDominationTour
 			bool operator!=(Conflict const & that) const { return(!(*this == that)); }
 
 		public:
-			/*
-			 * This points to the territory that is to be fought over, which is what supplies
-			 * the battlefield and the game options once the player commits. If NULL, then the
-			 * conflict is a placeholder with no battle attached to it.
-			 */
 			WDTTerritory * Territory;
 	};
 
@@ -503,10 +316,6 @@ namespace WorldDominationTour
 			const char * Get_Long_Desc(void) const;
 			const char * Get_Web_URL(void) const;
 
-			/*
-			 * This points to the tour state being described. Every property is answered out of
-			 * it, and a state that never arrived is answered with placeholders instead.
-			 */
 			WDTState *TourState;
 	};
 
@@ -525,53 +334,20 @@ namespace WorldDominationTour
 			CampaignProperties & Get_Campaign_Properties(void) { return(Properties); }
 
 		public:
-			/*
-			 * This describes the tour cycle the campaign belongs to -- its identifier, its map
-			 * and how far it has run.
-			 */
 			CampaignProperties Properties;
 
-			/*
-			 * If the campaign is picking up a session the player already began, then this flag
-			 * will be true. It is cleared when the tour has moved on to a cycle the recorded
-			 * progress no longer belongs to.
-			 */
-			bool IsContinued;
+			bool IsContinued;	// False if WDTHist.INI has another cycle.
 
-			/*
-			 * This is the record of who held each territory at each tick of the cycle,
-			 * which is what the selection screen replays.
-			 */
 			History CycleHistory;
 
-			/*
-			 * These are the battles still to be fought -- one for every territory that stands
-			 * disputed at the tick the campaign was built for.
-			 */
 			DynamicVectorClass<Conflict> Conflicts;
 
-			/*
-			 * This is the tour cycle that the campaign's recorded progress belongs to. Once it
-			 * no longer matches the cycle the tour is running, the campaign starts over.
-			 */
 			int CycleID;
 
-			/*
-			 * This is the tick the player was last shown, so that a new session replays only
-			 * what has happened since.
-			 */
-			int PreviousTick;
+			int PreviousTick;	// The last tick that the player has seen.
 
-			/*
-			 * This is the side the player has chosen to fight for. It decides the artwork, the
-			 * voice-overs and the descriptions the campaign is presented with.
-			 */
-			int PlayerFaction;
+			int PlayerFaction;	// 2 is GDI, 3 is Nod.
 
-			/*
-			 * This is the name of the campaign, which doubles as the section its progress is
-			 * recorded under in the tour history file.
-			 */
 			char Name[64];
 	};
 
@@ -585,45 +361,18 @@ namespace WorldDominationTour
 			void Set_Target_Anim(MSAnim * anim);
 			MSAnim * Remove_Target_Anim(void);
 		public:
-			/*
-			 * This is the number the territory is known by, both in the tour's territory list
-			 * and as the color index that stands for it in the click map.
-			 */
 			int ID;
 
-			/*
-			 * This is the name of the territory as it is shown to the player.
-			 */
 			char Name[64];
 
-			/*
-			 * This is the blurb shown beneath the territory's name, written for the side the
-			 * player is fighting for.
-			 */
 			char Description[128];
 
-			/*
-			 * This is the point, relative to the map origin, the territory's target marker is
-			 * pinned to.
-			 */
 			Point2D Target;
 
-			/*
-			 * This is the overlay that colors the territory according to who holds it. It is
-			 * switched to another frame as the territory changes hands, and hidden outright
-			 * while nobody holds it at all.
-			 */
 			MSOverlayAnim *OwnerAnim;
 
-			/*
-			 * This is the overlay that lights the territory up while the mouse is over it.
-			 */
 			MSOverlayAnim *HighlightAnim;
 
-			/*
-			 * This is the marker that throbs over the territory while it stands disputed, or
-			 * NULL when there is nothing here to be fought over.
-			 */
 			MSAnim *TargetAnim;
 	};
 
@@ -636,15 +385,8 @@ namespace WorldDominationTour
 			void Add_Territory(const char * fname, INIClass const & ini, const char * name, int side, MSEngine & engine, ConvertClass * drawer, MS_ANIM_LIST * anims, Point2D const & pos);
 
 		public:
-			/*
-			 * This specifies which of the tour's world maps is depicted.
-			 */
 			int ID;
 
-			/*
-			 * These are the territories the map is divided into, built out of the map control
-			 * file and owned by the map.
-			 */
 			TERR_LIST Territories;
 	};
 
@@ -657,27 +399,17 @@ namespace WorldDominationTour
 			bool operator!=(Centroid const & that) const { return(!(*this == that)); }
 
 		public:
-			/*
-			 * This is the running sum of every point accumulated so far, which the center
-			 * point is averaged out of.
-			 */
 			Point2D Position;
 
-			/*
-			 * This is the number of points accumulated so far, and the divisor the average is
-			 * taken with.
-			 */
 			int Count;
 	};
 
 	typedef VectorClass<Centroid> CENTROID_LIST;
 
-	/// Game Options
-
 	enum GameOptionEnum {
-		WDT_GAME_OPT_PRIORITY,		/// shown in the first summary pass
-		WDT_GAME_OPT_NORMAL,		/// shown in the second summary pass
-		WDT_GAME_OPT_USER_MOD,		/// user modifiable, excluded from the summary
+		WDT_GAME_OPT_PRIORITY,	// First in the summary.
+		WDT_GAME_OPT_NORMAL,	// After the others in the summary.
+		WDT_GAME_OPT_USER_MOD,	// Not in the summary.
 	};
 
 	enum GameOptionRangeEnum {
@@ -701,12 +433,7 @@ namespace WorldDominationTour
 			bool Is_User_Modifiable(const WDTTerritory * territory);
 
 		public:
-			/*
-			 * This is the bit that stands for this option in a territory's Booleans and
-			 * UserModBooleans words. It is how the option finds its own setting, and how the
-			 * summary keeps from describing the same option twice.
-			 */
-			unsigned int Bitmask;
+			unsigned int Bitmask;	// The bit in WDTTerritory::Booleans and UserModBooleans.
 	};
 
 	class RangedGameOption : public GameOption {
@@ -727,23 +454,10 @@ namespace WorldDominationTour
 			int In_Range_Of(unsigned int number);
 
 		public:
-			/*
-			 * This is the offset of the setting within WDTTerritory, which is how the option
-			 * reaches a value it was never told the name of.
-			 */
-			unsigned int Offset;
+			unsigned int Offset;	// Of the value in WDTTerritory.
 
-			/*
-			 * This is the first of the run of strings that word this option's bands, the band
-			 * number being added to it to pick the one that fits.
-			 */
-			unsigned int StringID;
+			unsigned int StringID;	// The first of five, in the order of GameOptionRangeEnum.
 
-			/*
-			 * These are the thresholds that divide the setting's range into bands, from very
-			 * low up to very high. A setting falling between the middle pair is unremarkable
-			 * and is left out of the summary.
-			 */
 			unsigned int Range0;
 			unsigned int Range1;
 			unsigned int Range2;
@@ -779,18 +493,9 @@ namespace WorldDominationTour
 			virtual void Get_String(const WDTTerritory * territory, char * str, int len) override;
 
 		public:
-			/*
-			 * These are the display priorities the option reports according to whether the
-			 * flag is set, so that a rule which is switched on may be called out more urgently
-			 * than one which is switched off.
-			 */
 			unsigned int OffValue;
 			unsigned int OnValue;
 
-			/*
-			 * These are the strings that word the flag's two states. A state worded TXT_NONE
-			 * keeps the option out of the summary altogether.
-			 */
 			unsigned int OffString;
 			unsigned int OnString;
 	};
@@ -846,21 +551,10 @@ namespace WorldDominationTour
 			}
 
 		public:
-			/*
-			 * This is the display priority the option reports for a setting the player is not
-			 * free to change.
-			 */
-			unsigned int Fallback;
+			unsigned int Fallback;	// The priority if the players can't change the option.
 
-			/*
-			 * This is the offset of the setting within WDTTerritory, which is how the option
-			 * reaches a value it was never told the name of.
-			 */
 			unsigned int Offset;
 
-			/*
-			 * This is the format string the setting's value is printed through.
-			 */
 			unsigned int StringID;
 	};
 
@@ -884,10 +578,6 @@ namespace WorldDominationTour
 					virtual void Restore(Rect const & rect) override;
 
 				public:
-					/*
-					 * This points to the voice player the animation drives. The player
-					 * belongs to the screen rather than to the animation.
-					 */
 					Voices * VoicePlayer;
 			};
 
@@ -901,31 +591,13 @@ namespace WorldDominationTour
 					void Stop(void);
 
 				public:
-					/*
-					 * This is the volume the sample is played at, scaled by the player's
-					 * own sound volume setting.
-					 */
 					int Volume;
 
-					/*
-					 * This is the audio engine's handle for the sample while it is
-					 * playing, and a null handle whenever it is not.
-					 */
 					AudioHandle SoundHandle;
 
-					/*
-					 * This points to the sound data. If NULL, the sound was found
-					 * neither in the mixfiles nor on the disk, and the sample will
-					 * never make any noise.
-					 */
 					void * File;
 
-					/*
-					 * If the sound data was read off the disk, then this flag will be
-					 * true and the data is freed along with the sample. Data that came
-					 * out of a mixfile is left where it is.
-					 */
-					bool Allocated;
+					bool Allocated;	// File was loaded from the disk and has to be deleted.
 			};
 
 			struct VoiceCategory {
@@ -938,17 +610,9 @@ namespace WorldDominationTour
 					void Read_Voiceover(INIClass const & ini, const char * section, int side, Outcome outcome, const char * outcome_string);
 
 				public:
-					/*
-					 * This is the name the category is known by, which forms part
-					 * of the INI entry each of its voice-over lists is read from.
-					 */
 					char Name[16];
 
-					/*
-					 * These are the voice-over numbers the category may draw on, kept
-					 * per outcome and split into the ordinary lines and the emphatic
-					 * ones that follow them.
-					 */
+					// The second index is 1 for the emphasis voices.
 					VOICEINDEX_LIST VoiceIndexes[OUTCOME_COUNT][2];
 			};
 
@@ -986,48 +650,18 @@ namespace WorldDominationTour
 			bool Playing(void);
 
 		public:
-			/*
-			 * This is the side whose voice-overs this player speaks. The two sides keep their
-			 * lines in separate numbered sets.
-			 */
-			int Side;
+			int Side;	// 3 is Nod.
 
-			/*
-			 * These are the voice-over lists for every occasion the tour comments on -- an
-			 * old cycle, the history replay, the player's standing, a territory, a game and
-			 * an evacuation.
-			 */
 			VoiceCategory VoiceCategories[VOICECAT_COUNT];
 
-			/*
-			 * These are the voice-over lists for the one-off announcements that are tied to no
-			 * outcome -- the startup greeting and the territory selection prompt.
-			 */
 			VOICEINDEX_LIST StandaloneVoices[VOICE_COUNT];
 
-			/*
-			 * This is the delay still to run before the queue starts speaking, which is how a
-			 * line can be held back until the moment it comments on has arrived.
-			 */
 			CDTimerClass<SystemTimerClass> Timer;
 
-			/*
-			 * If the voice-over at the head of the queue has yet to be started, then this flag
-			 * will be true. It keeps a line that has not been heard from being retired as
-			 * though it had already played itself out.
-			 */
 			bool IsIdle;
 
-			/*
-			 * This is the number of queued voice-overs that must be heard rather than dropped.
-			 * Anything queued beyond that count is thrown away when the next line arrives.
-			 */
-			int QueuedSampleCount;
+			int QueuedSampleCount;	// These first samples stay in the queue when another voice is added.
 
-			/*
-			 * These are the voice-overs waiting to be spoken. Only the one at the head of the
-			 * queue is ever sounding; the rest wait their turn.
-			 */
 			DynamicVectorClass<Sample *> QueuedSamples;
 	};
 
@@ -1080,199 +714,72 @@ namespace WorldDominationTour
 			void End(void);
 
 		public:
-			/*
-			 * This points to the campaign the screen presents: its map, its conflicts and the
-			 * side the player fights for all come from here. The campaign is not owned.
-			 */
 			Campaign * TourCampaign;
 
-			/*
-			 * This is the conflict waiting on the territory now selected, and stays empty
-			 * while the selection has no battle to offer.
-			 */
 			Conflict SelectedConflict;
 
-			/*
-			 * This is the announcer that comments on the campaign, speaking for the side the
-			 * player has chosen.
-			 */
 			Voices VoicePlayer;
 
-			/*
-			 * These are the territory counts that decide how the announcer reads the player's
-			 * standing. The plain pair choose between grim, even and triumphant commentary,
-			 * and the mega pair decide whether it is delivered emphatically.
-			 */
+			// Numbers of owned territories.
 			int WinningThreshold;
 			int LosingThreshold;
 			int MegaWinningThreshold;
 			int MegaLosingThreshold;
 
-			/*
-			 * If the player has pressed ESC to cut the presentation short, then this flag will
-			 * be true. Every step of the replay polls it, so the map stops advancing and the
-			 * sound effects that would have accompanied it are suppressed.
-			 */
-			bool Brokeout;
+			bool Brokeout;	// The player has skipped the presentation.
 
-			/*
-			 * This is the mouse position the screen last acted on, so that the hover work is
-			 * only done over again once the mouse has actually moved.
-			 */
 			Point2D LastPoint;
 
-			/*
-			 * This is the tick the tour had reached when the screen opened. A territory only
-			 * offers up its conflict while the tour has not moved on past it.
-			 */
-			int StartTick;
+			int StartTick;	// The current tick when the screen was opened.
 
-			/*
-			 * This is the top left corner of the screen within the display, the screen being
-			 * centered rather than filling it. Every part of the layout is placed relative to
-			 * this point.
-			 */
-			Point2D Position;
+			Point2D Position;	// Of the map screen on the hidden surface.
 
-			/*
-			 * This is the part of the screen the mouse was last within -- the map or the
-			 * cancel button -- so that entering and leaving each is only handled on a change.
-			 */
-			int LastHoverZone;
+			int LastHoverZone;	// 1 is the map, 2 is the cancel button, -1 is neither.
 
-			/*
-			 * This is the region of the world being fought over, together with the territories
-			 * it is divided into.
-			 */
 			Map WorldMap;
 
-			/*
-			 * This is where the map begins within the screen. Mouse positions are made
-			 * relative to it before the click map is asked which territory they fall on.
-			 */
-			Point2D MapOrigin;
+			Point2D MapOrigin;	// Relative to Position.
 
-			/*
-			 * This is the palette the territory overlays are drawn through, taken from the
-			 * region artwork so that they match the map beneath them.
-			 */
 			ConvertClass * TerritoryDrawer;
 
-			/*
-			 * This is the palette the player's faction logo is drawn through.
-			 */
 			ConvertClass * LogoDrawer;
 
-			/*
-			 * This is the backdrop the campaign map is painted over, playing either as a movie
-			 * or as a still image. The screen waits it out before the player is given control.
-			 */
 			MSAnim * RegionAnim;
 
-			/*
-			 * This is the mask that turns a point on the map into a territory: the color index
-			 * it carries at that point is the number of the territory lying there.
-			 */
-			Surface * ClickMapImage;
+			Surface * ClickMapImage;	// The color of a pixel is the ID of the territory.
 
-			/*
-			 * This is the territory the mouse last read out of the click map. If -1, then the
-			 * mouse is over no territory at all.
-			 */
-			int HoveredTerritoryID;
+			int HoveredTerritoryID;	// -1 for none.
 
-			/*
-			 * This points to the territory the screen is presenting -- the one wearing the
-			 * highlight and named in the caption -- or NULL while none is.
-			 */
 			Territory * MousedTerritory;
 
-			/*
-			 * This is the palette the target markers are drawn through.
-			 */
 			ConvertClass * TargetDrawer;
 
-			/*
-			 * This is the marker that zooms down onto a territory as it falls into dispute,
-			 * announcing a fresh battle to be fought.
-			 */
 			MSAnimEntry * ZoomingTarget;
 
-			/*
-			 * This is the marker that pulses over a disputed territory for as long as the
-			 * battle over it goes unclaimed.
-			 */
 			MSAnimEntry * ThrobbingTarget;
 
-			/*
-			 * This is the frame that divides the throbbing marker's artwork in two. The frames
-			 * below it play while the territory merely stands disputed, and those from it on
-			 * while the player has that territory selected.
-			 */
-			int ThrobbingTargetDividingFrame;
+			int ThrobbingTargetDividingFrame;	// From this frame on, the animation shows the selected target.
 
-			/*
-			 * This is the area of the screen the cancel button occupies, and so the region a
-			 * click or a hover is measured against.
-			 */
 			Rect CancelButtonRectangle;
 
-			/*
-			 * This is the artwork the cancel button wears while the mouse is elsewhere.
-			 */
 			MSPCXAnim * CancelButtonAnim;
 
-			/*
-			 * This is the artwork the cancel button wears while the mouse is over it.
-			 */
 			MSPCXAnim * CancelButtonHoverAnim;
 
-			/*
-			 * If the mouse is over the cancel button, then this flag will be true. It keeps
-			 * the button from being repainted on every frame the mouse rests there.
-			 */
 			char CancelButtonHovered;
 
-			/*
-			 * This is the panel the screen's caption is printed within, and the width the text
-			 * is wrapped to.
-			 */
 			Rect TextRect;
 
-			/*
-			 * This is the animation that types the caption out a character at a time, or NULL
-			 * while the panel is blank.
-			 */
 			MSPrintAnim * TextAnim;
 
-			/*
-			 * This is the caption being shown. It is wrapped in place before it is printed, so
-			 * this holds the wrapped copy rather than the text the caller supplied.
-			 */
 			char Text[256];
 
-			/*
-			 * This is the font the caption is printed with, and the one its wrapping is
-			 * measured by.
-			 */
 			MSFont * Font;
 
-			/*
-			 * This is the ownership snapshot the map is currently showing. The next one is
-			 * compared against it to find the territories that have changed hands.
-			 */
 			State CurrentState;
 
-			/*
-			 * This is the name of the music the screen plays, which is faded out again as the
-			 * screen closes.
-			 */
 			char *ThemeName;
 
-			/*
-			 * These are the screen's sound effects, each carrying the name it was given in the
-			 * map control file so that the presentation may ask for one by name.
-			 */
 			DynamicVectorClass<MSSfxEntry *> SfxEntries;
 	};
 

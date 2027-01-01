@@ -1,5 +1,5 @@
 ---
-title: Let a computer house build one object at a time per production slot
+title: Add an option that limits the AI to building one thing at a time in each queue, like players
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A computer house's factories each built separately, so two war factories built two vehicles at once. The new `AISharedQueues=` key under `[General]` in `rules.ini` lists the production slots, such as `Vehicle` or `Infantry`, in which a computer house builds one object at a time through its primary factory, as a player's house does. The key is empty by default, which keeps the old behavior.
+Each factory of the AI builds independently, so with two war factories, the AI builds two vehicles at the same time. [`AISharedQueues`](/keys/aisharedqueues/) in `[General]` lists what the AI should build one at a time in its primary factory, as players do, such as `Vehicle` or `Infantry`. The list is empty by default, and the AI then builds as before.

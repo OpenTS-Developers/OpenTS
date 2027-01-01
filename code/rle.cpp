@@ -25,12 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RLEEngine::Compress -- Compresses a sequence of bytes.                                    *
- *   RLEEngine::Decompress -- Decompress a sequence of RLE compressed bytes.                   *
- *   RLEEngine::Line_Compress -- Compress a line of data.                                      *
- *   RLEEngine::Line_Decompress -- Decompresses a line-compressed RLE data sequence.           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

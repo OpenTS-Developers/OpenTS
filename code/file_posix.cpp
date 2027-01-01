@@ -100,7 +100,6 @@ bool Find_File_Data_Posix::FindFirst(const char * fname)
 	FullName[0] = '\0';
 	DirName[0] = '\0';
 
-	// split directory and file from the path
 	char * fdir = strrchr((char *)fname, '/');
 	if (fdir != nullptr) {
 		strncat(DirName, fname, (fdir - fname + 1));

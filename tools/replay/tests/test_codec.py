@@ -16,7 +16,7 @@ class VarintTest(unittest.TestCase):
             self.assertEqual(c.encode_varint(value), H(enc))
             self.assertEqual(c.decode_varint(H(enc), 0, len(H(enc))), (value, len(H(enc))))
 
-    def test_refusals(self):
+    def test_rejections(self):
         with self.assertRaises(c.Truncated):
             c.decode_varint(H('80'), 0, 1)
         with self.assertRaises(c.MalformedError) as cm:
@@ -58,7 +58,7 @@ class CanonicalBytesTest(unittest.TestCase):
     def test_implicit_zero_is_left_out_and_optional_zero_is_written(self):
         self.assertEqual(self.enc('cnclaunch.Player', {'house': 0, 'name': '', 'human': False}), '')
         self.assertEqual(self.enc('cnclaunch.Player', {'ai_level': 0, 'resolved_start': 0}), '4800' '6800')
-        self.assertEqual(self.enc('cncreplay.HouseSample', {'credits': 0, 'defeated': False}), '1000')
+        self.assertEqual(self.enc('cnclaunch.HouseSample', {'credits': 0, 'defeated': False}), '1000')
         self.assertEqual(self.enc('cncreplay.RecordingSummary', {'last_frame': 0}), '0800')
         self.assertEqual(self.enc('cncreplay.Frame', {'hash': 0}), '1500000000')
 
@@ -75,7 +75,7 @@ class CanonicalBytesTest(unittest.TestCase):
         self.assertEqual(self.enc('cncreplay.Frame', {'view': {'selection': {'ids': []}}}), '2202' '1200')
         # plain message field with an empty encoding: left out
         self.assertEqual(self.enc('cncreplay.Frame', {'view': {}}), '')
-        self.assertEqual(self.enc('cncreplay.HouseStatistics', {'house': 1, 'final': {'house': 0}}), '0801')
+        self.assertEqual(self.enc('cnclaunch.HouseStatistics', {'house': 1, 'final': {'house': 0}}), '0801')
         # oneof message member set and empty: written
         self.assertEqual(self.enc('cnclaunch.Request', {'verify': {}}), '2a00')
         # repeated message entries are always written
@@ -88,7 +88,7 @@ class CanonicalBytesTest(unittest.TestCase):
                          '4206' '080110021832')
         self.assertEqual(self.enc('cncreplay.RecordingInfo', {'income_kinds': [{'number': 2, 'id': 'Crate'}]}),
                          '7a09' '08021205' '4372617465')
-        self.assertEqual(self.enc('cncreplay.HouseStatistics', {'crates': [{'id': 'Money', 'count': 2}]}),
+        self.assertEqual(self.enc('cnclaunch.HouseStatistics', {'crates': [{'id': 'Money', 'count': 2}]}),
                          '6209' '0a05' '4d6f6e6579' '1002')
 
     def test_bytes_and_optional_bytes(self):
@@ -232,7 +232,7 @@ class RoundTripTest(unittest.TestCase):
     def test_decoded_values_equal_the_input(self):
         msg = {'house': 3, 'credits': -5, 'power_output': 0, 'vehicles': c.U32, 'score': -(1 << 63),
                'defeated': True}
-        self.assertEqual(c.decode_message('cncreplay.HouseSample', c.encode_message('cncreplay.HouseSample', msg)), msg)
+        self.assertEqual(c.decode_message('cnclaunch.HouseSample', c.encode_message('cnclaunch.HouseSample', msg)), msg)
 
     def test_proto_json_round_trip(self):
         rng = random.Random(7)

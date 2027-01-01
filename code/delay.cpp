@@ -23,8 +23,6 @@
  *                                                                         *
  *                  Last Update : 27 March, 1991   [CY]                    *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -36,13 +34,8 @@
 
 
 /// <summary>
-/// Pauses for the specified length of time.
-/// This routine will spin on the system timer until the delay has elapsed. It exists for
-/// the brief hardware and startup waits that predate any game loop worth returning to.
+/// Blocks the game for a time in ticks of the system timer (1/60 second).
 /// </summary>
-/// <param name="duration">The length of the pause, in system timer ticks.</param>
-/// <remarks>This is a busy wait. Nothing else gets a chance to run while it is in
-/// progress.</remarks>
 void Delay(int duration)
 {
 	CDTimerClass<SystemTimerClass> timer(duration);
@@ -65,11 +58,6 @@ void Vsync(void)
 #endif
 
 
-/// <summary>
-/// Creates a delay timer in its idle state.
-/// The new timer is not counting in either direction and reports itself as having
-/// already ended, so an owner may safely query it before ever starting a count.
-/// </summary>
 DelayTimerClass::DelayTimerClass(void) :
 	Timer(0),
 	IsActive(false),
@@ -78,11 +66,6 @@ DelayTimerClass::DelayTimerClass(void) :
 }
 
 
-/// <summary>
-/// Is a count up currently running?
-/// This is the query behind a door reporting itself as opening.
-/// </summary>
-/// <returns>bool; Is the timer running forwards?</returns>
 bool DelayTimerClass::Is_Count_Up_Active(void) const
 {
 	if (IsActive && IsToCountUp) {
@@ -92,11 +75,6 @@ bool DelayTimerClass::Is_Count_Up_Active(void) const
 }
 
 
-/// <summary>
-/// Is a count down currently running?
-/// This is the query behind a door reporting itself as closing.
-/// </summary>
-/// <returns>bool; Is the timer running backwards?</returns>
 bool DelayTimerClass::Is_Count_Down_Active(void) const
 {
 	if (IsActive && !IsToCountUp) {
@@ -106,12 +84,6 @@ bool DelayTimerClass::Is_Count_Down_Active(void) const
 }
 
 
-/// <summary>
-/// Determines if the delay has run its course.
-/// This routine is polled by the timer's own AI; when it answers true the count is
-/// ended and the timer settles at whichever extreme it was heading for.
-/// </summary>
-/// <returns>bool; Is the timer either idle or expired?</returns>
 bool DelayTimerClass::Has_Ended(void) const
 {
 	if (!IsActive || Timer.Has_Completed()) {
@@ -123,10 +95,8 @@ bool DelayTimerClass::Has_Ended(void) const
 
 
 /// <summary>
-/// Has the count up finished?
-/// This is the query behind a door reporting itself fully open.
+/// For a door, true means that it is open. It stays true until Count_Down is called.
 /// </summary>
-/// <returns>bool; Is the timer idle at the top of its travel?</returns>
 bool DelayTimerClass::Is_Count_Up_Complete(void) const
 {
 	if (!IsActive && IsToCountUp == true) {
@@ -137,11 +107,8 @@ bool DelayTimerClass::Is_Count_Up_Complete(void) const
 
 
 /// <summary>
-/// Has the count down finished?
-/// A timer that has never been started answers true, since a door that was never opened
-/// is closed as far as the game is concerned.
+/// For a door, true means that it is closed. This is true for a new timer.
 /// </summary>
-/// <returns>bool; Is the timer idle at the bottom of its travel?</returns>
 bool DelayTimerClass::Is_Count_Down_Complete(void) const
 {
 	if (!IsActive && !IsToCountUp) {
@@ -152,12 +119,10 @@ bool DelayTimerClass::Is_Count_Down_Complete(void) const
 
 
 /// <summary>
-/// Starts the timer counting up.
-/// This routine is used to begin a delay that runs forwards -- a building door swinging
-/// open, for example. The count runs until the duration is used up, at which point the
-/// timer reports its count up as complete.
+/// Does nothing if the timer has already counted up. Starts again if it is still counting. Use
+/// Reverse to change the direction halfway.
 /// </summary>
-/// <param name="duration">The length of the count, expressed in game minutes.</param>
+/// <param name="duration">In minutes of game time.</param>
 void DelayTimerClass::Count_Up(double duration)
 {
 	if (IsActive || IsToCountUp != true) {
@@ -170,12 +135,9 @@ void DelayTimerClass::Count_Up(double duration)
 
 
 /// <summary>
-/// Starts the timer counting down.
-/// This routine is used to begin a delay that runs backwards -- a building door swinging
-/// shut, for example. The count runs until the duration is used up, at which point the
-/// timer reports its count down as complete.
+/// Does nothing if the timer has already counted down. Starts again if it is still counting.
 /// </summary>
-/// <param name="duration">The length of the count, expressed in game minutes.</param>
+/// <param name="duration">In minutes of game time.</param>
 void DelayTimerClass::Count_Down(double duration)
 {
 	if (IsActive || IsToCountUp) {
@@ -187,13 +149,6 @@ void DelayTimerClass::Count_Down(double duration)
 }
 
 
-/// <summary>
-/// Reverses the direction of the running count.
-/// Use this routine when something changes its mind part way through. A door told to
-/// close while it is still opening backs out from wherever it happened to get to,
-/// rather than snapping to the far end of its travel.
-/// </summary>
-/// <remarks>A timer that is not running is left alone.</remarks>
 void DelayTimerClass::Reverse(void)
 {
 	if (IsActive) {
@@ -203,11 +158,6 @@ void DelayTimerClass::Reverse(void)
 }
 
 
-/// <summary>
-/// Ends the count up immediately.
-/// The timer stops and thereafter reports its count up as complete, however much of the
-/// delay was still outstanding.
-/// </summary>
 void DelayTimerClass::End_Count_Up(void)
 {
 	IsActive = false;
@@ -215,11 +165,6 @@ void DelayTimerClass::End_Count_Up(void)
 }
 
 
-/// <summary>
-/// Ends the count down immediately.
-/// The timer stops and thereafter reports its count down as complete, however much of
-/// the delay was still outstanding.
-/// </summary>
 void DelayTimerClass::End_Count_Down(void)
 {
 	IsActive = false;
@@ -228,12 +173,8 @@ void DelayTimerClass::End_Count_Down(void)
 
 
 /// <summary>
-/// Fetches how far the delay has progressed.
-/// This routine is used by the animation code that rides on the timer, so that it can
-/// pick the stage of its sequence to display.
+/// From 0 to 1, in the current direction. 1 if the timer isn't counting.
 /// </summary>
-/// <returns>Returns with the progress through the delay, from 0.0 to 1.0. An idle timer
-/// reports itself as fully complete.</returns>
 double DelayTimerClass::Percent_Complete(void) const
 {
 	if (IsActive) {
@@ -243,12 +184,6 @@ double DelayTimerClass::Percent_Complete(void) const
 }
 
 
-/// <summary>
-/// Ends whichever count is currently running.
-/// This routine is used to settle the timer into its finished state once the delay has
-/// run out. Whatever the count was driving -- a building door, most commonly -- is left
-/// fully open or fully closed to match the direction it was traveling.
-/// </summary>
 void DelayTimerClass::End_Count(void)
 {
 	if (Is_Count_Up_Active()) {

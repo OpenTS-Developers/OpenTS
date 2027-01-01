@@ -18,22 +18,18 @@
 #include <cctype>
 
 
-/*
- * Tiberian Sun hard-coded these two theaters, so they are what a rules file declaring no
- * theater list gets, and what a list naming either of them starts from.
- */
 struct TheaterSeedType
 {
 	char const * Name;
 	char const * Root;
 	char const * IsoRoot;
 	char const * Suffix;
-	char const * MMSuffix;
-	char ImageLetter;
+	char const * MM;
+	char Char;
 	bool IsArctic;
 	bool IsIceGrowth;
-	float LowRadarBrightness;
-	float HighRadarBrightness;
+	float BrightnessStart;
+	float BrightnessEnd;
 };
 
 static TheaterSeedType const _Seeds[] = {
@@ -42,36 +38,29 @@ static TheaterSeedType const _Seeds[] = {
 };
 
 
-/// <summary>
-/// Creates a theater and adds it to the global theater list.
-/// One carrying a name Tiberian Sun hard-coded starts from that theater's settings, so a
-/// rules file may name it without restating them.
-/// </summary>
-/// <param name="listed">Only the placeholder As_Reference hands back for an unusable index
-/// passes false and stays out of the list.</param>
 TheaterClass::TheaterClass(char const * name, bool listed) :
 	IniName(name),
 	Root(name),
 	IsoRoot(name),
 	Suffix(),
-	MMSuffix(),
-	ImageLetter('\0'),
+	MM(),
+	Char('\0'),
 	IsArctic(false),
 	IsIceGrowth(false),
-	LowRadarBrightness(1.0f),
-	HighRadarBrightness(1.6f)
+	BrightnessStart(1.0f),
+	BrightnessEnd(1.6f)
 {
 	for (TheaterSeedType const & seed : _Seeds) {
 		if (stricmp(seed.Name, IniName) == 0) {
 			Root = seed.Root;
 			IsoRoot = seed.IsoRoot;
 			Suffix = seed.Suffix;
-			MMSuffix = seed.MMSuffix;
-			ImageLetter = seed.ImageLetter;
+			MM = seed.MM;
+			Char = seed.Char;
 			IsArctic = seed.IsArctic;
 			IsIceGrowth = seed.IsIceGrowth;
-			LowRadarBrightness = seed.LowRadarBrightness;
-			HighRadarBrightness = seed.HighRadarBrightness;
+			BrightnessStart = seed.BrightnessStart;
+			BrightnessEnd = seed.BrightnessEnd;
 			break;
 		}
 	}
@@ -88,12 +77,6 @@ TheaterClass::~TheaterClass(void)
 }
 
 
-/// <summary>
-/// Converts a theater name into a theater index.
-/// The comparison ignores case, so that a map's Theater= matches however it was written.
-/// </summary>
-/// <returns>Returns with the identifier of the matching theater, or THEATER_NONE if no
-/// theater was declared under that name.</returns>
 TheaterType TheaterClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -108,10 +91,6 @@ TheaterType TheaterClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the theater declared under the name given, creating it if there is none.
-/// </summary>
-/// <returns>Returns with the theater, or NULL if the name was the "none" placeholder.</returns>
 TheaterClass * TheaterClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make(name, Theaters));
@@ -119,9 +98,7 @@ TheaterClass * TheaterClass::Find_Or_Make(char const * name)
 
 
 /// <summary>
-/// Fetches the theater the index names.
-/// An index outside the declared list yields a theater naming no archive and no suffix, so
-/// a caller composing an artwork name gets a plain one rather than reading past the list.
+/// Returns a theater without a suffix if the number is unknown.
 /// </summary>
 TheaterClass const & TheaterClass::As_Reference(TheaterType theater)
 {
@@ -136,8 +113,7 @@ TheaterClass const & TheaterClass::As_Reference(TheaterType theater)
 
 
 /// <summary>
-/// Declares the two theaters Tiberian Sun hard-coded, in their original order.
-/// This is what a game whose rules declare no theater list plays with.
+/// Only call this if the rules declare no theaters.
 /// </summary>
 void TheaterClass::One_Time(void)
 {
@@ -157,10 +133,6 @@ void TheaterClass::Clear(void)
 }
 
 
-/// <summary>
-/// Reads this theater's settings from the section carrying its own name.
-/// </summary>
-/// <returns>bool; Was a section for this theater present?</returns>
 bool TheaterClass::Read_INI(CCINIClass const & ini)
 {
 	if (!ini.Is_Present(Name())) {
@@ -170,16 +142,16 @@ bool TheaterClass::Read_INI(CCINIClass const & ini)
 	ini.Get_String(Name(), "Root", Root);
 	ini.Get_String(Name(), "IsoRoot", IsoRoot);
 	ini.Get_String(Name(), "Suffix", Suffix);
-	ini.Get_String(Name(), "MMSuffix", MMSuffix);
+	ini.Get_String(Name(), "MM", MM);
 
 	TStringID<2> letter;
-	if (ini.Get_String(Name(), "ImageLetter", "", letter) > 0) {
-		ImageLetter = (char)std::toupper((unsigned char)letter[0]);
+	if (ini.Get_String(Name(), "Char", "", letter) > 0) {
+		Char = (char)std::toupper((unsigned char)letter[0]);
 	}
 
 	IsArctic = ini.Get_Bool(Name(), "IsArctic", IsArctic);
 	IsIceGrowth = ini.Get_Bool(Name(), "IsIceGrowthEnabled", IsIceGrowth);
-	LowRadarBrightness = (float)ini.Get_Float(Name(), "LowRadarBrightness", LowRadarBrightness);
-	HighRadarBrightness = (float)ini.Get_Float(Name(), "HighRadarBrightness", HighRadarBrightness);
+	BrightnessStart = (float)ini.Get_Float(Name(), "BrightnessStart", BrightnessStart);
+	BrightnessEnd = (float)ini.Get_Float(Name(), "BrightnessEnd", BrightnessEnd);
 	return(true);
 }

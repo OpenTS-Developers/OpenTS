@@ -22,6 +22,12 @@
 	margin-top: -114dp;
 }
 
+.skirmish #reveal
+{
+	height: 201dp;
+	margin-top: -100.5dp;
+}
+
 #content
 {
 	padding: 19dp 83dp 0 82dp;
@@ -67,4 +73,25 @@ button
 .solo #save
 {
 	margin-top: 5dp;
+}
+
+.replay #reveal
+{
+	height: 154dp;
+	margin-top: -77dp;
+}
+
+.replay #content
+{
+	padding: 20dp 70dp 0;
+}
+
+.replay button
+{
+	width: 174dp;
+}
+
+.replay #bar, .replay #leave, .replay #resume
+{
+	margin-top: 6dp;
 }

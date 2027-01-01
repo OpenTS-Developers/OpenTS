@@ -271,7 +271,7 @@ NetGlobal::ValidationContext Master_Context(int master)
 }	// namespace
 
 
-TEST_CASE("the reader copies fixed-width values, refuses a span past the remainder without moving, and resumes")
+TEST_CASE("the reader copies fixed-width values, rejects a span past the remainder without moving, and resumes")
 {
 	Bytes bytes;
 	std::uint16_t const first = 0x1234;
@@ -305,7 +305,8 @@ TEST_CASE("the inherited events keep their numbers, and the new ones append afte
 	CHECK(EventClass::GRANT_CONTROL == 38);
 	CHECK(EventClass::CHAT_PROOF == 39);
 	CHECK(EventClass::SELECTED == 40);
-	CHECK(EventClass::LAST_EVENT == 41);
+	CHECK(EventClass::UNDEPLOY == 41);
+	CHECK(EventClass::LAST_EVENT == 42);
 }
 
 
@@ -324,6 +325,8 @@ TEST_CASE("the appended events have their payload sizes and diagnostic names")
 	CHECK_MESSAGE(EventClass::EventLength[EventClass::SELECTED] == EventClass::EventLength[EventClass::IDLE],
 		"SELECTED has one object, as IDLE does");
 	CHECK(std::string(EventClass::EventNames[EventClass::SELECTED]) == "SELECTED");
+	CHECK(EventClass::EventLength[EventClass::UNDEPLOY] == EventClass::EventLength[EventClass::IDLE]);
+	CHECK(std::string(EventClass::EventNames[EventClass::UNDEPLOY]) == "UNDEPLOY");
 }
 
 

@@ -26,61 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 20, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   DisplayClass::Compute_Start_Pos -- Computes player's start pos from unit coords.          *
- *   DisplayClass::AI -- Handles the maintenance tasks for the map display.                    *
- *   DisplayClass::All_To_Look -- Direct all objects to look around for the player.            *
- *   DisplayClass::Calculated_Cell -- Fetch a map cell based on specified method.              *
- *   DisplayClass::Cell_Object -- Determines what has been clicked on.                         *
- *   DisplayClass::Cell_Shadow   -- Determine what shadow icon to use for the cell.            *
- *   DisplayClass::Center_Map -- Centers the map about the currently selected objects          *
- *   DisplayClass::Click_Cell_Calc -- Determines cell from screen X & Y.                       *
- *   DisplayClass::Closest_Free_Spot -- Finds the closest cell sub spot that is free.          *
- *   DisplayClass::Coord_To_Pixel -- Determines X and Y pixel coordinates.                     *
- *   DisplayClass::Cursor_Mark -- Set or resets the cursor display flag bits.                  *
- *   DisplayClass::DisplayClass -- Default constructor for display class.                      *
- *   DisplayClass::Draw_It -- Draws the tactical map.                                          *
- *   DisplayClass::Encroach_Shadow -- Causes the shadow to creep back by one cell.             *
- *   DisplayClass::Flag_Cell -- Flag the specified cell to be redrawn.                         *
- *   DisplayClass::Flag_To_Redraw -- Flags the display so that it will be redrawn as soon as poss*
- *   DisplayClass::Get_Occupy_Dimensions -- computes width & height of the given occupy list   *
- *   DisplayClass::Good_Reinforcement_Cell -- Checks cell for renforcement legality.           *
- *   DisplayClass::In_View -- Determines if cell is visible on screen.                         *
- *   DisplayClass::Init_Clear -- Clears the display to a known state.                          *
- *   DisplayClass::Init_IO -- Creates the map's button list                                    *
- *   DisplayClass::Init_Theater -- Theater-specific initialization                             *
- *   DisplayClass::Is_Spot_Free -- Determines if cell sub spot is free of occupation.          *
- *   DisplayClass::Map_Cell -- Mark specified cell as having been mapped.                      *
- *   DisplayClass::Mouse_Left_Held -- Handles the left button held down.                       *
- *   DisplayClass::Mouse_Left_Press -- Handles the left mouse button press.                    *
- *   DisplayClass::Mouse_Left_Release -- Handles the left mouse button release.                *
- *   DisplayClass::Mouse_Left_Up -- Handles the left mouse "cruising" over the map.            *
- *   DisplayClass::Mouse_Right_Press -- Handles the right mouse button press.                  *
- *   DisplayClass::Next_Object -- Searches for next object on display.                         *
- *   DisplayClass::One_Time -- Performs any special one time initializations.                  *
- *   DisplayClass::Passes_Proximity_Check -- Determines if building placement is near friendly sq*
- *   DisplayClass::Pixel_To_Coord -- converts screen coord to COORDINATE                       *
- *   DisplayClass::Prev_Object -- Searches for the previous object on the map.                 *
- *   DisplayClass::Read_INI -- Reads map control data from INI file.                           *
- *   DisplayClass::Redraw_Icons -- Draws all terrain icons necessary.                          *
- *   DisplayClass::Redraw_Shadow -- Draw the shadow overlay.                                   *
- *   DisplayClass::Refresh_Band -- Causes all cells under the rubber band to be redrawn.       *
- *   DisplayClass::Refresh_Cells -- Redraws all cells in list.                                 *
- *   DisplayClass::Remove -- Removes a game object from the rendering system.                  *
- *   DisplayClass::Repair_Mode_Control -- Controls the repair mode.                            *
- *   DisplayClass::Scroll_Map -- Scroll the tactical map in desired direction.                 *
- *   DisplayClass::Select_These -- All selectable objects in region are selected.              *
- *   DisplayClass::Sell_Mode_Control -- Controls the sell mode.                                *
- *   DisplayClass::Set_Cursor_Pos -- Controls the display and animation of the tac cursor.     *
- *   DisplayClass::Set_Cursor_Shape -- Changes the shape of the terrain square cursor.         *
- *   DisplayClass::Set_Tactical_Position -- Sets the tactical view position.                   *
- *   DisplayClass::Set_View_Dimensions -- Sets the tactical display screen coordinates.        *
- *   DisplayClass::Shroud_Cell -- Returns the specified cell into the shrouded condition.      *
- *   DisplayClass::Submit -- Adds a game object to the map rendering system.                   *
- *   DisplayClass::TacticalClass::Action -- Processes input for the tactical map.              *
- *   DisplayClass::Text_Overlap_List -- Creates cell overlap list for specified text string.   *
- *   DisplayClass::Write_INI -- Write the map data to the INI file specified.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -101,6 +46,7 @@
 #include "_tactica.h"
 #include "_tooltip.h"
 #include "_zbuffer.h"
+#include "aircrafttracker.h"
 #include "airctype.h"
 #include "animtype.h"
 #include "astar.h"
@@ -132,8 +78,8 @@
 #include "rules.h"
 #include "savestream.h"
 #include "session.h"
-#include "smudtype.h"
 #include "sidebar.h"
+#include "smudtype.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
@@ -142,8 +88,8 @@
 #include "terrtype.h"
 #include "uitooltip.h"
 #include "unittype.h"
-#include "vein.h"
 #include "vector3.h"
+#include "vein.h"
 #include "vox.h"
 #include "waypoint.h"
 #include "xpipe.h"
@@ -303,6 +249,7 @@ void DisplayClass::Init_Clear(void)
 	for (LayerType layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
 		Layer[layer].Init();
 	}
+	AircraftTracker.Clear();
 }
 
 
@@ -419,7 +366,7 @@ void DisplayClass::Set_View_Dimensions(Rect const & dimensions)
 		MAX_MESSAGE_LENGTH-14,              // max msg length
 		7 * 2/*RESFACTOR*/,                 // font height in pixels
 		-1, -1,                             // x,y for edit line (appears above msgs)
-		0,                                  /// enable edit overflow
+		0,                                  // enable edit overflow
 		20,                                 // min,
 		MAX_MESSAGE_LENGTH - 14,            // max for trimming overflow
 		TacticalRect.Width);                // Width in pixels of buffer
@@ -471,9 +418,6 @@ void DisplayClass::Set_Cursor_Shape(Cell const * list)
 }
 
 
-/// <summary>
-/// Reports whether a building already on the map can anchor a placement for the given house.
-/// </summary>
 static bool Is_Adjacency_Anchor(BuildingClass const * base, HouseClass const * house)
 {
 	if (!base->Class->IsBase) {
@@ -488,7 +432,6 @@ static bool Is_Adjacency_Anchor(BuildingClass const * base, HouseClass const * h
 		return(false);
 	}
 
-	// The alliance must run both ways, so a one-sided declaration cannot open a base.
 	if (!house->Is_Ally(base->House) || !base->House->Is_Ally(house)) {
 		return(false);
 	}
@@ -552,9 +495,8 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const * object, Houses
 
 
 /// <summary>
-/// Reports whether a building placed with its top corner at the given cell would stand within
-/// its <c>Adjacent=</c> distance of the house's base. A wall may also join the house's walls,
-/// and an upgrade may be placed on a building of the house that accepts it.
+/// Returns true if the building is close enough to the base, or if it is an upgrade for the
+/// building in this cell.
 /// </summary>
 bool DisplayClass::Is_Anchored_Placement(BuildingTypeClass const * building, HouseClass const * house, Cell const & trycell)
 {
@@ -622,19 +564,6 @@ bool DisplayClass::Is_Anchored_Placement(BuildingTypeClass const * building, Hou
 }
 
 
-/// <summary>
-/// Determines if building placement is clear of the shroud.
-/// This routine is used by the building placement cursor logic to determine whether the
-/// building would sit upon ground that the player cannot currently see. Buildings that lay
-/// their own tile down are allowed to build into the shroud regardless.
-/// </summary>
-/// <param name="object">The building object that the current placement system is examining.</param>
-/// <param name="house">The house to base the shroud check upon.</param>
-/// <param name="list">Pointer to the building's offset list.</param>
-/// <param name="trycell">The cell to base the offset list on.</param>
-/// <returns>bool; Can the pending building object be placed at the present cursor location
-/// checking only for the shroud? If this isn't for a building type object, then this
-/// routine always returns true.</returns>
 bool DisplayClass::Passes_Shroud_Check(ObjectTypeClass const * object, HousesType house, Cell const * list, Cell const & trycell) const
 {
 	if (house != PlayerPtr->HeapID) {
@@ -660,10 +589,6 @@ bool DisplayClass::Passes_Shroud_Check(ObjectTypeClass const * object, HousesTyp
 }
 
 
-/// <summary>
-/// Reports whether a building placed with its top corner at the given cell would avoid the
-/// house's shroud. A building that lays its own tile may be placed into the shroud.
-/// </summary>
 bool DisplayClass::Is_Unshrouded_Placement(BuildingTypeClass const * building, HouseClass const * house, Cell const & trycell)
 {
 	int height = building->Height();
@@ -678,6 +603,7 @@ bool DisplayClass::Is_Unshrouded_Placement(BuildingTypeClass const * building, H
 			coord.Z = Map.Get_Height_GL(coord);
 
 			if (Map.Is_Shrouded(coord, house)) {
+				// Pavement can be placed in the shroud.
 				if (building->ToTile == NULL) {
 					return(false);
 				}
@@ -947,6 +873,10 @@ void DisplayClass::Submit(ObjectClass const * object)
 		if (layer != LAYER_NONE) {
 			if (Layer[layer].Submit(object, (layer == LAYER_GROUND))) {
 				((ObjectClass *)object)->Layer = layer;
+				FootClass * foot = ((ObjectClass *)object)->As_FootClass();
+				if (foot != NULL && (layer == LAYER_AIR || layer == LAYER_TOP)) {
+					AircraftTracker.Track(foot);
+				}
 			}
 		}
 	}
@@ -977,6 +907,10 @@ void DisplayClass::Remove(ObjectClass const * object)
 	assert(object->IsActive);
 
 	if (object) {
+		FootClass * foot = ((ObjectClass *)object)->As_FootClass();
+		if (foot != NULL) {
+			AircraftTracker.Untrack(foot);
+		}
 		if (object->Layer != LAYER_NONE) {
 			if (Layer[object->Layer].Delete((ObjectClass *)object)) {
 				((ObjectClass *)object)->Layer = LAYER_NONE;
@@ -984,7 +918,7 @@ void DisplayClass::Remove(ObjectClass const * object)
 
 			if (object->Layer != LAYER_NONE) {
 				for (int l = LAYER_FIRST; l < LAYER_COUNT; l++) {
-					while (Layer[l].Delete((ObjectClass *)object)) { } // delete all instances
+					while (Layer[l].Delete((ObjectClass *)object)) { }
 				}
 				((ObjectClass *)object)->Layer = LAYER_NONE;
 			}
@@ -1062,9 +996,8 @@ bool DisplayClass::Map_Cell(Cell const & cell, HouseClass * house)
 
 
 /// <summary>
-/// Lifts the fog from a cell for a house, leaving the shroud as it is.
+/// Removes the fog of war from the cell, but not the shroud.
 /// </summary>
-/// <returns>bool; Did anything change for that house?</returns>
 bool DisplayClass::Fog_Map_Cell(Cell const & cell, HouseClass * house)
 {
 	return(Uncover_Cell(cell, house, false, true));
@@ -1072,23 +1005,18 @@ bool DisplayClass::Fog_Map_Cell(Cell const & cell, HouseClass * house)
 
 
 /// <summary>
-/// Lifts the shroud from a cell for a house, leaving the fog as it is.
+/// Removes the shroud from the cell, but not the fog of war.
 /// </summary>
-/// <returns>bool; Did anything change for that house?</returns>
 bool DisplayClass::Shadow_Map_Cell(Cell const & cell, HouseClass * house)
 {
 	return(Uncover_Cell(cell, house, true, false));
 }
 
 
-/// <summary>
-/// Uncovers a cell for a house from the shroud, the fog, or both. The frames, redraw flags,
-/// radar and fogged stand-ins of the local view follow only the local player's house.
-/// </summary>
-/// <returns>bool; Did anything change for that house?</returns>
 bool DisplayClass::Uncover_Cell(Cell const & cell, HouseClass * house, bool shroud, bool fog)
 {
 	CellClass * cellptr = &(*this)[cell];
+	// ShadowFrame and FogFrame are only stored for the player on this computer.
 	bool const view = (house == PlayerPtr);
 
 	bool wasfogged = !cellptr->IsFogMapped[house];
@@ -1522,7 +1450,8 @@ Cell DisplayClass::Calculated_Cell(SourceType dir, Cell const & waypoint, Cell c
 			for (x = 0; x < LocalRect.Width; x++) {
 				for (y = 0; y < 15; y++) {
 					Cell newcell(LocalRect_To_Cell_Point(Point2D(x, y + 2 * LocalRect.Height)));
-					if (!In_Local_Radar(newcell, true) && Good_Reinforcement_Cell(newcell, trycell, loco, zone, mzone)) {
+					Cell incell(LocalRect_To_Cell_Point(Point2D(x, y + 2 * LocalRect.Height + modifier)));
+					if (!In_Local_Radar(newcell, true) && Good_Reinforcement_Cell(newcell, incell, loco, zone, mzone)) {
 						cells.Add(newcell);
 						break;
 					}
@@ -1712,12 +1641,6 @@ void DisplayClass::Mouse_Right_Press(Point2D const & point)
 }
 
 
-/// <summary>
-/// Handles the right mouse button being released.
-/// This routine cancels whatever mode or process is currently active -- pending placement
-/// first, then repair, sell, power, targetting and waypoint mode. If there is nothing at
-/// all to cancel, then it falls back to unselecting whatever the player had selected.
-/// </summary>
 void DisplayClass::Mouse_Right_Release(Point2D const & point)
 {
 	if (PendingObjectPtr && PendingObjectPtr->Is_Techno()) {
@@ -2016,7 +1939,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 				break;
 
 			case ACTION_ATTACK:
-				if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() && ((TechnoClass *)CurrentObject[0])->In_Range(target, 0)) {
+				if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() && ((TechnoClass *)CurrentObject[0])->In_Range(target)) {
 					Set_Default_Mouse(MOUSE_STAY_ATTACK, wsmall);
 					break;
 				}
@@ -2337,13 +2260,6 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 }
 
 
-/// <summary>
-/// Selects an object that the rubber band has caught.
-/// This routine is handed to the tactical map's rubber band scan so that it is called for
-/// every object inside the band. Only the player's own selectable objects are taken, and
-/// buildings are passed over unless they are of the sort that can undeploy into a unit.
-/// </summary>
-/// <param name="object">The object that the rubber band has caught.</param>
 void Bandbox_Selection_Callback(ObjectClass *object)
 {
 	HouseClass *house = object->Owner_HouseClass();
@@ -2390,7 +2306,7 @@ void Bandbox_Selection_Callback(ObjectClass *object)
  *=============================================================================================*/
 void DisplayClass::Mouse_Left_Press(Point2D const & point)
 {
-	if (!IsRepairMode && !IsPowerMode && !IsSellMode && IsTargettingMode == SUPER_NONE && !PendingObject) {
+	if (!IsRepairMode && !IsPowerMode && !IsSellMode && IsTargettingMode == SUPER_NONE && !PendingObject && !Session.Is_Replay()) {
 		IsTentative = true;
 		BandX = point.X;
 		BandY = point.Y;
@@ -2400,13 +2316,6 @@ void DisplayClass::Mouse_Left_Press(Point2D const & point)
 }
 
 
-/// <summary>
-/// Clamps a value so that it lies within the specified range.
-/// </summary>
-/// <param name="original">The value that is to be clamped.</param>
-/// <param name="minval">The lowest value that is allowed.</param>
-/// <param name="maxval">One past the highest value that is allowed.</param>
-/// <returns>Returns with the value forced into the range.</returns>
 template<class T> inline
 T Bound2(T original, T minval, T maxval)
 {
@@ -2453,7 +2362,6 @@ void DisplayClass::Mouse_Left_Held(Point2D const & point)
 		*/
 		if (IsTentative) {
 
-			// The system drag distance follows the display scale and accessibility settings.
 			Point2D travel = point - (Point2D &)BandX;
 			if (abs(travel.X) > GetSystemMetrics(SM_CXDRAG) || abs(travel.Y) > GetSystemMetrics(SM_CYDRAG)) {
 				IsRubberBand = true;
@@ -2577,16 +2485,8 @@ void DisplayClass::Sell_Mode_Control(int control)
 }
 
 
-/// <summary>
-/// Controls the waypoint mode.
-/// This routine will control the waypoint editing mode for the player. Turning the mode on
-/// cancels the other special modes and starts a fresh path; turning it off puts any
-/// waypoint that was being dragged back where it came from.
-/// </summary>
-/// <param name="control">The mode to set the waypoint state to. Zero turns waypoint mode
-/// off, one turns it on, and -1 toggles it.</param>
-/// <param name="edit_selected_path">Should the path already selected be edited rather than a new one
-/// started?</param>
+/// <param name="control">0 turns the mode off, 1 turns it on, and -1 switches it.</param>
+/// <param name="edit_selected_path">Continue the selected path instead of a new one.</param>
 void DisplayClass::Waypoint_Mode_Control(int control, bool edit_selected_path)
 {
 	bool mode = IsWaypointMode;
@@ -2635,14 +2535,7 @@ void DisplayClass::Waypoint_Mode_Control(int control, bool edit_selected_path)
 }
 
 
-/// <summary>
-/// Controls the power mode.
-/// This routine will control the power mode for the player. Turning the mode on cancels the
-/// other special modes and unselects whatever the player had selected. The mode is refused
-/// if the player has no buildings to redistribute power between.
-/// </summary>
-/// <param name="control">The mode to set the power state to. Zero turns power mode off, one
-/// turns it on, and -1 toggles it.</param>
+/// <param name="control">0 turns the mode off, 1 turns it on, and -1 switches it.</param>
 void DisplayClass::Power_Mode_Control(int control)
 {
 	bool mode = IsPowerMode;
@@ -2854,10 +2747,6 @@ void DisplayClass::Encroach_Shadow(void)
 }
 
 
-/// <summary>
-/// Lets the fog of war creep back by one cell for every house that does not see the whole
-/// map. Cells that an object sharing the house's view can still see stay clear.
-/// </summary>
 void DisplayClass::Encroach_Fog(void)
 {
 	HouseSet regrow = Regrowing_Houses();
@@ -2889,10 +2778,6 @@ void DisplayClass::Encroach_Fog(void)
 }
 
 
-/// <summary>
-/// Returns a cell to the fogged condition for a house. A neighbor whose partial fog piece
-/// would have no legal artwork is fogged as well.
-/// </summary>
 void DisplayClass::Fog_Cell(Cell const & cell, HouseClass * house)
 {
 	if (!In_Radar(cell)) return;
@@ -3064,6 +2949,7 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	int uniqueid = Scen->UniqueID;
 	TerrainTypeClass::Init(Scen->Theater);
 	IsometricTileTypeClass::Read_Control_File(Scen->Theater, true);
+	// Always skip the same number of IDs, regardless of how many tiles were loaded.
 	Scen->UniqueID = uniqueid + 10000;
 	OverlayTypeClass::Init(Scen->Theater);
 	UnitTypeClass::Init(Scen->Theater);
@@ -3075,8 +2961,6 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	SmudgeTypeClass::Init(Scen->Theater);
 	VeinholeMonsterClass::Init(Scen->Theater);
 
-	// The type data above stays loaded even when the scenario is abandoned below, and the next
-	// scenario decides what to reload by comparing against this.
 	LastTheater = Scen->Theater;
 
 	Session.Update_Progress(65);
@@ -3093,13 +2977,13 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	}
 
 	Cell homecell = Scen->Get_Waypoint_Cell(Scen->GlobalFlags[0].Value ? Scen->AltHome : Scen->Home);
+	if (homecell == CELL_NONE) {
+		homecell = Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2);
+	}
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = homecell;
 	Coord homecoord = homecell;
 	TacticalMap->Set_Tactical_Position(homecoord);
 
-	/*
-	 * Loop through all CellTags entries.
-	 */
 	char const * const celltags = "CellTags";
 	int len = ini.Entry_Count(celltags);
 	for (int index = 0; index < len; index++) {
@@ -3185,13 +3069,14 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	staging_buffer.Unlock();
 
 	static char const * const ISOMAPPACK5 = "IsoMapPack5";
+	// The largest possible size of IsoMapPack5: a record for each cell and an empty cell at the
+	// end, in LZO blocks that can be larger than their contents.
 	std::size_t const record_size = sizeof(Cell) + sizeof(BlubCell.ITType)
 		+ sizeof(BlubCell.SubTile) + sizeof(BlubCell.Height)
 		+ sizeof(BlubCell.IsIceGrowthAllowed);
 	std::size_t const maximum_payload_size = static_cast<std::size_t>(MAP_CELL_TOTAL) * record_size + sizeof(Cell);
 	std::size_t const lzo_block_size = 8 * 1024;
 	std::size_t const maximum_block_count = (maximum_payload_size + lzo_block_size - 1) / lzo_block_size;
-	// Each block carries two 16-bit counts and has compressed storage twice its input size.
 	std::size_t const maximum_decoded_size = maximum_block_count * (2 * lzo_block_size + 2 * sizeof(unsigned short));
 	if (ini.Entry_Count(ISOMAPPACK5) > 0) {
 		std::vector<unsigned char> decoded(maximum_decoded_size + 1);
@@ -3307,14 +3192,6 @@ void DisplayClass::Write_INI(CCINIClass & ini)
 }
 
 
-/// <summary>
-/// Records the current state of the map into a buffer.
-/// This routine takes a snapshot of the theater, the map bounds, the waypoint list and the
-/// terrain of every cell, so that Restore_Map_State can put the map back the way it was.
-/// </summary>
-/// <param name="stash">The buffer to record the map state into.</param>
-/// <returns>Returns with the number of bytes recorded into the buffer.</returns>
-/// <remarks>Be sure that the buffer is big enough to hold an entry for every cell.</remarks>
 int DisplayClass::Stash_Map_State(void * stash, int)
 {
 	unsigned char *data = (unsigned char *)stash;
@@ -3333,18 +3210,16 @@ int DisplayClass::Stash_Map_State(void * stash, int)
 
 	int count = 0;
 
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		if (Scen->Is_Valid_Waypoint((WAYPOINT)i)) {
+	for (auto const & waypoint : Scen->Get_Waypoints()) {
 
-			(*(int *)data) = i;
-			data += sizeof(i);
+		(*(int *)data) = waypoint.Number;
+		data += sizeof(int);
 
-			int val = Scen->Get_Waypoint_Cell((WAYPOINT)i).X + Scen->Get_Waypoint_Cell((WAYPOINT)i).Y * 1000;
-			(*(int *)data) = val;
-			data += sizeof(val);
+		int val = Cell_To_INI_Value(waypoint.Position);
+		(*(int *)data) = val;
+		data += sizeof(val);
 
-			count++;
-		}
+		count++;
 	}
 
 	int *nptr = (int *)data;
@@ -3401,14 +3276,6 @@ int DisplayClass::Stash_Map_State(void * stash, int)
 }
 
 
-/// <summary>
-/// Restores the map from a previously stashed state.
-/// This routine puts back the theater, the map bounds, the waypoints and the terrain of
-/// every cell as they were when the stash was taken, discarding whatever has happened to
-/// the map since.
-/// </summary>
-/// <param name="stash">The buffer holding the stashed map state.</param>
-/// <remarks>The buffer must have been filled by Stash_Map_State for this same map.</remarks>
 void DisplayClass::Restore_Map_State(void * stash)
 {
 	unsigned char *data = (unsigned char *)stash;
@@ -3432,8 +3299,7 @@ void DisplayClass::Restore_Map_State(void * stash)
 		int val = (*(int *)data);
 		data += sizeof(val);
 
-		Cell cell(val % 1000, val / 1000);
-		Scen->Set_Waypoint(wp, cell);
+		Scen->Set_Waypoint(wp, Cell_From_INI_Value(val));
 		wcount--;
 	}
 
@@ -3500,8 +3366,6 @@ void DisplayClass::All_To_Look(bool units_only, bool is_fog, HouseClass const * 
 			if (tech->RTTI == RTTI_BUILDING && units_only) continue;
 			if (house != NULL && tech->House != house) continue;
 
-			// A campaign keeps the original sweep, which leaves an ally's vehicles and infantry out;
-			// elsewhere every object looks for its own house.
 			if (Session.Type != GAME_NORMAL) {
 				tech->Look(is_fog);
 			} else if (tech->House->Is_Player_Control()) {
@@ -3570,11 +3434,6 @@ void DisplayClass::Center_Map(void)
 }
 
 
-/// <summary>
-/// Rebuilds the tile drawers for every cell on the map.
-/// This routine is called when the drawing options change, since the drawer each cell holds
-/// on to is no longer the correct one to use.
-/// </summary>
 void DisplayClass::Reinit_Cell_Drawers(void)
 {
 	IsometricTileTypeClass::Init_Drawers();
@@ -3589,11 +3448,6 @@ void DisplayClass::Reinit_Cell_Drawers(void)
 }
 
 
-/// <summary>
-/// Recalculates the lighting of every cell on the map.
-/// This routine is called when something changes the lighting of the whole world -- an ion
-/// storm arriving or departing, or the lighting rules being altered.
-/// </summary>
 void DisplayClass::Update_Cell_Colors(void)
 {
 	Map.Reset_Iterator();
@@ -3605,15 +3459,6 @@ void DisplayClass::Update_Cell_Colors(void)
 }
 
 
-/// <summary>
-/// Fetches the help text for whatever lies under the mouse.
-/// This routine is called by the help system when the mouse lingers over the tactical map.
-/// Enemy objects are described in generic terms so that the player learns nothing that
-/// should not be visible, and cloaked or invisible objects yield no text at all.
-/// </summary>
-/// <param name="id">The identifier of the gadget that the mouse is over.</param>
-/// <returns>Returns with a pointer to the help text to display, or NULL if there is nothing
-/// worth saying about this spot.</returns>
 char const * DisplayClass::Help_Text(int id)
 {
 	if (id < 500 || id > 900 || Is_Scrolling()) {
@@ -3681,11 +3526,6 @@ char const * DisplayClass::Help_Text(int id)
 				}
 			}
 		} else {
-			/*
-			 * This reports the tiberium in the cell instead of the object, so the tiberium
-			 * name only ever appears when the cell holds a non-techno object such as a
-			 * terrain object.
-			 */
 			text = ((*this)[cell].Tiberium_Name());
 		}
 		return(text);
@@ -3695,31 +3535,17 @@ char const * DisplayClass::Help_Text(int id)
 }
 
 
-/// <summary>
-/// Handles the sidebar being repositioned.
-/// Each layer of the map overrides this routine so that it can move whatever gadgets it
-/// owns to suit the sidebar's new location.
-/// </summary>
 void DisplayClass::Reposition_Sidebar(void)
 {
 }
 
 
-/// <summary>
-/// Handles a window message by handing it straight back to Windows.
-/// </summary>
-/// <returns>Returns with whatever the default window procedure decides.</returns>
 LRESULT DisplayClass::Windows_Message_Proc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
 {
 	return(DefWindowProcW(hWnd, Msg, wParam, lParam));
 }
 
 
-/// <summary>
-/// Loads the display layers from the save game stream.
-/// </summary>
-/// <param name="stream">The stream to read the layers from.</param>
-/// <returns>bool; Was the record read whole?</returns>
 bool DisplayClass::Load(SaveStreamClass & stream)
 {
 	bool result = true;
@@ -3727,15 +3553,11 @@ bool DisplayClass::Load(SaveStreamClass & stream)
 		result = Layer[layer].Load(stream);
 		if (!result) break;
 	}
-	return(result);
+	AircraftTracker.Serialize(stream);
+	return(result && !stream.Was_Error());
 }
 
 
-/// <summary>
-/// Saves the display layers to the save game stream.
-/// </summary>
-/// <param name="stream">The stream to write the layers to.</param>
-/// <returns>bool; Was the record written whole?</returns>
 bool DisplayClass::Save(SaveStreamClass & stream)
 {
 	bool result = true;
@@ -3743,32 +3565,22 @@ bool DisplayClass::Save(SaveStreamClass & stream)
 		result = Layer[layer].Save(stream);
 		if (!result) break;
 	}
-	return(result);
+	AircraftTracker.Serialize(stream);
+	return(result && !stream.Was_Error());
 }
 
 
-/// <summary>
-/// Lists the members the display holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void DisplayClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// Layer -- the display layers are shared, and Load and Save carry them through their own
-	// persistence.
 	stream.Serialize(ZoneCell);
 	stream.Serialize(ZoneOffset);
 
-	// CursorSize -- it names a scratch list local to Set_Cursor_Shape whose address means nothing
-	// in a fresh process, and the placement cursor is laid down again the moment the pending
-	// object is next moved.
 	stream.Serialize(ProximityCheck);
 	stream.Serialize(ShroudCheck);
 	stream.Serialize(FollowingObject);
 	stream.Serialize(FollowingObjectPtr);
-	// HoverObject -- the mouse position is not restored with the game, and the next input poll
-	// names whatever the pointer has come to rest over.
 	stream.Serialize(PendingObjectPtr);
 	stream.Serialize(PendingObject);
 	stream.Serialize(PendingHouse);
@@ -3777,33 +3589,9 @@ void DisplayClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsPowerMode);
 	stream.Serialize(IsWaypointMode);
 	stream.Serialize(IsTargettingMode);
-	// DraggedWaypoint -- a waypoint drag cannot outlive the button that started it, and the load
-	// abandons it outright.
-	// DraggedWaypointCoord
-	// WaypointColor
-	// IsRubberBand -- likewise the rubber band selection, which no held button survives to
-	// continue.
-	// IsTentative
-	// BandX
-	// BandY
-	// NewX
-	// NewY
-	// TacButton -- the tactical input gadget is reattached by Init_IO.
-	// IsShadowPresent -- set afresh by each icon draw.
-	// ShadowShapes -- artwork fetched by One_Time.
-	// PlacementShapes
 }
 
 
-/// <summary>
-/// Performs the player's order upon the currently selected objects.
-/// This routine is called when the player clicks on the tactical map while something is
-/// selected. Every selected object is told to act upon the target. A group ordered to move
-/// is spread out around the destination so that the units do not all pile onto one cell.
-/// </summary>
-/// <param name="object">The object clicked upon, or NULL if the click landed on the ground.</param>
-/// <param name="cell">The cell that was clicked upon.</param>
-/// <param name="action">The action that the player intends to perform.</param>
 void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType action)
 {
 	int index;
@@ -3815,6 +3603,7 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 		return;
 	}
 
+	// If a waypoint was clicked, the units follow its path.
 	cell = Map.Clip_To_Map(cell);
 	WaypointClass * waypoint = PlayerPtr->Waypoint_At(cell);
 	if (waypoint != NULL) {
@@ -3837,6 +3626,8 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 	} else if (action == ACTION_MOVE || action == ACTION_PATROL_WAYPOINT) {
 		DynamicVectorClass<ObjectClass *> movers;
 
+		// Buildings and units in tunnels get the order for the clicked cell. All others get cells
+		// of their own.
 		for (index = 0; index < CurrentObject.Count(); index++) {
 			if (CurrentObject[index]->Is_Foot()) {
 				FootClass *foot = (FootClass *)CurrentObject[index];
@@ -3853,6 +3644,7 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 			}
 		}
 
+		// Sort the units by their distance to the one in the middle.
 		if (movers.Count() > 0) {
 			Coord center = Vector_Center(movers);
 			ObjectClass * anchor = Vector_Closest_Object(movers, center);
@@ -3860,6 +3652,7 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 			IndexClass<int, ObjectClass *> distance_sorted;
 
 			for (index = 0; index < movers.Count(); index++) {
+				// The index is added because each ID can only be used once.
 				distance_sorted.Add_Index(index + 1000 * Distance(movers[index]->Center_Coord(), anchor->PositionCoord), movers[index]);
 				if (action == ACTION_PATROL_WAYPOINT) {
 					((TechnoClass *)movers[index])->IsOnWaypointPatrol = true;
@@ -3877,6 +3670,8 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 				command_issued.Add(false);
 			}
 
+			// The first unit gets the clicked cell. For each other unit, look for a free cell in
+			// the direction in which it stands from the first one.
 			Cell closest_cell = anchor->PositionCell;
 			int zone;
 			int diff1, diff2;
@@ -3887,6 +3682,7 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 
 				if (index == 0) {
 					movers[index]->Active_Click_With(movers[index]->What_Action(cell), cell, false);
+					// Here, this flag means that the cell is taken. It is cleared at the end.
 					Map[cell].IsToGrowVeins = true;
 					command_issued[index] = true;
 					AllowVoice = false;
@@ -3949,6 +3745,8 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 									diff2 = abs(trycell.Y - cell.Y);
 									if (diff1 > diff2) diff2 = diff1;
 									zone = diff2 + 3;
+									// The result is ignored, so the unit gets the fallback cell in
+									// any case.
 									Search.Test_Cell_Walk(trycell, cell, mover, Map[trycell].IsUnderBridge, Map[cell].IsUnderBridge, MZONE_NONE);
 									chosen = &fallback_cell;
 								} else {
@@ -3976,6 +3774,7 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 					command_issued[index] = true;
 				}
 
+				// Units that stand in the same cell get the same order.
 				for (int scan = index + 1; scan < movers.Count(); scan++) {
 					if (!command_issued[scan]) {
 						if (mover->PositionCell == movers[scan]->PositionCell) {
@@ -4005,16 +3804,6 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 }
 
 
-/// <summary>
-/// Converts an action into its waypoint equivalent.
-/// This routine is used when the mouse is over a cell that holds one of the player's
-/// waypoints. The order that would normally be given is translated into the matching
-/// waypoint order, so that the whole path is affected rather than just the one cell.
-/// </summary>
-/// <param name="action">The action that would apply if there were no waypoint here.</param>
-/// <param name="cell">The cell that the action would be performed upon.</param>
-/// <returns>Returns with the action to use. If there is no waypoint at the cell, then the
-/// original action is returned unchanged.</returns>
 ActionType DisplayClass::Action_To_Waypoint_Action(ActionType action, Cell const & cell)
 {
 	if (PlayerPtr->Waypoint_At(cell) != NULL) {
@@ -4036,13 +3825,6 @@ ActionType DisplayClass::Action_To_Waypoint_Action(ActionType action, Cell const
 }
 
 
-/// <summary>
-/// Sets the mouse cursor colors to match a waypoint path.
-/// This routine is used by the waypoint mode so that the cursor is drawn in the same color
-/// as the path the player is currently laying down.
-/// </summary>
-/// <param name="index">The waypoint path to take the color from, or -1 for the plain
-/// cursor color.</param>
 void DisplayClass::Update_Waypoint_Color(int index)
 {
 	int offset;
@@ -4059,12 +3841,6 @@ void DisplayClass::Update_Waypoint_Color(int index)
 }
 
 
-/// <summary>
-/// Cancels any rubber band selection that is in progress.
-/// This routine is called when the game must drop out of drag select without the player
-/// completing it -- a scenario ending, a trigger taking control, or the mouse wandering off
-/// of the tactical map. The derived map layers override it to abandon their own state too.
-/// </summary>
 void DisplayClass::Abort_Drag_Select(void)
 {
 	if (TacticalMap != NULL) {
@@ -4078,11 +3854,6 @@ void DisplayClass::Abort_Drag_Select(void)
 }
 
 
-/// <summary>
-/// Fetches the object that the tactical view is following.
-/// </summary>
-/// <returns>Returns with a pointer to the object being followed. If follow mode is not
-/// active, then NULL is returned.</returns>
 ObjectClass * DisplayClass::Object_To_Follow(void) const
 {
 	if (FollowingObject && FollowingObjectPtr != NULL) {
@@ -4092,12 +3863,6 @@ ObjectClass * DisplayClass::Object_To_Follow(void) const
 }
 
 
-/// <summary>
-/// Sets the object that the tactical view is to follow.
-/// This routine is used by the follow mode. Handing it NULL is how the caller turns
-/// following back off.
-/// </summary>
-/// <param name="object">The object to follow, or NULL to follow nothing at all.</param>
 void DisplayClass::Set_To_Follow(ObjectClass * object)
 {
 	FollowingObjectPtr = object;

@@ -29,7 +29,6 @@
 
 namespace
 {
-
 bool Is_In_Scenario(void)
 {
 	return (GameActive && ScenarioActive && PlayerPtr != NULL);
@@ -38,8 +37,6 @@ bool Is_In_Scenario(void)
 class UIGameControlsEngineServiceClass : public UIGameControlsServiceClass
 {
 	public:
-		// During a scenario the speed is a simulation input, so it changes through the event
-		// in every session type; only in a game played alone is the pick also the setting.
 		virtual void Set_Game_Speed(int speed) override
 		{
 			Options.Set_Game_Speed(speed);
@@ -125,6 +122,7 @@ void UI_Game_Controls_State(UIGameControlsState & state)
 {
 	state = UIGameControlsState();
 
+	// During a game, a new speed waits for its event. Show the one that was picked last.
 	state.Speed = Is_In_Scenario() ? Session.Pending_Game_Speed() : Options.GameSpeed;
 	state.Scroll = Options.ScrollRate;
 	state.Detail = Options.DetailLevel;
@@ -137,6 +135,7 @@ void UI_Game_Controls_State(UIGameControlsState & state)
 	state.InGame = GameActive;
 	state.HasDifficulty = !GameActive;
 	state.SoundEnabled = AudioEngine.Is_Available();
+	state.SpeedEnabled = !Session.Is_Replay();
 
 	Fetch_Names(state.SpeedNames, GameSpeedNames, OptionsClass::MAX_SPEED_SETTING);
 	Fetch_Names(state.ScrollNames, GameScrollSpeedNames, OptionsClass::MAX_SCROLL_SETTING);

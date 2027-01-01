@@ -1,9 +1,11 @@
 ---
 key: DropPodSpeed
-summary: Minimum per-frame movement speed for a descending drop pod.
-see_also: [DropPodAngle, DropPodHeight, "system:drop-pods"]
+summary: Lowest speed of a falling drop pod, in leptons per frame.
+section: drop-pods#flight
+see_also: [DropPodAngle, DropPodHeight]
+when_omitted:
+  kind: value
+  value: "40"
 ---
 
-A falling pod never moves less than `DropPodSpeed` leptons per frame. High above the ground it moves faster, and it slows as it descends until this value takes over. [Descent and airborne effects](/systems/drop-pods/#descent-and-airborne-effects) gives the formula.
-
-The speed is measured along the pod's slanted line of fall, not straight down. [`DropPodAngle`](/keys/droppodangle/) splits it between horizontal and vertical movement.
+Higher above the ground, the pod is usually faster than this, so a higher value may only change the last part of the fall. With `0`, the pod still lands, but is very slow just above the ground.

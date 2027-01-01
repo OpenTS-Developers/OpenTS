@@ -25,10 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SHAPipe::Result -- Fetches the current SHA value.                                         *
- *   SHAPipe::Put -- Pass data through the pipe, but use it to build a SHA digest.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

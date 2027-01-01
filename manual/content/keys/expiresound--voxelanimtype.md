@@ -1,13 +1,13 @@
 ---
 key: ExpireSound
 scope: voxelanimtype
-label: Voxel debris impact sound
+label: Voxel animations
+summary: The sound that plays when this debris comes to rest or its time runs out, except in water.
+section: debris#landing
 see_also: ["ExpireAnim", "BounceSound", "StartSound"]
 when_omitted:
   kind: value
   value: none
 ---
 
-The sound plays where the piece ends its life, unless it ends low over water, as [`ExpireAnim`](/keys/expireanim/#scope-voxelanimtype) defines it. A piece low over water plays only its splash. The sound does not depend on `ExpireAnim`, so a piece with no impact animation still plays it.
-
-A name that matches no sound, `none` included, keeps the sound the type already held. A later file therefore cannot clear an impact sound that an earlier one set.
+It also plays without an [`ExpireAnim`](/keys/expireanim/#scope-voxelanimtype).

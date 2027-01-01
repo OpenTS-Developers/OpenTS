@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 21, 1994   [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -41,6 +39,7 @@
 #include "ftimer.h"
 #include "houseprod.h"
 #include "houseset.h"
+#include "housestats.h"
 #include "object.h"
 #include "prodqueue.h"
 #include "region.h"
@@ -49,7 +48,6 @@
 #include "teamtype.h"
 #include "timer.h"
 #include "typelist.h"
-#include "utracker.h"
 
 #include "aircraft.hh"
 #include "diff.hh"
@@ -63,6 +61,7 @@
 #include "state.hh"
 #include "struct.hh"
 #include "super.hh"
+#include "tevent.hh"
 #include "tiberium.hh"
 #include "unit.hh"
 #include "urgency.hh"
@@ -133,7 +132,6 @@ class HouseStaticClass {
 		*/
 		SourceType Edge;
 
-		// Carries the scenario supplied house control to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -155,10 +153,6 @@ class HouseClass : public AbstractClass
 		typedef AbstractClass BASECLASS;
 
 	public:
-		/*
-		 * This is this house's own index into the Houses heap, assigned as the house is
-		 * created. It doubles as the house's identifier in ally bit fields and cell ownership.
-		 */
 		HousesType HeapID;
 
 		/*
@@ -167,16 +161,8 @@ class HouseClass : public AbstractClass
 		*/
 		HouseTypeClass * Class;
 
-		/*
-		 * These are the triggers attached to this house rather than to an object or a cell. The
-		 * house springs them all once per AI pass and lets each decide if it has really fired.
-		 */
 		DynamicVectorClass<TagClass *> HouseTags;
 
-		/*
-		 * These are the construction yards this house owns. Which sides' objects the house is
-		 * able to build is decided from the yards on this list.
-		 */
 		DynamicVectorClass<BuildingClass *> ConYards;
 
 		/*
@@ -194,8 +180,8 @@ class HouseClass : public AbstractClass
 		double ROFBias;
 		double CostBias;
 		double BuildSpeedBias;
-		double RepairDelay;
-		double BuildDelay;
+		double RepairDelay;	// In minutes.
+		double BuildDelay;	// Unused.
 
 		/*
 		**	The initial house data as loaded from the scenario control file is
@@ -204,10 +190,7 @@ class HouseClass : public AbstractClass
 		*/
 		HouseStaticClass Control;
 
-		/*
-		 * This records what the computer is currently willing to spend money on. A house that
-		 * is hard up alternates between structures and units rather than paying for both.
-		 */
+		// What the AI builds while it has little money. Ignored in the campaign.
 		enum {
 			EVERYTHING,
 			BUILDINGS,
@@ -245,10 +228,6 @@ class HouseClass : public AbstractClass
 		*/
 		bool IsAlerted;
 
-		/*
-		 * If this house may raise teams from its AI triggers, then this flag will be true. A
-		 * scenario can hold an opponent's team building back until it is ready for it.
-		 */
 		bool IsAITriggersOn;
 
 		/*
@@ -269,10 +248,6 @@ class HouseClass : public AbstractClass
 		*/
 		bool IsDefeated;
 
-		/*
-		 * If this house watches the match rather than plays it, then this flag will be true.
-		 * It starts defeated, owns nothing, and is left out of every count, list and score.
-		 */
 		bool IsObserver;
 
 		/*
@@ -292,16 +267,9 @@ class HouseClass : public AbstractClass
 		*/
 		bool IsCivEvacuated;
 
-		/*
-		 * If this house's firestorm defense is raised, then this flag will be true. Every
-		 * firestorm wall the house owns is live while it is set, and bars movement through it.
-		 */
 		bool FirestormDefenseActivated;
 
-		/*
-		 * If this house owns a threat rating structure, then this flag will be true. Its units
-		 * then weigh targets by their own coefficients instead of by the blunt default rules.
-		 */
+		// If this is false, objects choose targets with the Dumb coefficients.
 		bool IsThreatRatingNodeActive;
 
 		/*
@@ -311,34 +279,14 @@ class HouseClass : public AbstractClass
 		*/
 		bool IsRecalcNeeded;
 
-		/*
-		 * This is the network address of the player controlling this house, recorded for the
-		 * end of game statistics.
-		 */
 		int IPAddress;
 
-		/*
-		 * This is the identifier of the online clan the player belongs to, recorded for the
-		 * end of game statistics.
-		 */
 		int SquadID;
 
-		/*
-		 * If contact with this player has been lost, then this flag will be true. Such a house
-		 * is reported as having dropped out rather than as having resigned.
-		 */
 		bool LostConnection;
 
-		/*
-		 * This is the waypoint path that the player is currently plotting into. If PATH_NONE,
-		 * then no path is being edited.
-		 */
 		PathType SelectedPath;
 
-		/*
-		 * These are the waypoint paths the player has plotted for this house. A path is only
-		 * created once something is placed into it.
-		 */
 		WaypointPathClass * Paths[PATH_COUNT];
 
 		/*
@@ -388,10 +336,10 @@ class HouseClass : public AbstractClass
 		*/
 		bool IsGiverUpper;
 
-		/*
-		 * If this house has been told to send everything hunting, then this flag will be true.
-		 * Targets outside the designated Enemy are valued lowest, so the hunt converges on it.
-		 */
+		bool HasSurrendered;
+		// The AI controls the house now because the player has left.
+		bool IsTakenOver;
+
 		bool IsAllToHunt;
 
 		/*
@@ -465,14 +413,6 @@ class HouseClass : public AbstractClass
 		CDTimerClass<FrameTimerClass> BorrowedTime;
 
 		/*
-		**	Record of gains and losses for this house during the course of the
-		**	scenario.
-		*/
-		unsigned CreditsSpent;
-		unsigned HarvestedCredits;
-		int StolenBuildingsCredits;
-
-		/*
 		**	This is the running count of the number of units owned by this house. This
 		**	value is used to keep track of ownership limits.
 		*/
@@ -481,39 +421,17 @@ class HouseClass : public AbstractClass
 		int CurInfantry;
 		int CurAircraft;
 
+		int CurNaval;	// Included in CurUnits.
+
 		/*
 		**	This is the running total of the number of credits this house has accumulated.
 		*/
 		StorageClass Tiberium;
 		int Credits;
 		int Capacity;
-		StorageClass Weed;
+		StorageClass Weed;	// Harvested veins.
 
-		/*
-		**	Stuff to keep track of the total number of units built by this house.
-		*/
-		UnitTrackerClass * AircraftTotals;
-		UnitTrackerClass * InfantryTotals;
-		UnitTrackerClass * UnitTotals;
-		UnitTrackerClass * BuildingTotals;
-
-		/*
-		**	Total number of units destroyed by this house
-		*/
-		UnitTrackerClass * DestroyedAircraft;
-		UnitTrackerClass * DestroyedInfantry;
-		UnitTrackerClass * DestroyedUnits;
-		UnitTrackerClass * DestroyedBuildings;
-
-		/*
-		**	Total number of enemy buildings captured by this house
-		*/
-		UnitTrackerClass * CapturedBuildings;
-
-		/*
-		**	Total number of crates found by this house
-		*/
-		UnitTrackerClass * TotalCrates;
+		HouseStatsClass Stats;
 
 		/*
 		**	This is the accumulation of the total power and drain factors. From these
@@ -535,13 +453,8 @@ class HouseClass : public AbstractClass
 		*/
 		Cell FlagHome;
 
-		/*
-		**	For multiplayer games, each house needs to keep track of how many
-		**	objects of each other house they've killed.
-		*/
-		int UnitsKilled[HOUSE_MAX];
+		// These include captured objects. They aren't in Stats, because map triggers check them.
 		int UnitsLost;
-		int BuildingsKilled[HOUSE_MAX];
 		int BuildingsLost;
 
 		/*
@@ -555,14 +468,13 @@ class HouseClass : public AbstractClass
 		**	the base.
 		*/
 		Coord Center;			// Center of the base.
-		int SpawnWaypoint;		// starting waypoint this house was placed at; -1 = never placed
+		int SpawnWaypoint;		// Starting position, or -1.
 		int Radius;				// Average building distance from center (leptons).
 		struct {
 			int AirDefense;
 			int ArmorDefense;
 			int InfantryDefense;
 
-			// Carries one zone's defense ratings to or from a save game.
 			template<typename S>
 			void Serialize(S & stream)
 			{
@@ -595,14 +507,10 @@ class HouseClass : public AbstractClass
 		HouseSet RadarSpied;
 
 		/*
-		**	Running score, based on units destroyed and units lost.
-		*/
-		int PointTotal;
-
-		/*
 		**	This is the targeting directions for when this house gets a
 		**	special weapon.
 		*/
+		// Set by a trigger, but the AI doesn't use it.
 		QuarryType PreferredTarget;
 
 	//private:
@@ -611,24 +519,19 @@ class HouseClass : public AbstractClass
 		**	Tracks number of each building type owned by this house. Even if the
 		**	building is in construction, it will be reflected in this total.
 		*/
+		// Everything the house owns, including objects in production and in transports.
 		CounterClass BQuantity;
 		CounterClass UQuantity;
 		CounterClass IQuantity;
 		CounterClass AQuantity;
 
-		/*
-		 * These track the number of each type actually in this house's service. Unlike the
-		 * BQuantity totals, nothing is counted until it is out of limbo and under way.
-		 */
+		// Only what is on the map.
 		CounterClass ABQuantity;
 		CounterClass AUQuantity;
 		CounterClass AIQuantity;
 		CounterClass AAQuantity;
 
-		/*
-		 * These track how many of each type this house has ever produced. The tally is never
-		 * decremented, so a negative build limit caps the number ever made rather than owned.
-		 */
+		// Everything the house has ever built, for a negative BuildLimit.
 		CounterClass PBQuantity;
 		CounterClass PUQuantity;
 		CounterClass PIQuantity;
@@ -649,16 +552,9 @@ class HouseClass : public AbstractClass
 		*/
 		HousesType Enemy;
 
-		/*
-		 * These are the anger records this house keeps -- one for every other house in the
-		 * game, wired up as the houses are created.
-		 */
+		// The enemy house with the highest anger becomes Enemy.
 		DynamicVectorClass<AngerStruct> AngerNodes;
 
-		/*
-		 * These are the scouting records this house keeps on every other house, so that the
-		 * computer knows which of its rivals it has actually laid eyes on.
-		 */
 		DynamicVectorClass<ScoutStruct> ScoutNodes;
 
 		/*
@@ -669,27 +565,16 @@ class HouseClass : public AbstractClass
 		CDTimerClass<FrameTimerClass> AITimer;
 		CDTimerClass<FrameTimerClass> PickEnemyTimer;
 
-		// Started when a computer shipyard site search fails; until it expires, shipyard nodes without a cell are skipped.
+		// While this runs, the AI skips base nodes for naval yards that have no cell yet.
 		CDTimerClass<FrameTimerClass> NavalYardTimer;
 
-		/*
-		 * This is the percent chance (0 - 100) that the house will consider its AI triggers
-		 * when it goes looking for another team to raise.
-		 */
-		int RatioAITriggerTeam;
+		int RatioAITriggerTeam;	// Chance in percent that an AI trigger chooses the next team.
 
-		/*
-		 * These are the shares (0 - 100) of the house's team building effort that are meant to
-		 * go toward aircraft, infantry and vehicles.
-		 */
+		// Unused.
 		int RatioTeamAircraft;
 		int RatioTeamInfantry;
 		int RatioTeamUnits;
 
-		/*
-		 * This is the number of base defense teams this house has in the field. While it is
-		 * short of its minimum, the AI triggers will raise nothing but further defense teams.
-		 */
 		int BaseDefenseTeamCount;
 
 		/*---------------------------------------------------------------------
@@ -733,7 +618,7 @@ class HouseClass : public AbstractClass
 		int Total_Kills(void) const;
 		void Super_Weapon_Handler(void);
 		DiffType Assign_Handicap(DiffType handicap);
-		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
+		AbstractClass * Find_Juicy_Target(TechnoClass const * attacker) const;
 		Cell Where_To_Go(FootClass const * object) const;
 		Cell Zone_Cell(ZoneType zone) const;
 		ZoneType Which_Zone(Coord const & coord) const;
@@ -757,7 +642,7 @@ class HouseClass : public AbstractClass
 		BuildingClass * Find_Building(StructType type, ZoneType zone=ZONE_NONE) const;
 		int Expert_AI(void);
 		void Production_Begun(TechnoClass const * rtti);
-		void Sell_Wall(Cell const & cell, bool quiet = true);
+		bool Sell_Wall(Cell const & cell, bool quiet = true);
 		bool Flag_To_Die(void);
 		bool Flag_To_Win(bool silent = false);
 		bool Flag_To_Lose(bool silent = false);
@@ -817,7 +702,6 @@ class HouseClass : public AbstractClass
 		void Enable_Available_Super_Weapons(void);
 
 		void Calculate_Enemy_Predictions(void);
-		// What AI_Build_Defense did with a base node that calls for a defense.
 		enum DefenseFillType {
 			DEFENSE_FILLED,
 			DEFENSE_WAITING,
@@ -848,6 +732,7 @@ class HouseClass : public AbstractClass
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
 		int Can_Build(ObjectTypeClass const * type, bool illegal, bool nofactory) const;
+		bool Owns_Building(BuildingTypeClass const * type) const;
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
 		void Recalc_Center(void);
@@ -901,6 +786,7 @@ class HouseClass : public AbstractClass
 
 		void Invalidate_Base_Node_Position(BuildingClass * building);
 		bool Is_Build_Limited(TechnoTypeClass const * type) const;
+		int Count_Hijackers(InfantryTypeClass const & type) const;
 
 		bool Is_Player_Control(void) const;
 		bool Is_Human_Player(void) const;
@@ -920,45 +806,21 @@ class HouseClass : public AbstractClass
 		*/
 		void Detach(AbstractClass const * target, bool all) override;
 
-		/*
-		 * These are the three loadouts the player fills in on the dropship screen; a dropship
-		 * reinforcement delivers whatever is listed in the one CurrentDropship names.
-		 */
 		DropshipLoadoutClass DropshipLoadouts[3];
 
-		/*
-		 * This is the loadout that the next dropship reinforcement will arrive with. It
-		 * advances after each delivery, so the three loadouts are spent in turn.
-		 */
-		int CurrentDropship;
+		int CurrentDropship;	// Index of the next dropship loadout.
 
-		/*
-		 * This is the color that identifies this house on the radar, derived from its color
-		 * scheme in the pixel format the display is currently running in.
-		 */
 		RGBClass RemapColorRGB;
 		void Initialize_Radar_Color(void);
 
-		/*
-		 * This is the base plan for this house -- the structures the computer means to have
-		 * and the cells it intends to put them in.
-		 */
 		BaseClass Base;
 
-		// This house's productions in progress, factory buildings and computer build choices.
 		HouseProductionClass Production{*this};
 
-		/*
-		 * These flags are raised whenever something might have changed this house's power
-		 * output or radar availability; the next house AI pass recalculates and clears them.
-		 */
+		// Recalculate these in the next AI().
 		bool RecalcPower;
 		bool RecalcRadar;
 
-		/*
-		 * This is the cell that this house's EM pulse cannon has been ordered to fire at. The
-		 * cannon aims itself here when it is told to launch.
-		 */
 		Cell EMPDest;
 
 		/*
@@ -982,16 +844,18 @@ class HouseClass : public AbstractClass
 		**	and infantry for a house is destroyed.
 		*/
 		void MPlayer_Defeated(void);
+		bool Should_Win(void) const;
+		void Flag_Match_Result(bool won);
 
 		/*
 		**	When the game's over, this routine assigns everyone their score.
 		*/
-		///void Tally_Score(void); // Moved to MPScore
 
 		friend class MapEditClass;
 
 	private:
 		void Silo_Redraw_Check(int oldtib, int oldcap);
+		void Spring_House_Tags(TEventType event);
 		int AI_Building(void);
 		int AI_Unit(void);
 		int AI_Infantry(void);
@@ -1013,7 +877,6 @@ class HouseClass : public AbstractClass
 		*/
 		HouseSet Allies;
 
-		// The houses whose players may order this house's units under shared control.
 		HouseSet ControlGrantees;
 
 		/*
@@ -1039,7 +902,7 @@ class HouseClass : public AbstractClass
 		*/
 		CDTimerClass<FrameTimerClass> SpeakAttackDelay;
 		CDTimerClass<FrameTimerClass> SpeakPowerDelay;
-		CDTimerClass<FrameTimerClass> SpeakMoneyDelay;
+		CDTimerClass<FrameTimerClass> SpeakMoneyDelay;	// Unused.
 		CDTimerClass<FrameTimerClass> SpeakMaxedDelay;
 
 		/*
@@ -1084,36 +947,20 @@ class HouseClass : public AbstractClass
 		int QuantityU(int index) {return(UQuantity.Value(index));}
 		int QuantityI(int index) {return(IQuantity.Value(index));}
 		int QuantityA(int index) {return(AQuantity.Value(index));}
+		int CurLand(void) const {return(CurUnits - CurNaval);}
 
-		/*
-		 * Pointer to the coverage grid, over Base.BaseAreaRect, for the kind of defense being
-		 * planned. The cell weighing routine is static, so this is how it reaches the grid.
-		 */
-		int *BaseAreaMap;
+		int *BaseAreaMap;	// Only valid inside AI_Build_Defense.
 
-		/*
-		 * This scales the number of base defenses the computer plans against the value of the
-		 * base it is protecting. It is left at 1.0 throughout, so cost alone decides.
-		 */
-		double DefenseCostMultiplier;
+		double DefenseCostMultiplier;	// Always 1.
 
-		/*
-		 * These are the shares of armor, air and infantry the house expects the enemy to
-		 * field. The base defense planner builds toward whichever cover it is shortest of.
-		 */
 		float EnemyArmorForcePrediction;
 		float EnemyAirForcePrediction;
 		float EnemyInfantryForcePrediction;
 
-		/*
-		 * This is the power headroom the computer keeps in hand when it judges whether it can
-		 * afford another power hungry structure, so that it stops before the base browns out.
-		 */
-		int PowerSurplus;
+		int PowerSurplus;	// Always 0.
 };
 
 
-// The caller's tally decides whether a type still under construction counts.
 template<typename T>
 inline bool HouseClass::Owns_Any(CounterClass const & tally, TypeList<T const *> const & list) const
 {
@@ -1137,7 +984,7 @@ inline int HouseClass::Count_Owned(CounterClass const & tally, TypeList<T const 
 }
 
 
-// The first entry the country this house builds for may own, or NULL when it may own none.
+// Returns the first type that the house's country may own, or NULL.
 template<typename T>
 inline T const * HouseClass::Get_First_Acted(DynamicVectorClass<T const *> const & list) const
 {
@@ -1151,7 +998,7 @@ inline T const * HouseClass::Get_First_Acted(DynamicVectorClass<T const *> const
 }
 
 
-// For a role that must be priced or queued: the acted entry, else entry 0, else NULL.
+// Like Get_First_Acted, but returns the first type in the list if the country may own none of them.
 template<typename T>
 inline T const * HouseClass::Get_Preferred(DynamicVectorClass<T const *> const & list) const
 {
@@ -1167,3 +1014,4 @@ HouseClass * House_From_HousesType(HousesType house);
 HouseClass * House_At(int spawn_waypoint);
 HouseClass * House_From_Name(char const * name);
 bool House_Matches(HouseClass const * house, HousesType selector);
+bool Is_Match_Ending(void);

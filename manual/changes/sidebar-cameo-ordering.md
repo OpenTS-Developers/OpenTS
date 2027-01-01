@@ -1,5 +1,5 @@
 ---
-title: Order the sidebar cameos by category and rules index
+title: Cameos in the sidebar are now sorted, and mods can change their order
 category: feature
 release: 0.2.0
 targets:
@@ -23,6 +23,8 @@ credit:
 - Rampastring
 ---
 
-The sidebar used to list cameos in the order they became available, so the same rules could give a different strip from one game to the next. Each strip is now sorted by kind, then by the order the types are listed in the rules, with walls, gates and base defenses after the other structures. `SidebarSorting=no` under `[Options]` in `sun.ini` restores the old arrangement.
+Before, new cameos were always added at the end of their column, so the order could be different in each game. Now they are [sorted](/systems/sidebar/#cameo-order) by type, such as infantry or vehicles, and then by their position in the lists of the rules. Walls, gates and base defenses come after the other buildings.
 
-In `rules.ini`, `CameoSortOrder=` in a type's or super weapon's section moves its cameo within its kind, lower values first. It reorders no rules list, and it takes precedence over the grouping of walls, gates and defenses. `SortCameoAsBaseDefense=` in a structure's section decides whether it sorts with the base defenses.
+In `rules.ini`, [`CameoSortOrder`](/keys/cameosortorder/) moves the cameo of a unit, building or superweapon among the others of its type, even past walls, gates and base defenses. Lower numbers come first. [`SortCameoAsBaseDefense`](/keys/sortcameoasbasedefense/) sets whether a building is sorted with the base defenses.
+
+Players who want the old order can set [`SidebarSorting=no`](/keys/sidebarsorting/) in `[Options]` of `sun.ini`.

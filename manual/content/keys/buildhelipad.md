@@ -1,11 +1,11 @@
 ---
 key: BuildHelipad
-summary: Parsed helipad list for a computer base that the engine never uses.
+summary: Does nothing. The AI has no list of helipads.
 no_effect: true
-see_also: ["system:ai-base-building", HelipadLimit, Helipad]
+see_also: ["system:ai-base-building", Helipad]
 when_omitted:
   kind: value
   value: ""
 ---
 
-A computer house's [base plan](/systems/ai-base-building/#building-the-plan) queues one to three extra copies of a [`Helipad=yes`](/keys/helipad/) type. This list adds no copies and does not make a type a helipad.
+To let the AI build a helipad, set [`AIBuildThis=yes`](/keys/aibuildthis/) and [`Helipad=yes`](/keys/helipad/) on it.

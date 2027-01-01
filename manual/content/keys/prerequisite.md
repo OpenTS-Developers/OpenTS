@@ -1,25 +1,18 @@
 ---
 key: Prerequisite
-summary: The structures a house must own before the type appears on its build list.
-see_also: ["system:production"]
+summary: The buildings that a player needs before they can build this unit or building.
+section: production#prerequisites
 when_omitted:
   kind: value
   value: ""
 ---
 
-A human house can build the type only while every entry in the list is satisfied.
+A building counts from the moment it is placed, and also while it is switched off. Captured buildings count too.
 
-An entry naming a BuildingType requires the house to own at least one structure of exactly that type on the map. A structure counts from the moment it is placed, before its buildup finishes, and it still counts while switched off.
+A misspelled name, or one with a space after the comma, is ignored.
 
-Seven reserved names stand for a group instead: `POWER`, `FACTORY`, `BARRACKS`, `RADAR`, `TECH`, `GDIFACTORY` and `NODFACTORY`. Owning any structure on the matching rules list satisfies the group. [Prerequisites](/systems/production/#what-a-house-may-build) maps each name to its list and covers the different rule for an entry that names an upgrade.
+To remove the prerequisites in a map or a later file, set `Prerequisite=none`. An empty value changes nothing.
 
-```ini title="rules.ini"
-[MYTANK] ; example UnitType
-Prerequisite=FACTORY,MYRADAR
-; FACTORY: any structure on the PrerequisiteFactory list
-; MYRADAR: an example radar BuildingType, named by its ID
-```
+An [upgrade](/systems/base-adjacency/#upgrades) only counts while the building that it is on is switched on.
 
-Names are matched without regard to case. An entry that is neither a group name nor a BuildingType ID is dropped from the list.
-
-A computer house skips this test when it produces. When it [plans its base](/systems/ai-base-building/#building-the-plan), it tests the list against the structures it plans to own, and some entries count differently there. `POWER`, for example, always counts as met.
+The AI doesn't need the prerequisites to build units, but it normally follows them when it [plans its base](/systems/ai-base-building/).

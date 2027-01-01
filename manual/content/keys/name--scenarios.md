@@ -1,21 +1,16 @@
 ---
 key: Name
 scope: scenarios
-label: Scenario title
+label: Maps
+summary: Name of the mission or map, which also appears in the names of its saved games.
+section: mission-settings#basic-settings
 see_also: [RequiredAddOn]
 when_omitted:
   kind: value
   value: "<none>"
-  note: The title is the literal text "<none>". The previous mission's title does not carry over.
+  note: "The name is then the text `<none>`."
 ---
 
-```ini title="map file"
-[Basic]
-Name=GDI 10A: Destroy the Prototype Facility (A)
-```
+The name can have up to 43 bytes, and the rest is cut off. Letters such as `é` need two bytes.
 
-The title labels saves of the mission in a campaign or skirmish game. The save dialog on the in-game options screen offers it as the save's description, and the descriptions of quicksaves and automatic saves include it. A title longer than 43 characters is cut off at 43.
-
-In a campaign, `MISSION.INI` can replace the title. After reading the map, the game opens `MISSION.INI`, or `MISSION1.INI` for a map with `RequiredAddOn=1`. A `Name=` in the section named after the scenario replaces the map's title. The section name must be the full scenario name the mission was started with, path included.
-
-The stock campaigns never reach this override. Their scenarios are named by path, such as `Maps/Missions/GDI1A.MAP`, while the stock mission file names its sections by bare filename, such as `[GDI1A.MAP]`. The title from the map file is used.
+In a campaign, the `Name` in [`mission.ini`](/systems/campaign-progression/) replaces it. For maps with [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/), the `Name` in `mission1.ini` replaces it instead.

@@ -1,5 +1,5 @@
 ---
-title: Draw shape vehicles cut into more than eight facings
+title: Allow up to 64 facings for SHP vehicles and weapon animations
 category: feature
 release: 0.2.0
 targets:
@@ -18,8 +18,8 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A shape-drawn vehicle whose `art.ini` section sets `Facings` to `16`, `32` or `64` is now drawn at the facing it points; it used to be drawn with its first facing whatever way it pointed. `Facings=8` draws exactly as before, and any other count still draws the first facing.
+With [`Facings`](/keys/facings/) set to `16`, `32` or `64`, an SHP vehicle is now drawn in the direction that it points. Before, it always showed its first facing, as it still does with any number other than these and `8`.
 
-A weapon's `Anim` list in `rules.ini` likewise now picks its entry by firing direction when it holds 16, 32 or 64 entries, as it already did for 8.
+The list in [`Anim`](/keys/anim/) of a weapon can now also have 16, 32 or 64 animations, one for each direction. Before, this only worked with 8.
 
-A turret's facing count now comes from the new `TurretFacings`, and the frame where its strip starts from the new `StartTurretFrame`, both in the vehicle's `art.ini` section. Their defaults reproduce the old turret drawing, so existing artwork is unchanged.
+The new settings [`TurretFacings`](/keys/turretfacings/) and [`StartTurretFrame`](/keys/startturretframe/) in `art.ini` set how many directions the turret of an SHP vehicle has and where its frames start. By default, turrets are drawn as before, so existing artwork doesn't have to be changed.

@@ -1,17 +1,28 @@
 ---
 key: AIParallelProduction
-summary: Whether a computer house's factory of this type builds in all its production categories at the same time.
+summary: Lets a factory of the AI build one thing for each of its production categories at the same time.
+section: ai-base-building#production
 see_also: ["FactoryCategories", "AISharedQueues", "system:production"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
+A Construction Yard has the categories `Default` and `Defense`. To let the AI build base defenses and other buildings at the same time, put the defenses into `Defense`:
+
 ```ini title="rules.ini"
-[GACNST]         ; a BuildingType registered in [BuildingTypes]
-AIParallelProduction=yes ; build a defense alongside another structure
+[GACNST]            ; Construction Yard, GDI and Nod
+AIParallelProduction=yes
+
+[NALASR]            ; Laser Turret
+ProductionCategory=Defense
 ```
 
-With `AIParallelProduction=yes`, a computer house's factory of this type builds one object of its own in each [production category](/keys/productioncategory/) it builds, at the same time. With `no`, it builds one object of its own at a time. When it is idle, it starts the first category for which its house has chosen an object, in the order `Default`, `Naval`, `Defense`, then the categories [`[ProductionCategories]`](/formats/rules-registries/#production-categories) adds in list order. A factory holding a finished object that it cannot let out yet starts nothing else either.
+`IsBaseDefense=yes` alone doesn't change the category.
 
-The key matters only for a factory that builds more than one category: a construction yard, or a factory whose [`FactoryCategories=`](/keys/factorycategories/) lists several. Separate factories always build at the same time. It does not affect a category that [`AISharedQueues`](/keys/aisharedqueues/) lists, where the house builds one object at a time for all its factories, or a player's house. [Computer production](/systems/production/#computer-production) describes the rest.
+`AIParallelProduction` has no effect in these cases:
+
+- The factory only has one [production category](/keys/factorycategories/).
+- All of its categories are in [`AISharedQueues`](/keys/aisharedqueues/).
+- The factory is a Construction Yard, and the AI has a [base plan from a map](/systems/ai-base-building/#base-plans-in-maps). It builds these buildings one after another.
+- The factory belongs to a player.

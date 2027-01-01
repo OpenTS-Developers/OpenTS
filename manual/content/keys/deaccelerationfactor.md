@@ -1,21 +1,17 @@
 ---
 key: DeaccelerationFactor
-summary: How hard a vehicle brakes. Each frame its throttle drops by this figure times its top speed.
+summary: How hard a vehicle brakes before its destination and on slower terrain.
+section: movement-and-terrain#speeding-up-and-braking
 see_also: ["Accelerates", "AccelerationFactor", "SlowdownDistance"]
 when_omitted:
   kind: value
   value: ".002"
 ---
 
-The figure sets how hard a driving vehicle brakes. While the vehicle slows, its throttle drops each frame by this figure multiplied by the vehicle's top speed. In a frame where the vehicle finishes one cell and starts the next, the drop applies twice.
+The value isn't on the same scale as [`AccelerationFactor`](/keys/accelerationfactor/), because it is multiplied by the vehicle's [`Speed`](/keys/speed/#scope-aircrafttype). Fast vehicles brake harder with the same value:
 
-Only a vehicle with [`Accelerates=yes`](/keys/accelerates/) that is moved by the drive locomotor brakes this way, and a [`Passive=yes`](/keys/passive/) vehicle never does. No vehicle brakes while it backs into a refinery or drives out of a refinery or a war factory.
+```text
+share of full speed lost per frame = about 2.56 × Speed × DeaccelerationFactor
+```
 
-A vehicle slows in two situations:
-
-- **Within [`SlowdownDistance`](/keys/slowdowndistance/) of its destination.** The throttle never drops below three tenths here. A vehicle whose throttle is already lower is raised to three tenths, so it arrives at no less than 0.3 of its top speed.
-- **Whenever its throttle is above the throttle it has been told to hold.** The throttle drops to that level and no lower.
-
-A vehicle that is crushing something does neither. Its throttle is set straight to 0.2, or to the throttle it has been told to hold when that is lower, so the three-tenths floor does not apply while it crushes.
-
-The top speed used is the stored figure on the engine's 0-to-255 scale that [`Speed`](/keys/speed/#scope-aircrafttype) describes, so faster types brake harder from the same written figure. `Speed=6` stores 15, so at the default `.002` that vehicle sheds `.03` of its throttle per frame, the same step the default [`AccelerationFactor`](/keys/accelerationfactor/) adds. A limpet drone clamped to a vehicle lowers its top speed, and so its braking, too.
+For example, a vehicle with `Speed=10` and the default of `.002` loses about 5% of its full speed per frame. With `0`, the vehicle doesn't brake. Don't use negative values, because they make it speed up instead.

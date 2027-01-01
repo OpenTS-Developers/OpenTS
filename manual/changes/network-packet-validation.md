@@ -1,5 +1,5 @@
 ---
-title: Reject malformed network packets
+title: Fix invalid network packets affecting multiplayer matches
 category: fix
 release: 0.2.0
 targets: []
@@ -8,6 +8,6 @@ credit:
 - Rampastring
 ---
 
-A multiplayer packet that is malformed, too large, cut short, or sent from an address other than its player's is now dropped before it changes any player's connection or queues a command. A packet shorter than its header used to be read past its end, and a frame report from an unknown address that named a player moved that player's connection to the new address.
+The game now [checks](/systems/network-packet-validation/) all multiplayer packets and drops those that are malformed, too large, cut off, or don't come from the address of their player. This happens before they can change a connection or add a command. Before, the game read past the end of a packet that was shorter than its header. A frame report from an unknown address could also move the connection of the player that it named to this address.
 
-Rampastring is credited for the Vinifera fixes against crafted network requests this follows.
+Rampastring wrote the Vinifera fixes against manipulated network packets that this is based on.

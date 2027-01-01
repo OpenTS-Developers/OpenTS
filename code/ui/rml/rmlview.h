@@ -12,7 +12,7 @@
 #include "ui/uiscreen.h"
 #include "ui/uiview.h"
 
-// windowsx.h defines macros with the names of these RmlUi Element methods.
+// windowsx.h defines these as macros, but RmlUi has functions with the same names.
 #ifdef GetFirstChild
 #undef GetFirstChild
 #undef GetNextSibling
@@ -92,15 +92,15 @@ class UIRmlViewClass : public Rml::EventListener, public UIViewClass
 		Rml::ElementDocument * Doc = nullptr;
 		Rml::UniquePtr<Rml::DataTypeRegister> Types;
 		bool ModelCreated = false;
-		std::map<Rml::Element *, int> Followed;
-		std::map<Rml::Element *, int> Logged;
-		Rml::ObserverPtr<Rml::Element> Tipped;	// a refresh can delete the control
-		Rml::Vector2f TipAt;
-		int TipArmed = 0;
-		int TipDropped = 0;
+		std::map<Rml::Element *, int> Followed;	// The selected row of each list when we last looked.
+		std::map<Rml::Element *, int> Logged;	// The same for the number of lines in a log.
+		Rml::ObserverPtr<Rml::Element> Tipped;	// The element under the pointer that has a tip.
+		Rml::Vector2f TipAt;					// Position of the pointer.
+		int TipArmed = 0;						// When the pointer last moved, in milliseconds.
+		int TipDropped = 0;						// When the last tip disappeared.
 		bool TipUp = false;
-		float Wallpaper = 1.0e9f;
-		bool Anchored = false;
+		float Wallpaper = 1.0e9f;	// The last margin in dp. The start value never occurs.
+		bool Anchored = false;		// The content has a fixed width while the screen opens.
 		Rml::String DocumentName;
 		Rml::String ModelName;
 };

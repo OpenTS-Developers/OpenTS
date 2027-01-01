@@ -1,5 +1,5 @@
 ---
-title: Write the debug log to the user directory
+title: Debug logs are now written to the user directory if one is set
 category: feature
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [DaliborFox]
 ---
 
-With [`-USERDIR`](/using/command-line/#user-directory), the debug log and out-of-sync reports are now written to a `Debug` folder in the user directory instead of beside the executable. Without the option, they stay beside the executable. See [Debug logs and console](/using/debug-logging/).
+With [`-USERDIR`](/using/command-line/#user-directory), [debug logs](/using/debug-logging/) and [out-of-sync reports](/using/out-of-sync-reports/) are now in the folder `Debug` of the user directory instead of next to the program. Without the option, they are still next to the program.

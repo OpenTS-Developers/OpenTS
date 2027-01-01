@@ -123,16 +123,13 @@ class IPXGlobalConnClass : public IPXConnClass
 			// This list should be continually updated & kept current.  Never
 			// ever ever use an old product ID for your product!
 			//..................................................................
-			COMMAND_AND_CONQUER4 = 0xaa04, /// YR
-			COMMAND_AND_CONQUER3 = 0xaa03, /// RA2
-			COMMAND_AND_CONQUER2 = 0xaa02, /// TS
-			COMMAND_AND_CONQUER1 = 0xaa01, /// TD
-			COMMAND_AND_CONQUER0 = 0xaa00, /// RA
+			COMMAND_AND_CONQUER4 = 0xaa04,	// YR
+			COMMAND_AND_CONQUER3 = 0xaa03,	// RA2
+			COMMAND_AND_CONQUER2 = 0xaa02,	// TS
+			COMMAND_AND_CONQUER1 = 0xaa01,	// TD
+			COMMAND_AND_CONQUER0 = 0xaa00,	// RA
 
-			// Raise this at most once per release cycle, when the cycle first changes a global
-			// channel packet, the event table, or what a network game computes; later changes
-			// in the same cycle raise GameVersionSerial (saveload.cpp) instead.
-			OPENTS = 0x4f03,
+			OPENTS = 0x4f03,	// Change this if the layout of a packet changes.
 		};
 
 		//.....................................................................
@@ -189,8 +186,8 @@ class IPXGlobalConnClass : public IPXConnClass
 		// Note that, if network traffic is heavy, it's still possible for an
 		// app to receive the same packet twice!
 		//.....................................................................
-		IPXAddressClass *LastAddress;	/// array of last addresses
-		unsigned int *LastPacketID;	/// array of last packet ID's
+		IPXAddressClass *LastAddress;	// array of last addresses
+		unsigned int *LastPacketID;		// array of last packet ID's
 		int MaxRXIndex;
 		int LastRXIndex;						// index of next avail pos
 };

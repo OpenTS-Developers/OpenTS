@@ -1,5 +1,5 @@
 ---
-title: Silos launch the missile of the superweapon that was fired
+title: Fix missile silos launching the wrong missile
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A missile silo used to launch the `WeaponType=` of the `[SuperWeaponTypes]` entry at the fixed position for the fired weapon's `Type=`, so a reordered list or two missile superweapons of the same type launched the wrong missile. A silo now launches the `WeaponType=` of the superweapon that was fired, and a `Type=ChemMissile` launch follows that superweapon too. A launch already under way in a game saved by an earlier build keeps the missile it had.
+A [missile silo](/systems/superweapons/#missiles) launched the wrong missile if the list `[SuperWeaponTypes]` had a different order than in the original game, or if there were two missile superweapons with the same [`Type`](/keys/type/#scope-superweapontype). Now it launches the [`WeaponType`](/keys/weapontype/) of the superweapon that was used, even for `Type=ChemMissile`.

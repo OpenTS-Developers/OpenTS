@@ -36,9 +36,6 @@ static HouseSet ChatMuted;
 static HouseSet ChatNotSentTo;
 
 
-/// <summary>
-/// Whether the player at this machine may open a message of this scope.
-/// </summary>
 bool Chat_Can_Open(ChatScopeType scope)
 {
 	switch (scope) {
@@ -47,6 +44,7 @@ bool Chat_Can_Open(ChatScopeType scope)
 
 		case ChatScopeType::Allies:
 		case ChatScopeType::Player:
+			// ObiWan is set for observers and for players who have lost and only watch.
 			return(!Session.ObiWan);
 
 		case ChatScopeType::Observers:
@@ -56,10 +54,6 @@ bool Chat_Can_Open(ChatScopeType scope)
 }
 
 
-/// <summary>
-/// Whether a message of this scope from one house is delivered to another. The sender asks it
-/// for each connection and the receiver asks it again, so delivery never rests on the sender.
-/// </summary>
 bool Chat_Reaches(HouseClass const * from, HouseClass const * to, ChatScopeType scope)
 {
 	switch (scope) {
@@ -78,12 +72,12 @@ bool Chat_Reaches(HouseClass const * from, HouseClass const * to, ChatScopeType 
 
 
 /// <summary>
-/// Opens the message edit for a scope, addressed to one house for a private message.
+/// Opens the text input. Returns false if the player can't write to this scope now.
 /// </summary>
-/// <returns>bool; Did the edit open?</returns>
+/// <param name="house">Only needed for ChatScopeType::Player.</param>
 bool Chat_Begin(ChatScopeType scope, int house)
 {
-	if (!Session.Is_Network_Game()) {
+	if (!Session.Is_Connected()) {
 		return(false);
 	}
 	if (Session.Messages.Is_Edit() || !Chat_Can_Open(scope)) {
@@ -128,7 +122,7 @@ bool Chat_Begin(ChatScopeType scope, int house)
 
 
 /// <summary>
-/// Sends the typed line to whoever the open edit addressed and shows it at this machine.
+/// Sends the text to whoever Chat_Begin was called for.
 /// </summary>
 void Chat_Send(char const * text)
 {
@@ -138,7 +132,6 @@ void Chat_Send(char const * text)
 	Session.GPacket.Command = NET_MESSAGE;
 	std::strcpy(Session.GPacket.Name, Session.Players[0]->Name);
 	Session.GPacket.Message.Color = Session.ColorIdx;
-	// Nothing in a match reads the game-name CRC; the lobby keeps its own.
 	Session.GPacket.Message.NameCRC = 0;
 	Session.GPacket.Message.Scope = scope;
 	UTF8::Copy(Session.GPacket.Message.Buf, sizeof(Session.GPacket.Message.Buf), text);
@@ -165,11 +158,9 @@ void Chat_Send(char const * text)
 }
 
 
-/// <summary>
-/// Shows a line another machine sent, if it came from a seat of the match and is for this house.
-/// </summary>
 void Chat_Receive(GlobalPacketType const & packet, IPXAddressClass & from)
 {
+	// Find the sender by address, because anybody could put any name in a packet.
 	HouseClass const * sender = NULL;
 	for (int index = 0; index < Ipx.Num_Connections(); index++) {
 		int id = Ipx.Connection_ID(index);
@@ -198,10 +189,6 @@ void Chat_Receive(GlobalPacketType const & packet, IPXAddressClass & from)
 }
 
 
-/// <summary>
-/// Adds a line to the message list in the sender's color, tagged with its scope. The target
-/// is the house a private message is for.
-/// </summary>
 void Chat_Show(HouseClass const * sender, ChatScopeType scope, int target, char const * text)
 {
 	char tag[MPLAYER_NAME_MAX + 16];
@@ -257,9 +244,6 @@ void Chat_Set_Muted(HouseClass const * house, bool muted)
 }
 
 
-/// <summary>
-/// Whether lines in any scope but a private one go to this house. Every house starts included.
-/// </summary>
 bool Chat_Sends_To(HouseClass const * house)
 {
 	return(!ChatNotSentTo[house]);
@@ -276,6 +260,9 @@ void Chat_Set_Sends_To(HouseClass const * house, bool sends)
 }
 
 
+/// <summary>
+/// Call this before each match.
+/// </summary>
 void Chat_Reset_Filters(void)
 {
 	ChatMuted.Clear();

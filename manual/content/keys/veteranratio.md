@@ -1,16 +1,12 @@
 ---
 key: VeteranRatio
-summary: The multiple of its own cost an object must destroy to earn one point of experience.
-see_also: ["system:veterancy"]
+summary: How much a unit or building has to destroy to gain a rank, as a multiple of its own cost.
+section: veterancy#promotion
 when_omitted:
   kind: value
   value: "10"
 ---
 
-Experience per kill is inversely proportional to the value: doubling it halves the experience each kill gives, and halving it doubles that experience. Each credited kill adds `victim cost / (killer cost * VeteranRatio)` experience. At the default, an object must destroy enemies worth ten times its own cost to reach veteran, and twenty times to reach elite when [`VeteranCap`](/keys/veterancap/) allows it. A cheap killer therefore needs fewer kills than an expensive one against the same enemies.
+It applies to all types. The only way to change the speed of promotion for a single one is its [`Cost`](/keys/cost/#scope-aircrafttype).
 
-[Earning experience](/systems/veterancy/#earning-experience) covers which kills count and which costs are used. The value has no bearing on ranks given by crates, armories, triggers or any other [promotion without kills](/systems/veterancy/#promotion-without-kills).
-
-:::caution[Keep VeteranRatio and killer costs above 0]
-The formula divides by this value times the killer's [`Cost`](/keys/cost/). When either is `0`, a kill of a victim that costs anything lifts the killer straight to `VeteranCap`. A kill of a victim that costs nothing leaves the killer with an unusable experience total: it behaves as a rookie, and neither later kills nor veterancy crates promote it.
-:::
+At `0`, one kill is enough for the highest rank that `VeteranCap` allows. The same happens to a unit without a `Cost`. So set one for units that can't be built too, and for their enemies: if a unit without a `Cost` destroys another one without a `Cost`, it can lose the ability to gain experience for good.

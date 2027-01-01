@@ -1,22 +1,12 @@
 ---
 key: EliteSight
-summary: Sight range for a type's elite objects.
-see_also: [Sight, VeteranSight, "system:map-visibility", "system:veterancy"]
+summary: How far a unit or building can see once it is elite, in cells.
+section: veterancy#sight
+see_also: [Sight, VeteranSight]
 when_omitted:
   kind: value
   value: "-1"
-  note: The elite uses the type's `VeteranSight` when that is positive, and otherwise its `Sight=` value.
+  note: Elites use [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) if it is above `0`, or else [`Sight`](/keys/sight/).
 ---
 
-`EliteSight` sets the sight range, in cells, of a type's elite objects. A positive value replaces both [`Sight=`](/keys/sight/) and the type's [`VeteranSight`](/keys/veteransight/#scope-aircrafttype). The key is read from the type's section in `rules.ini` for aircraft, structures, infantry and vehicles.
-
-Only a positive value takes effect. `0` and negative values leave the elite on the type's `VeteranSight` when that is positive, and on `Sight=` otherwise; `EliteSight=0` changes nothing.
-
-```ini title="rules.ini"
-[MYINF] ; example InfantryType
-Sight=4
-VeteranSight=6
-EliteSight=8
-```
-
-The type's rookies use 4 cells, its veterans 6, and its elites 8. A type that sets only `EliteSight` leaves its veterans on `Sight=`. [Sight range](/systems/map-visibility/#sight-range) applies the height bonus, which aircraft do not get, and the `SIGHT` ability multiplier to that figure.
+Units and buildings only become elite if [`VeteranCap`](/keys/veterancap/) is `2` or more. The default is `1`.

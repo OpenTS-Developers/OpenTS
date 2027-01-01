@@ -15,14 +15,14 @@
 #include <vector>
 
 
-// The pixel values of a Westwood font, as the game's text printing colors them.
+// The pixels of an .FNT file are numbers from 0 to 15, one for each color.
 enum UIFntRole
 {
 	UI_FNT_CLEAR = 0,
 	UI_FNT_TEXT = 1,
 	UI_FNT_SHADOW = 2,
 	UI_FNT_OUTLINE = 3,
-	UI_FNT_FIRST_SHADE = 4,
+	UI_FNT_FIRST_SHADE = 4,	// This and all higher numbers are the shades of a gradient.
 	UI_FNT_ROLES = 16
 };
 
@@ -41,7 +41,7 @@ struct UIFntFont
 {
 	int Height = 0;
 	int MaxWidth = 0;
-	bool Windows1252 = false;
+	bool Windows1252 = false;	// Otherwise, the glyphs are in the order of code page 437.
 	std::vector<UIFntGlyph> Glyphs;
 };
 
@@ -53,7 +53,7 @@ struct UIFntCell
 };
 
 
-// Straight colors packed as 0xRRGGBBAA, one for each pixel value.
+// Colors from UI_Fnt_Color, one for each UIFntRole.
 using UIFntPalette = std::array<std::uint32_t, UI_FNT_ROLES>;
 
 

@@ -40,11 +40,6 @@
 #include <algorithm>
 
 
-/// <summary>
-/// Creates a hover locomotor.
-/// The locomotor comes into being grounded and idle. It is of no use until it has been
-/// linked to the object that it is to drive.
-/// </summary>
 HoverLocomotionClass::HoverLocomotionClass(void) :
 	DestinationCoord(COORD_NONE),
 	HeadToCoord(COORD_NONE),
@@ -60,13 +55,6 @@ HoverLocomotionClass::HoverLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Attaches this locomotor to the object that it will drive.
-/// The facing tracker is primed from the object's rate of turn, since the hover drive
-/// slews the hull about far more freely than a tracked one would.
-/// </summary>
-/// <param name="pointer">Pointer to the object this locomotor will drive.</param>
-/// <returns>Returns with the result of the attach operation.</returns>
 void HoverLocomotionClass::Link_To_Object(void *pointer)
 {
 	BASECLASS::Link_To_Object(pointer);
@@ -75,26 +63,18 @@ void HoverLocomotionClass::Link_To_Object(void *pointer)
 }
 
 
-/// <summary>
-/// Destroys the hover locomotor.
-/// </summary>
 HoverLocomotionClass::~HoverLocomotionClass(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Handles the rise and fall of the hover cushion.
-/// This routine is called every frame to keep the object floating at its rest height. It
-/// adds the gentle bobbing that gives hover units their character, pushes back when the
-/// object has sunk too low, and lets an unpowered one sag onto the ground.
-/// </summary>
 void HoverLocomotionClass::Gravity_AI(void)
 {
 	int height = LinkedTo->HeightAGL;
 	int clearance = height;
 
+	// Rise early if the next cell is higher.
 	if (LinkedTo->Path[0] != FACING_NONE) {
 		int mheight = Map.Get_Height_GL(LinkedTo->PositionCoord);
 		if (Map.Get_Height_GL(Adjacent_Cell(LinkedTo->PositionCoord, LinkedTo->Path[0])) > mheight) {
@@ -105,6 +85,7 @@ void HoverLocomotionClass::Gravity_AI(void)
 	height = (int)(height + Bounciness);
 	int id = LinkedTo->Fetch_ID();
 
+	// Every other unit bobs a little slower.
 	double bob_time_span = (id & 1 ? 1.0 : 1.1) * Rule->HoverBob * TICKS_PER_MINUTE;
 
 	double bob_angle = DetMath::sin((double)((Frame + 2 * id) % (int)bob_time_span) * DEG_TO_RAD(360) / bob_time_span);
@@ -115,6 +96,7 @@ void HoverLocomotionClass::Gravity_AI(void)
 		height = 0;
 	}
 
+	// With IsDown off, the new height doesn't mark the cells again.
 	bool wasdown = LinkedTo->IsDown;
 	LinkedTo->IsDown = false;
 	LinkedTo->HeightAGL = height;
@@ -133,14 +115,6 @@ void HoverLocomotionClass::Gravity_AI(void)
 }
 
 
-/// <summary>
-/// Fetches the transformation matrix to draw the object with.
-/// A powered hover unit rides level regardless of the ground, but one that has settled
-/// takes on the slope of the cell beneath it. The key, when one is supplied, is updated so
-/// that the render cache can recognize this pose again.
-/// </summary>
-/// <param name="key">Pointer to the render cache key to update; may be NULL.</param>
-/// <returns>Returns with the matrix to render the object with.</returns>
 Matrix3D HoverLocomotionClass::Draw_Matrix(int *key)
 {
 	if (!Is_Powered()) {
@@ -157,13 +131,6 @@ Matrix3D HoverLocomotionClass::Draw_Matrix(int *key)
 }
 
 
-/// <summary>
-/// Handles the per frame processing for a hovering object.
-/// This is the main driver routine for the locomotor. It steers and accelerates the
-/// object, walks it along its path a cell at a time, kicks up a wake when it passes over
-/// water, and applies the bob and sag of the hover cushion.
-/// </summary>
-/// <returns>bool; Is the object still moving?</returns>
 bool HoverLocomotionClass::Process(void)
 {
 	if (Is_Moving() && Is_Moving1()) {
@@ -232,6 +199,7 @@ bool HoverLocomotionClass::Process(void)
 				}
 				LinkedTo->Mark(MARK_DOWN);
 			} else {
+				// The unit is in the same cell, so don't mark it again.
 				bool wasdown = LinkedTo->IsDown;
 				LinkedTo->IsDown = false;
 				LinkedTo->PositionCoord = coord;
@@ -241,8 +209,9 @@ bool HoverLocomotionClass::Process(void)
 		}
 	}
 
+	// Leave a wake on water.
 	if (Is_Moving_Now() && (Frame % 10) == 0) {
-		if (!LinkedTo->IsOnBridge && LinkedTo->Get_Cell_Ptr()->Land_Type() == LAND_WATER) {
+		if (!LinkedTo->IsOnBridge && !LinkedTo->TClass->IsUnderwater && LinkedTo->Get_Cell_Ptr()->Land_Type() == LAND_WATER) {
 			if (Rule->Wake != NULL) {
 				new AnimClass(Rule->Wake, LinkedTo->Get_Coord());
 			}
@@ -251,6 +220,7 @@ bool HoverLocomotionClass::Process(void)
 
 	Gravity_AI();
 
+	// Spin, slower with each frame.
 	if (WasShoved) {
 		if (Is_Powered()) {
 			DirType dir = LinkedTo->PrimaryFacing.Current();
@@ -284,33 +254,18 @@ bool HoverLocomotionClass::Process(void)
 }
 
 
-/// <summary>
-/// Does the object have a move order outstanding?
-/// </summary>
-/// <returns>bool; Is the object either headed somewhere or bound for a destination?</returns>
 bool HoverLocomotionClass::Is_Moving(void)
 {
 	return(DestinationCoord != COORD_NONE || HeadToCoord != COORD_NONE);
 }
 
 
-/// <summary>
-/// Is the object actually under way?
-/// An object that has been given a move order but has not yet lifted onto its cushion is
-/// moving, but it is not moving now.
-/// </summary>
-/// <returns>bool; Is the object traveling at this moment?</returns>
 bool HoverLocomotionClass::Is_Moving_Now(void)
 {
 	return(Is_Moving() && Height != 0.0);
 }
 
 
-/// <summary>
-/// Fetches the final destination of the hovering object.
-/// </summary>
-/// <returns>Returns with the destination coordinate, or COORD_NONE if the object has no
-/// move order outstanding.</returns>
 Coord HoverLocomotionClass::Destination(void)
 {
 	if (DestinationCoord != COORD_NONE) {
@@ -320,11 +275,6 @@ Coord HoverLocomotionClass::Destination(void)
 }
 
 
-/// <summary>
-/// Fetches the spot the object is immediately headed for.
-/// </summary>
-/// <returns>Returns with the intermediate destination, or with the object's current
-/// position if it is not headed anywhere.</returns>
 Coord HoverLocomotionClass::Head_To_Coord(void)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -334,13 +284,6 @@ Coord HoverLocomotionClass::Head_To_Coord(void)
 }
 
 
-/// <summary>
-/// Assigns a new destination to the hovering object.
-/// This is the entry point the owning object uses to hand a move order to the locomotor.
-/// The destination is dropped onto the terrain -- or onto the bridge deck above it -- and
-/// the drive is started if the object is not already under way.
-/// </summary>
-/// <param name="to">The coordinate to move to.</param>
 void HoverLocomotionClass::Move_To(Coord to)
 {
 	DestinationCoord = to;
@@ -404,6 +347,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 	FacingType		nextface;		// Next facing queued in path.
 	nextface = LinkedTo->Path[0];
 
+	// FACING_COUNT in the path is the entrance of a tunnel.
 	if (nextface == FACING_COUNT) {
 		TubeType tubenum = (TubeType)Map[LinkedTo->Get_Coord()].Tube;
 		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count() && !Tubes[tubenum]->Dirs.empty()) {
@@ -414,7 +358,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 			HeadToCoord = exit.As_Coord();
 			LinkedTo->Advance_Path(1);
 			LinkedTo->LastPathingCell = HeadToCoord.As_Cell();
-			LinkedTo->CurrentTube = tubenum;
+			LinkedTo->Set_Tube(tubenum);
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord() - Coord((Cell)tube->Enter) + LinkedTo->PositionCoord;
 			int height = LinkedTo->Height;
@@ -434,6 +378,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 	if (nextface != FACING_NONE) {
 		HeadToCoord = Adjacent_Cell(LinkedTo->PositionCell, nextface).As_Coord();
 		HeadToCoord.Z = Map.Get_Height_GL(HeadToCoord);
+		// If the unit is more than 3 levels higher, it is on a bridge.
 		if (LinkedTo->PositionCoord.Z >= HeadToCoord.Z + 2 * LEVEL_LEPTON_H + LEVEL_LEPTON_H) {
 			HeadToCoord.Z += BRIDGE_LEPTON_HEIGHT;
 		}
@@ -558,11 +503,6 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 }
 
 
-/// <summary>
-/// Brings the hovering object to a complete stop.
-/// The destination is thrown away and the drive is cut, so the object settles where it
-/// stands rather than coasting on to finish the move.
-/// </summary>
 void HoverLocomotionClass::Stop(void)
 {
 	LinkedTo->Assign_Destination(NULL);
@@ -599,13 +539,6 @@ void HoverLocomotionClass::Stop_Driver(void)
 }
 
 
-/// <summary>
-/// Handles the steering and the throttle for a hovering object.
-/// This routine is called from the locomotor's main process. It swings the drive around
-/// toward the next stop, eases the throttle up to cruising speed or back off as the
-/// destination nears, and points the body toward the cell after next so that the object
-/// leans into its turns.
-/// </summary>
 void HoverLocomotionClass::Motion_AI(void)
 {
 	if (Is_Moving() && HeadToCoord != COORD_NONE) {
@@ -620,7 +553,7 @@ void HoverLocomotionClass::Motion_AI(void)
 			if ((DestinationCoord == COORD_NONE && LinkedTo->Center_Coord().Distance_To(HeadToCoord) < CELL_LEPTON) ||
 				 DestinationCoord != COORD_NONE && LinkedTo->Center_Coord().Distance_To(DestinationCoord) < CELL_LEPTON) {
 
-				Height = 0.5;
+				Height = 0.5;	// Half speed in the last cell.
 			} else {
 				Height = 1;
 				if (WasPushed) {
@@ -633,6 +566,7 @@ void HoverLocomotionClass::Motion_AI(void)
 
 		if (Height > 0) {
 			Boost = 1;
+			// Faster on a straight way.
 			if (LinkedTo->Path[0] != FACING_NONE && LinkedTo->Path[0] == LinkedTo->Path[1]) {
 				Boost = Rule->HoverBoost;
 			}
@@ -650,6 +584,7 @@ void HoverLocomotionClass::Motion_AI(void)
 			Acceleration = std::max(Acceleration, 0.0);
 		}
 
+		// Turn the body toward the cell after the next one.
 		if (Height > 0 && !WasPushed) {
 			Coord coord = HeadToCoord;
 			if (LinkedTo->Path[0] != FACING_NONE && LinkedTo->Path[0] != FACING_COUNT) {
@@ -669,11 +604,6 @@ void HoverLocomotionClass::Motion_AI(void)
 }
 
 
-/// <summary>
-/// Cancels the current move order.
-/// The object will still coast into the spot it has already reserved, but it will not
-/// carry on toward its former destination once it arrives.
-/// </summary>
 void HoverLocomotionClass::Stop_Moving(void)
 {
 	if (DestinationCoord != HeadToCoord) {
@@ -683,12 +613,6 @@ void HoverLocomotionClass::Stop_Moving(void)
 }
 
 
-/// <summary>
-/// Turns the hovering object to face the direction specified.
-/// The turn is a request rather than a snap. The object will swing around toward the
-/// direction given over the following game frames.
-/// </summary>
-/// <param name="coord">The direction the object should come to face.</param>
 void HoverLocomotionClass::Do_Turn(DirType coord)
 {
 	assert(LinkedTo->IsActive);
@@ -699,10 +623,6 @@ void HoverLocomotionClass::Do_Turn(DirType coord)
 }
 
 
-/// <summary>
-/// Is the object under a move order?
-/// </summary>
-/// <returns>bool; Does the object have somewhere it is trying to get to?</returns>
 bool HoverLocomotionClass::Is_Moving1(void)
 {
 	if (Is_Moving()) {
@@ -712,12 +632,6 @@ bool HoverLocomotionClass::Is_Moving1(void)
 }
 
 
-/// <summary>
-/// Trims the movement path short when the objective is already close enough.
-/// A path plotted toward another unit, or toward something that has since come within
-/// weapon range, is cut back so that the object stops instead of chasing pointlessly.
-/// </summary>
-/// <returns>bool; Was the path shortened?</returns>
 bool HoverLocomotionClass::Reduce_Path_Length(void)
 {
 	if (Is_Moving()) {
@@ -907,13 +821,6 @@ void HoverLocomotionClass::Start_Of_Move(int num)
 }
 
 
-/// <summary>
-/// Cuts the power to the hover drive.
-/// This routine is called when an ion storm or similar mishap disables the object. Any
-/// move order it was following is abandoned and it is given a shove, so that it drifts
-/// and slews as it sinks rather than dropping neatly in place.
-/// </summary>
-/// <returns>bool; Was the power turned off?</returns>
 bool HoverLocomotionClass::Power_Off(void)
 {
 	if (Is_Powered() && LinkedTo->CurrentMission != MISSION_SLEEP) {
@@ -928,11 +835,8 @@ bool HoverLocomotionClass::Power_Off(void)
 
 
 /// <summary>
-/// Is the hover drive still running?
-/// An object whose power has been cut keeps a little lift until it has settled all the
-/// way onto the ground, so it is treated as powered for as long as it has height to lose.
+/// Without power, this still returns true until the unit has sunk to the ground.
 /// </summary>
-/// <returns>bool; Is the object still under power?</returns>
 bool HoverLocomotionClass::Is_Powered(void)
 {
 	if (!BASECLASS::Is_Powered() && LinkedTo->HeightAGL <= 0) {
@@ -943,12 +847,8 @@ bool HoverLocomotionClass::Is_Powered(void)
 
 
 /// <summary>
-/// Is this object vulnerable to an ion storm?
-/// A hover unit that is docked with a weapons factory, or is still sitting on the cells
-/// it was built onto, is exempt. Without that mercy a storm would strand freshly built
-/// units across the factory doorway.
+/// Units that are in a weapons factory or leave it aren't affected by ion storms.
 /// </summary>
-/// <returns>bool; Should an ion storm cut this object's power?</returns>
 bool HoverLocomotionClass::Is_Ion_Sensitive(void)
 {
 	BuildingClass *bptr;
@@ -985,14 +885,6 @@ bool HoverLocomotionClass::Is_Ion_Sensitive(void)
 }
 
 
-/// <summary>
-/// Pushes the hovering object one cell in the direction specified.
-/// This routine is used to get an object out of the way when something else needs the
-/// spot it is loitering in. The push is refused if the object cannot enter the adjacent
-/// cell, or if it has already been pushed and has not yet come to rest.
-/// </summary>
-/// <param name="dir">The direction to push the object toward.</param>
-/// <returns>bool; Was the object pushed?</returns>
 bool HoverLocomotionClass::Push(DirType dir)
 {
 	if (Is_Powered() && !WasPushed) {
@@ -1031,13 +923,6 @@ bool HoverLocomotionClass::Push(DirType dir)
 }
 
 
-/// <summary>
-/// Shoves the hovering object aside in the direction specified.
-/// This is a push with attitude -- the object is displaced exactly as a push would do it,
-/// but it slews about while it goes.
-/// </summary>
-/// <param name="dir">The direction to shove the object toward.</param>
-/// <returns>bool; Was the object shoved?</returns>
 bool HoverLocomotionClass::Shove(DirType dir)
 {
 	if (Push(dir)) {
@@ -1048,11 +933,6 @@ bool HoverLocomotionClass::Shove(DirType dir)
 }
 
 
-/// <summary>
-/// Sets the hovering object slewing about from a shove.
-/// This routine gives a jostled object the drunken wobble that hover units are known for.
-/// Which way it swings is left to chance.
-/// </summary>
 void HoverLocomotionClass::Do_Shove(void)
 {
 	WasShoved = true;
@@ -1069,10 +949,6 @@ ClassID HoverLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this hover locomotor carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void HoverLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -1090,23 +966,12 @@ void HoverLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the display layer that the object should be rendered in.
-/// A hovering object skims the ground rather than flying over it, so it shares the ground
-/// layer with ordinary vehicles.
-/// </summary>
-/// <returns>Returns with the layer this object belongs in.</returns>
 LayerType HoverLocomotionClass::In_Which_Layer(void)
 {
 	return(LAYER_GROUND);
 }
 
 
-/// <summary>
-/// Starts the hovering object moving toward its destination.
-/// This routine is used to spin the drive back up when the object has been sitting still,
-/// either at the beginning of a move order or after it has been stalled by a blockage.
-/// </summary>
 void HoverLocomotionClass::Start(void)
 {
 	bool anew = HeadToCoord == COORD_NONE || LinkedTo->PositionCell == HeadToCoord.As_Cell();
@@ -1120,13 +985,6 @@ void HoverLocomotionClass::Start(void)
 }
 
 
-/// <summary>
-/// Sets or clears the occupation bits for the hovering object.
-/// This routine handles the "reservation" of the spot the object is headed for, so that
-/// other objects treat it as taken while the hover is still on its way there.
-/// </summary>
-/// <param name="mark">The marking operation to perform; MARK_UP releases the cell,
-/// anything else reserves it.</param>
 void HoverLocomotionClass::Mark_All_Occupation_Bits(int mark)
 {
 	if (mark == MARK_UP) {
@@ -1139,13 +997,6 @@ void HoverLocomotionClass::Mark_All_Occupation_Bits(int mark)
 }
 
 
-/// <summary>
-/// Is the object headed for this location?
-/// This routine is used to find out whether the hovering object has already reserved the
-/// spot in question, so that other objects will not try to settle into it as well.
-/// </summary>
-/// <param name="to">The coordinate to compare the current destination against.</param>
-/// <returns>bool; Is the object moving to this location?</returns>
 bool HoverLocomotionClass::Is_Moving_Here(Coord to)
 {
 	Coord coord = Head_To_Coord();

@@ -44,11 +44,6 @@ class OverlayTypeClass: public ObjectTypeClass
 		*/
 		LandType Land;
 
-		/*
-		 * This points to the animation that plays in the cell this overlay occupies, for those
-		 * overlays that are animated rather than a still shape. It is spawned as the overlay
-		 * appears, and its artwork stands in for the overlay's own.
-		 */
 		AnimTypeClass *CellAnim;
 
 		/*
@@ -87,78 +82,25 @@ class OverlayTypeClass: public ObjectTypeClass
 		*/
 		bool IsCrate;
 
-		/*
-		 * If collecting this overlay should spring a crate pickup event, then this flag will
-		 * be true. It is how a mission script notices that the player has taken the crate.
-		 */
 		bool IsCrateTrigger;
 
-		/*
-		 * If this overlay imposes its own land type on the cell rather than deferring to the
-		 * terrain tile beneath it, then this flag will be true. Walls and railroads take
-		 * precedence whatever this says.
-		 */
 		bool IsNoUseTileLandType;
 
-		/*
-		 * If this overlay is the body of a veinhole monster, then this flag will be true. The
-		 * monster itself is a separate object, and this is what lets an explosion in the cell
-		 * find it and pass the damage along.
-		 */
 		bool IsVeinholeMonster;
 
-		/*
-		 * If this overlay is a patch of veins, then this flag will be true. Veins spread from
-		 * cell to cell of their own accord and their artwork is smoothed against whatever
-		 * veins adjoin them.
-		 */
 		bool IsVeins;
 
-		/*
-		 * If this overlay's artwork is loaded through the file layer when a scenario starts
-		 * or a saved game is loaded, rather than fetched from a cached archive, then this flag
-		 * will be true. The file layer also finds loose files and archives that are not cached.
-		 */
-		bool DemandLoad;
-
-		/*
-		 * If this overlay detonates when it takes damage, then this flag will be true. The
-		 * overlay is removed, an explosion is dealt to everything nearby, and any explosive
-		 * overlay in an adjacent cell is set alight in turn.
-		 */
 		bool IsExplosive;
 
-		/*
-		 * If damage to this overlay can set off its neighbors, then this flag will be true. A
-		 * shot into a tiberium field ripples out through the adjoining cells this way.
-		 */
 		bool IsChainReaction;
 
-		/*
-		 * If this overlay refuses to be displaced by another one, then this flag will be true.
-		 * An overlay being placed into a cell it already occupies gives way instead, except
-		 * while the scenario is still being laid out.
-		 */
+		// Other overlays can't replace this one during the game.
 		bool IsOverrides;
 
-		/*
-		 * If this overlay lies flat on the ground, then this flag will be true. A flat overlay
-		 * takes the ground's depth gradient, while an upright one is lifted half a cell and
-		 * given a vertical gradient so that objects sort correctly against it.
-		 */
 		bool IsDrawFlat;
 
-		/*
-		 * If this overlay is a rock formation, then this flag will be true. Rocks skip the
-		 * vertical lift given to other upright overlays, and a unit on a ramp beside one takes
-		 * a depth adjustment of its own so that it does not sink into the rock.
-		 */
 		bool IsARock;
 
-		/*
-		 * If a building may be placed on a cell this overlay occupies, then this flag will be
-		 * true. A wall refuses placement whether or not it is set.
-		 */
 		bool IsBuildableOver;
 
 		//----------------------------------------------------------
@@ -173,7 +115,6 @@ class OverlayTypeClass: public ObjectTypeClass
 		static OverlayTypeClass * Find_Or_Make(char const * name);
 		static OverlayType From_Name(char const * name);
 		static void Init(TheaterType);
-		static void Load_Uncached_Art(TheaterType theater);
 		static void Prep_For_Add(void);
 
 		virtual RTTIType Fetch_RTTI(void) const override {return(RTTI_OVERLAYTYPE);}
@@ -189,8 +130,4 @@ class OverlayTypeClass: public ObjectTypeClass
 		RGBClass Get_Radar_Color(int shape) const;
 
 		bool Can_Build_Over(void) const {return(IsBuildableOver && !IsWall);}
-
-	private:
-		void Load_Uncached_Image(TheaterType theater);
-		void Uncached_Image_Name(char * fullname, TheaterType theater) const;
 };

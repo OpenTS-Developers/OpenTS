@@ -56,7 +56,7 @@ message Frame {
   ViewState view                  = 4;
   repeated PlayerMessage messages = 5;
   optional uint32 frame_micros    = 6;
-  repeated HouseSample samples    = 7;
+  repeated cnclaunch.HouseSample samples = 7;
   repeated Income income          = 8;
   repeated Seal seals             = 9;
   repeated uint32 defeated        = 10;  // shared and sealed
@@ -117,34 +117,6 @@ enum MessageScope {
   MESSAGE_SCOPE_OBSERVERS = 4;
 }
 
-// A metric the engine tracks is set in every sample, zero included. A metric
-// it does not track is left out.
-message HouseSample {
-  uint32 house                     = 1;
-  optional sint64 credits          = 2;
-  optional sint64 stored_value     = 3;
-  optional sint64 spent            = 4;
-  optional sint64 earned           = 5;
-  optional sint32 power_output     = 6;
-  optional sint32 power_drain      = 7;
-  optional uint32 vehicles         = 8;
-  optional uint32 infantry         = 9;
-  optional uint32 aircraft         = 10;
-  optional uint32 buildings        = 11;
-  optional sint64 army_value       = 12;
-  optional sint64 building_value   = 13;
-  optional uint32 units_killed     = 14;
-  optional uint32 buildings_killed = 15;
-  optional uint32 units_lost       = 16;
-  optional uint32 buildings_lost   = 17;
-  optional uint32 units_built      = 18;
-  optional uint32 buildings_built  = 19;
-  optional sint64 score            = 20;
-  bool   defeated                  = 21;
-
-  reserved 100 to 199;
-}
-
 message Income {
   uint32 house  = 1;
   uint32 kind   = 2;
@@ -170,91 +142,7 @@ message Checkpoint {
 
 // ---- STAT ----
 
-message Statistics {
-  repeated ObjectType types   = 1;
-  repeated HouseStatistics houses = 2;
-
-  reserved 100 to 199;
-}
-
-enum ObjectCategory {
-  OBJECT_CATEGORY_UNKNOWN  = 0;
-  OBJECT_CATEGORY_BUILDING = 1;
-  OBJECT_CATEGORY_INFANTRY = 2;
-  OBJECT_CATEGORY_VEHICLE  = 3;
-  OBJECT_CATEGORY_AIRCRAFT = 4;
-}
-
-message ObjectType {
-  ObjectCategory category = 1;
-  uint32 index         = 2;
-  string id            = 3;
-  string name          = 4;
-  sint32 cost          = 5;
-  string icon          = 6;
-  bool   naval         = 7;
-  bool   unscored      = 8;      // left out of the engine's score
-  bool   insignificant = 9;      // never counted by the engine's tallies
-
-  reserved 100 to 199;
-}
-
-message HouseStatistics {
-  uint32 house           = 1;
-  string name            = 2;
-  string country_name    = 3;
-  sint32 color           = 4;    // in the numbering of Player.color
-  sint32 start           = 5;    // -1 when the house was never placed
-  repeated uint32 allies = 6;
-  Outcome outcome        = 7;
-  LeaveReason leave      = 8;
-  HouseSample final      = 9;
-  repeated TypeCount counts = 10;
-  repeated HouseKills kills = 11;
-  repeated CrateCount crates = 12;
-
-  reserved 100 to 199;
-}
-
-enum Outcome {
-  OUTCOME_UNKNOWN = 0;
-  OUTCOME_WON     = 1;
-  OUTCOME_LOST    = 2;
-  OUTCOME_DRAW    = 3;
-}
-
-enum LeaveReason {
-  LEAVE_REASON_NONE         = 0;
-  LEAVE_REASON_RESIGNED     = 1;
-  LEAVE_REASON_DISCONNECTED = 2;
-}
-
-message TypeCount {
-  CountKind kind    = 1;
-  ObjectCategory category = 2;
-  uint32 index      = 3;
-  uint32 count      = 4;
-}
-
-message CrateCount {
-  string id    = 1;
-  uint32 count = 2;
-}
-
-enum CountKind {
-  COUNT_KIND_UNKNOWN   = 0;
-  COUNT_KIND_BUILT     = 1;
-  COUNT_KIND_KILLED    = 2;
-  COUNT_KIND_LOST      = 3;
-  COUNT_KIND_CAPTURED  = 4;
-  COUNT_KIND_REMAINING = 5;
-}
-
-message HouseKills {
-  uint32 house     = 1;
-  uint32 units     = 2;
-  uint32 buildings = 3;
-}
+// The section is a cnclaunch.Statistics, which launch.proto defines.
 
 // ---- END ----
 

@@ -13,13 +13,12 @@
 
 class SaveFileClass;
 
+// The numbers are stored in the saves, so don't change them.
 enum {
 	PIDSI_SCEN_DESCRIP = 2,
 	PIDSI_PLAYER_HOUSE = 3,
-	// Nothing writes a player name; the identifiers stay reserved because the property set
-	// this table replaced numbered them.
-	PIDSI_PLAYER_NAME1 = 4,
-	PIDSI_PLAYER_NAME2 = 8,
+	PIDSI_PLAYER_NAME1 = 4,	// Unused.
+	PIDSI_PLAYER_NAME2 = 8,	// Unused.
 	PIDSI_G_VERSION = 9,
 	PIDSI_G_PLAY_TIME = 10,
 	PIDSI_G_START_TIME = 12,
@@ -74,52 +73,23 @@ class SaveVersionInfo
 		bool Load(SaveFileClass const & file);
 
 	private:
-		/*
-		 * This is the version of the game that wrote the save. A file whose version the
-		 * running build does not recognize is never offered to the player.
-		 */
 		int InternalVersion;
 
-		/*
-		 * This is the revision of this information block itself, as opposed to the version
-		 * of the game that wrote it, which is kept in InternalVersion.
-		 */
 		int Version;
 
-		/*
-		 * This is the description the player gave the save, as shown in the load dialog.
-		 */
 		char ScenarioDescription[128];
 
-		/*
-		 * This is the given name of the house the player was commanding, recorded so the
-		 * side a save belongs to can be told without reading the game itself back in.
-		 */
 		char PlayerHouse[64];
 
-		/*
-		 * These pin down the mission the save was made in, and a campaign number of -1
-		 * means the game was not part of a campaign at all.
-		 */
 		int CampaignNumber;
 		int ScenarioNumber;
 
-		/*
-		 * This is the name of the program that wrote the save, so a file can be traced back
-		 * to what produced it rather than merely to a version number.
-		 */
 		char ExecutableName[260];
 
-		/*
-		 * These are the times recorded with the save -- when the game was begun, how long
-		 * it has been played, and when it was last written out.
-		 */
+		// All three are the time of the save.
 		FILETIME StartTime;
 		FILETIME PlayTime;
 		FILETIME LastSaveTime;
 
-		/*
-		 * This is the kind of session the save was made in, and the one it is restored into.
-		 */
 		int GameType;
 };

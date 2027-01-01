@@ -37,39 +37,20 @@ class EMPulseClass : public AbstractClass
 		static void Update_All(void);
 		static void Reset(void);
 
-		/*
-		 * This is the master list of every electromagnetic pulse currently in effect. A pulse
-		 * joins the list as it is created and drops out of it when it expires.
-		 */
 		static DynamicVectorClass<EMPulseClass *> EMPulses;
 
 	private:
 		void Create(TechnoClass * source);
 		void Destroy(void);
 
-		/*
-		 * This is the cell that the pulse is centered upon. Everything within the pulse's
-		 * radius of it is disrupted for as long as the pulse lasts.
-		 */
 		Cell CellID;
 
-		/*
-		 * This is the radius of the pulse, expressed in cells. The area affected is a circle
-		 * rather than a square, so the corners of the surrounding block are spared.
-		 */
+		// In cells.
 		int Spread;
 
-		/*
-		 * This is the game frame the pulse came into being on. Taken with the Duration, it fixes
-		 * the frame the pulse expires on and releases everything it had disrupted.
-		 */
 		int CreationFrame;
 
-		/*
-		 * This is the number of game frames the pulse remains in effect. It doubles as the
-		 * length of the stun applied to every unit caught in the blast and of the outage
-		 * inflicted on every building.
-		 */
+		// In frames.
 		int Duration;
 };
 

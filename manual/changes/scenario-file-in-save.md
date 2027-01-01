@@ -1,5 +1,5 @@
 ---
-title: Carry the scenario file in the save game
+title: Allow saved games to include the map file, for restarting a loaded mission
 category: feature
 release: 0.2.0
 targets:
@@ -19,4 +19,6 @@ credit:
 - ZivDero
 ---
 
-`CarryScenarioFile=yes` in `[Saves]` of the deployment's `OPENTS.INI` stores a copy of the scenario file in each save. Restarting the mission, or replaying it after a loss, then reads the mission from that copy instead of the file on disk. A mission resumed through the CnCNet client can then be restarted, because the restart no longer reads the stub `spawnmap.ini` the client writes when it resumes a game.
+With [`CarryScenarioFile=yes`](/formats/opents-ini/#saved-games) in `[Saves]` of `opents.ini`, each saved game contains a copy of the map file, except on random maps. If the player then restarts the mission, or plays it again after a loss, the game uses this copy instead of the file on the disk.
+
+This makes it possible to restart a mission that was loaded in the CnCNet client. Before, the restart read the `spawnmap.ini` that the client writes when it loads a saved game, which doesn't contain the mission.

@@ -2,7 +2,7 @@
 enum_id: RTTIType
 slug: rtti-type
 title: Runtime object type
-summary: Engine object-kind tokens accepted by INI settings such as `Factory=`.
+summary: The names that Factory uses to set what a building produces.
 representation: token
 bindings:
   key_value_types: [RTTIType]
@@ -28,7 +28,7 @@ values:
   - { constant: RTTI_INFANTRYTYPE, value: 16, input: "InfantryType", meaning: "Infantry type definition." }
   - { constant: RTTI_ISOTILE, value: 17, input: "Isotile", meaning: "Live isometric tile object." }
   - { constant: RTTI_ISOTILETYPE, value: 18, input: "IsotileType", meaning: "Isometric tile type definition." }
-  - { constant: RTTI_LIGHT, value: 19, input: "Light", meaning: "A structure's spotlight beam." }
+  - { constant: RTTI_LIGHT, value: 19, input: "Light", meaning: "A building's spotlight beam." }
   - { constant: RTTI_OVERLAY, value: 20, input: "Overlay", meaning: "Live overlay object." }
   - { constant: RTTI_OVERLAYTYPE, value: 21, input: "OverlayType", meaning: "Overlay type definition." }
   - { constant: RTTI_PARTICLE, value: 22, input: "Particle", meaning: "Live particle object." }
@@ -52,7 +52,7 @@ values:
   - { constant: RTTI_UNITTYPE, value: 40, input: "UnitType", meaning: "Vehicle type definition." }
   - { constant: RTTI_VOXELANIM, value: 41, input: "VoxelAnim", meaning: "Live voxel animation object." }
   - { constant: RTTI_VOXELANIMTYPE, value: 42, input: "VoxelAnimType", meaning: "Voxel animation type definition." }
-  - { constant: RTTI_WAVE, value: 43, input: "Wave", meaning: "A laser or sonic beam drawn between a firing object and its target." }
+  - { constant: RTTI_WAVE, value: 43, input: "Wave", meaning: "A laser or sonic wave drawn between a firing object and its target." }
   - { constant: RTTI_TAG, value: 44, input: "Tag", meaning: "Live trigger tag object." }
   - { constant: RTTI_TAGTYPE, value: 45, input: "TagType", meaning: "Trigger tag type definition." }
   - { constant: RTTI_TIBERIUM, value: 46, input: "Tiberium", meaning: "Tiberium type definition." }
@@ -73,10 +73,16 @@ values:
   - { constant: RTTI_FOGGEDOBJECT, value: 61, input: "FoggedObject", meaning: "Fog-memory object." }
   - { constant: RTTI_ALPHASHAPE, value: 62, input: "AlphaShape", meaning: "The blend shape that brightens the map around an object with an AlphaImage." }
   - { constant: RTTI_VEINHOLEMONSTER, value: 63, input: "VeinholeMonster", meaning: "Veinhole monster object." }
+  - { constant: RTTI_ARMORTYPE, value: 64, input: "ArmorType", meaning: "Armor type definition." }
 ---
 
-The engine fixes this list of object kinds; rules files cannot add to it. In rules, only [`Factory`](/keys/factory/) takes one of these names, to set the kind of object a structure produces. That page lists the names that make a structure produce anything.
+Only [`Factory`](/keys/factory/) uses these names, and only four of them are useful:
 
-A `Factory` value that matches no name in the list, ignoring case, reads as `<none>`. A misspelled value therefore replaces any earlier setting with no kind at all.
+| Value | The building produces |
+| --- | --- |
+| `UnitType` | Vehicles |
+| `InfantryType` | Infantry |
+| `AircraftType` | Aircraft |
+| `BuildingType` | Buildings |
 
-Most names never appear in rules. Every object in play and every rules definition has a kind, which is why many names come in pairs: `Building` for a structure standing on the map, `BuildingType` for the rules entry it was made from. The rest cover engine objects such as map cells, production lines, the record a fogged cell keeps of what stood in it, and tunnel routes.
+Don't use the short names `Unit`, `Infantry`, `Aircraft` and `Building`, because players can't build anything there. With any other name, the building can't produce anything.

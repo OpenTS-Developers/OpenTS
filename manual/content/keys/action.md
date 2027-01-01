@@ -1,4 +1,4 @@
 ---
 key: Action
-summary: A superweapon's targeting cursor and firing path, or on a scenario the movie played as the mission begins.
+summary: Sets the cursor for choosing the target of a superweapon, or the movie that plays right before a mission starts.
 ---

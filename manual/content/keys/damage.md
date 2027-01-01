@@ -1,4 +1,4 @@
 ---
 key: Damage
-summary: A weapon's damage per shot, or the damage an animation, particle or voxel animation deals.
+summary: Damage of a weapon's shots, or of an animation, a particle or debris.
 ---

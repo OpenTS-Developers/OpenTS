@@ -1,6 +1,6 @@
 ---
 title: Trigger action registry
-summary: How a trigger action is numbered, parsed, dispatched and documented, and what adding one must keep intact.
+summary: Adding a trigger action to the engine, and what its handler can rely on
 category: data-scripting
 source_files:
   - code/taction.hh
@@ -14,84 +14,122 @@ related:
     id: trigger-springing
 ---
 
-Each entry on a trigger's `[Actions]` line becomes one `TActionClass` record, chained to the trigger's `TriggerTypeClass` in line order. When the [trigger springs](/systems/trigger-springing/), `TriggerClass::Spring` calls each record's `TActionClass::operator()` in that order. The record's `Action` member holds a `TActionType` enumerator, and the switch in `operator()` picks the handler from it. Adding an action means adding an enumerator, a handler and the registrations below; there is no other extension layer.
+A trigger action is a number, a handler in the C++ code, and an entry in the manual. With these, a map can use the new action in its [`[Actions]` lines](/formats/scenario-triggers/#actions).
 
-## The record
+## New actions
 
-An `[Actions]` line holds `count` followed by one group of eight fields per action:
+`Create Autosave` and `Delete Attached Objects` at the end of `code/taction.cpp` are short examples. A new action needs these additions:
 
-| Field | Member | Meaning |
+1. A number in `TActionType` (`code/taction.hh`), directly before `TACTION_COUNT`.
+2. A handler with the name `TAction_<NAME>`, declared in the private part of `TActionClass` (`code/taction.h`) and written in `code/taction.cpp`.
+3. A line `INVOKE(<NAME>);` in `TActionClass::operator()`. Without it, the action does nothing.
+4. The name and description at the same position in `_ActionText`, and the kind of its value in `Action_Needs`. If no `NeedType` fits, add one at the end of `code/need.hh`, and a line for it in the test of step 6.
+5. A case in `Attaches_To`, if the action affects the objects that its trigger is attached to.
+6. A line with the number in `tests/actionids/actionidstest.cpp`.
+7. In the manual, the page `manual/content/scripting/actions/<number>.md`, an address in `manual/data/scripting-route-aliases.yaml`, and a change record. A new `NeedType` also has to be added to `NEED_PARAMETERS` in `manual/tools/scripting_engine.py`. [`manual/AUTHORING.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/manual/AUTHORING.md) has the commands.
+8. A new [save version](/internals/class-hierarchy/#save-version), if the action changes the game for all players or if `TActionClass` has new members. If it changes the game, also check whether `OPENTS` in `code/ipxgconn.h` has been raised since the last release. Otherwise, an older version can join the same network game and ignore the action.
+
+The handler for a number `TACTION_HEAL_ALL` could look like this. It repairs all units and buildings of the trigger's house that are on the map and haven't been destroyed:
+
+```cpp
+bool TActionClass::TAction_HEAL_ALL(HouseClass * house, ObjectClass *,
+	TriggerClass *, Cell const &)
+{
+	for (int index = 0; index < Technos.Count(); index++) {
+		TechnoClass * techno = Technos[index];
+		if (!techno->IsActive || techno->IsInLimbo || techno->House != house) {
+			continue;
+		}
+		if (techno->Strength > 0) {
+			techno->Strength = techno->TClass->MaxStrength;
+		}
+	}
+	return(true);
+}
+```
+
+`_ActionText`, `Action_Needs` and `Attaches_To` have no effect on how an action works in the game. `Action_Needs` is also used when the game writes a map.
+
+## Numbers
+
+Maps and saved games contain the number of an action. Never change, remove or reuse one. The numbers up to 105 (`TACTION_TALK_BUBBLE`) are from the original game with Firestorm, and the ones from 106 on are from OpenTS. `tests/actionids` doesn't compile if one of the numbers from 105 on has changed.
+
+A map with an unknown number still loads, but the action does nothing.
+
+## Fields
+
+`TActionClass::Read_INI` reads the eight fields of every action in the same way, so a new action needs no code for that. The handler finds them in these members:
+
+| Field | Member |
+| --- | --- |
+| Action | `Action` |
+| Kind of value | None. It selects the member for the next field |
+| Value | `Data` with kind 0, `Team` with 1 or 4, `Trigger` with 2, `Tag` with 3 |
+| Extra 1 to 4 | `TriggerRect.X`, `TriggerRect.Y`, `TriggerRect.Width`, `TriggerRect.Height` |
+| Waypoint | `EffectLocation`. With kind 4, it is a number in `Data.Value` |
+
+- The four extra fields can have any meaning, not only a rectangle. Use them if an action needs more than one number.
+- The number of the waypoint is in `EffectLocation`, except with kind 4, where the last field is a number in `Data.Value`. `Waypoint_As_Coord()` uses `Data.Value`, so it only works for the older actions with the waypoint in the value field.
+- `Team`, `Trigger` and `Tag` can be null, for example with `-1` or `none`. An ID with one or two characters is read as a number, the position in the list. An unknown ID with three or more characters normally creates an empty type with this name.
+
+`Data` is a union of numbers with names such as `Data.House` and `Data.Bool`. A new member for it must not be a pointer or larger than `Data.Value`: saved games contain the union as a block, and the sync checksum only has `Data.Value`.
+
+## Execution
+
+A trigger runs its actions in the order of the line, all in the same frame. It runs none of them if it is disabled, about to be deleted, or has no house. `TriggerClass::Spring` calls the actions, and `TActionClass::operator()` selects the handler.
+
+### Arguments
+
+| Argument | Contents |
+| --- | --- |
+| `house` | The house of the trigger, never null |
+| `object` | The object that set off the trigger, or null |
+| `trig` | The trigger |
+| `cell` | The cell that set off the trigger, or `CELL_NONE` |
+
+`object` is null if nothing on the map set off the trigger, for example with a [time event](/systems/trigger-springing/#time) or [Force Trigger](/mapping/actions/taction-force-trigger/), or if an earlier action has deleted it. Handlers always have to check it.
+
+### Result
+
+The `bool` that a handler returns has no effect. The next actions run anyway, and whether the trigger can run again doesn't depend on it, but on its [persistence](/systems/trigger-springing/#persistence). [Force Trigger](/mapping/actions/taction-force-trigger/) ignores the persistence.
+
+### Houses
+
+`House_From_HousesType(Data.House)` returns the house for a number in a map, either of a country or of a start position. It returns null if nobody plays the country or uses the start position, so check the result. Observers are never returned, and passive houses aren't returned for a start position.
+
+Several players can have the same country, and the function only returns the first of them. For an action that affects all of them, go through `Houses` and use `House_Matches(house, Data.House)`. This also returns `true` for observers with this country, so leave them out if necessary.
+
+## Network games
+
+The handler runs on all computers in the same frame, and has to change the game in the same way on each of them:
+
+- Only sounds, messages, the view and the player's own victory or defeat may depend on `PlayerPtr`.
+- Actions that change the shroud have to do it for every house with a player, not only for the local one. [Reveal all map](/mapping/actions/taction-reveal-all/) and [Reshroud Map](/mapping/actions/taction-reshroud/) are examples. They leave out houses without a player. Reveal all map also leaves out houses that already see everything, and Reshroud Map leaves out observers.
+- Random numbers that affect the game have to come from `Scen->RandomNumber` or `Random_Pick`, which are the same on all computers.
+
+## Deleted objects
+
+Use `Delete_Me()` to remove an object. It is only [deleted at the end of the frame](/internals/class-hierarchy/#deleting-objects), so a loop over `Technos` or `Feet` can go on after it. The loop has to check `IsActive`, because earlier actions may have deleted some of the objects. `Feet` has infantry, vehicles and aircraft, and `Technos` also has buildings.
+
+## Autosaves
+
+To save the game, call `SaveManager.Autosave.Arm()`. Never save directly in a handler. The autosave is made at the end of the frame, when the deleted objects are gone, and the time until the next one starts again.
+
+In multiplayer, the request can be lost: if the players load a saved game before the autosave is made, it isn't made anymore. After a player has left the match, the game doesn't save at all.
+
+## Alliances
+
+`Make_Ally` and `Make_Enemy` normally act like an order from a player. Between `ScenarioInit++` and `ScenarioInit--`, they act like the setup at the start of a map:
+
+| | Normal | With `ScenarioInit` |
 | --- | --- | --- |
-| 1 | `Action` | The `TActionType` number |
-| 2 | parameter code | How field 3 is read: `0` a number into `Data`, `1` a TeamType, `2` a TriggerType, `3` a TagType, `4` a TeamType with field 8 as a time |
-| 3 | `Data`, `Team`, `Trigger` or `Tag` | The first parameter |
-| 4 to 7 | `TriggerRect` | Resize Player View uses the rectangle. Give Credits uses `X` for the amount, Create Building At uses `X` for the building type and `Y` for the force flag, and Text Trigger uses `X` for a color position and `Y` for a display time in seconds |
-| 8 | `EffectLocation` | The waypoint, or the time under parameter code `4` |
+| Limits for `Make_Ally` | Not for a defeated house, not with an observer, and not if there is only one enemy left | None of these |
+| Messages | In multiplayer, if the house belongs to a player and the other one isn't passive. EVA only speaks for the local player | None |
+| Attacks on a new ally by units of the house | Are stopped | Go on |
+| AI houses | With [`Paranoid=yes`](/keys/paranoid/), AI houses turn against the players when a player makes an ally that isn't passive | Don't react |
+| Vision of a new ally | Is shared immediately with [`AllyReveal=yes`](/keys/allyreveal/) | Is shared the next time each unit looks around |
+| `Control.Allies`, the alliances from the map | Isn't changed | Is updated |
 
-Under parameter codes `1` to `4`, field 3 names a type. `-1` names nothing, text of one or two characters is an index into that type list, and longer text is an ID. An ID that no type has yet creates a new type of that name.
+`Make_Ally` never does anything if the house already considers the other one an ally. When it succeeds, it always clears the anger against the new ally, and the house's `Enemy` if it was the new ally.
 
-Most actions that take a waypoint read it from field 8. These actions read their waypoint number from field 3 instead: Apply 100 damage at, the three Light flash actions, Reveal around waypoint, Reveal zone of waypoint, and Reduce Tiberium At.
-
-[Reveal around waypoint](/mapping/actions/taction-reveal-some/) reads the radius from `TriggerRect.X` and the height-test switch from `TriggerRect.Y`.
-
-`Read_INI` parses every action's group the same way, with no per-action code, so a new action decides only which fields its handler reads. Nothing in the game writes an `[Actions]` line back out.
-
-The line is split on commas and empty fields are skipped, so nothing marks where one group ends and the next begins:
-
-- Field 8 may be left out only in the last group. There the waypoint stays `A`, or the time stays `0` under parameter code `4`.
-- A group other than the last that is missing any field takes its field 8 from the start of the next group, and every later group is read out of step.
-- The game crashes while the scenario loads when the last group has fewer than seven fields, or when `count` is larger than the number of groups on the line.
-
-`Data` is a union over the enumerations an action can name, so `Data.House`, `Data.Sound` and `Data.Value` are the same bits read three ways. Saves store the union as raw bytes, so a new alternative must hold no pointer and must not make the union larger.
-
-## Numbers are serialized identities
-
-Maps and saves store action numbers. Append new enumerators before `TACTION_COUNT`, and never reorder or reuse existing values. Numbers `0` through `105` are the stock Tiberian Sun and Firestorm set, ending at `TACTION_TALK_BUBBLE`. OpenTS adds actions `106` through `118`. `tests/actionids` pins the last stock action and each added action.
-
-An action number with no handler does nothing when the trigger springs.
-
-## Registration
-
-Adding an action touches these places, all in `code/taction.hh`, `code/taction.h` and `code/taction.cpp` unless noted:
-
-1. The enumerator, appended before `TACTION_COUNT`, with a one-line `//` comment.
-2. A `{Name, Description}` row at the same position of `_ActionText`. The table is compiled only into the Debug build. The manual's scripting catalog still takes each action's name and description from it, and the manual check rejects an action whose row is missing or whose description is empty.
-3. A case in `Action_Needs` naming the `NeedType` of the payload. The game does not read it; the action's parameter list and example line in the manual come from it. A payload no existing `NeedType` describes gets a new enumerator in `code/need.hh`. Catalog generation then fails until `manual/tools/scripting_engine.py` describes the new type's parameters and example line layout.
-4. A case in `Attaches_To` when the action works on the objects the trigger is attached to. The game does not read an action's attach flag; the flag shows on the action's manual page. Only events decide which tag lists a trigger joins.
-5. A private `TAction_<NAME>(HouseClass * house, ObjectClass * object, TriggerClass * trig, Cell const & cell)` handler returning `bool`, and an `INVOKE(<NAME>)` line in `operator()`.
-6. A pin for the new number in `tests/actionids`, beside the pins for the last stock action and the other added ones.
-7. In `manual/`: the permanent numeric alias in `data/scripting-route-aliases.yaml`, a change record, and an action page.
-
-## What a handler may assume
-
-### Arguments and result
-
-- `house` is the trigger's owning house and is never NULL. A trigger whose owner is not in play is discarded when the scenario loads and cannot spring.
-- `object` is the object whose event sprang the trigger, such as the attached object or the object that entered a cell trigger's cell. It is NULL when no object was involved, or when that object has already been removed.
-- `House_From_HousesType(Data.House)` may return NULL, for a country nobody plays or a spawn position nobody holds. The handler must then skip the effect.
-- The `bool` result has no effect on the game. `TriggerClass::Spring` collects it, but no caller reads the collected value, and a `false` result neither stops the later actions nor keeps the trigger armed. The existing handlers are inconsistent about it: Give Credits, Destroy all of and the one-way alliance actions return `false` for a missing house, while the mutual Make ally and Production Begins return `true`.
-
-### Network games
-
-Every peer in a network game runs the handler on the same frame with the same state, so a handler must change the simulation the same way on every peer. Only the local player's own result and display may depend on `PlayerPtr`. The win, lose, announce and force-end actions set the local player's outcome flags, and the special weapon actions add the sidebar button only when the trigger's house is the local player. The reveal and reshroud actions change the shroud for every house a person plays, so their effect on the simulation does not depend on `PlayerPtr`.
-
-### Autosave requests
-
-A handler requests an autosave with `SaveManager.Autosave.Arm()`. At the end of the frame, after removed objects are deleted, `SaveManagerClass::Service` saves a campaign or skirmish game into the next autosave slot, or submits a multiplayer save. Taking the request also restarts the timed-autosave interval. A request is not taken in these cases:
-
-- While a multiplayer load is pending, the request waits until the load finishes.
-- Once a player has left a multiplayer match, saving stays closed for the rest of the match, and the request is never written.
-
-### Object lists
-
-`Delete_Me` takes an object off the map and marks it inactive at once, but the object stays in the object lists until the end of the frame. A handler may therefore call `Delete_Me` while walking `Technos` or `Feet`, and must skip objects that are no longer `IsActive`. `Feet` holds infantry, vehicles and aircraft, and `Technos` adds structures. Bound each loop by the count of the list it indexes.
-
-### Alliance changes
-
-`TAction_MAKE_ALLY_ONE_WAY` and `TAction_MAKE_ENEMY_ONE_WAY` raise `ScenarioInit` around `Make_Ally` or `Make_Enemy`, so the change is made the way the scenario loader makes it:
-
-- `Make_Ally` skips the alliance limits and records the alliance in the house's scenario control data.
-- `Make_Enemy` clears that record along with the alliance.
-- Neither announces the change. `Make_Ally` also skips the rest of its in-game side effects: clearing targets that are now allies, making computer houses paranoid, and, with ally reveal on, revealing the area around the trigger's house's objects to its new ally.
-
-The mutual `TAction_MAKE_ALLY` and `TAction_MAKE_ENEMY` leave `ScenarioInit` alone. The alliance limits apply, and outside a campaign the message list announces when a human house forms an alliance with a non-passive house or breaks one. Either way, outside a campaign `Make_Enemy` does nothing when either house is passive.
+Alliances have two directions. `A->Make_Ally(B)` only changes how A treats B. `A->Make_Enemy(B)` ends both directions if A considers B an ally. If only B considers A one, that alliance goes on. Call it for both houses to be sure, as [Make Enemy](/mapping/actions/taction-make-enemy/) does. Outside the campaign, `Make_Enemy` has no effect if one of the two houses is passive.

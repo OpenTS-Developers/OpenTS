@@ -1,11 +1,9 @@
 ---
 key: SmartAI
-summary: Parsed country flag that the engine never uses.
+summary: Does nothing. How much the AI does by itself depends on its IQ.
 no_effect: true
-see_also: [MultiplayPassive, IQ]
+see_also: [IQ]
 when_omitted:
   kind: value
   value: "no"
 ---
-
-The flag is stored on the country, and nothing in the game reads it. A computer house's behaviors are unlocked by its [`IQ`](/keys/iq/) instead.

@@ -1,6 +1,6 @@
 ---
 key: FineDiffControl
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. You can leave it out.
 no_effect: true
 see_also: ["system:difficulty"]
 when_omitted:

@@ -73,6 +73,10 @@ class CommandAdapterTests(unittest.TestCase):
         cls.manifest = commands_engine.load_manifest()
         cls.catalog = commands_engine.build_catalog(cls.manifest)
 
+    def test_unbalanced_condition_fails_even_without_key_tokens(self):
+        with self.assertRaisesRegex(ValueError, "unbalanced condition"):
+            commands_engine._fixed_sites_in("code/test.cpp", "void Test() { if (x {} }")
+
     def test_current_direct_controls_and_launch_branches_are_fully_classified(self):
         # Adjudication is fail-closed: a discovered site with no classification, a
         # claim with no site, and a doubly claimed site each raise. Returning at all
@@ -176,6 +180,20 @@ class CommandAdapterTests(unittest.TestCase):
             ["release", "debug"],
         )
         self.assertNotEqual(launch["launch:tournament-time"]["group"], "debug-build")
+
+    def test_switch_table_rows_that_start_a_launch_are_discovered(self):
+        sites = commands_engine.discover_switch_table(
+            'constexpr SwitchInfo SWITCHES[] = {\n'
+            '\t{ "-PLAY=", true, false },\n'
+            '\t// { "-OLD=", true, false },\n'
+            '\t{ "-SEED", false, false },\n'
+            '};\n'
+            'Row const OTHER[] = {\n\t{ "-ELSEWHERE", true },\n};\n')
+        self.assertEqual([site.identity for site in sites],
+                         [("code/launch/launcher.cpp", "SWITCHES", "literal:-PLAY=", None)])
+        self.assertEqual(sites[0].line, 2)
+        with self.assertRaisesRegex(ValueError, "SWITCHES table was not found"):
+            commands_engine.discover_switch_table("int main() {}\n")
 
     def test_debug_build_group_must_match_the_debug_guard(self):
         guarded = commands_engine.Site(

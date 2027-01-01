@@ -338,6 +338,9 @@ def parse_switch_map(text, func_re, case_prefix, ret_re, accumulate=False):
             pending.append(cm.group(1))
         if re.match(r"\s*default\s*:", line):
             in_default = True
+        # An accumulating default that only breaks adds nothing to the accumulator.
+        if accumulate and in_default and re.match(r"\s*break\s*;", line):
+            in_default = False
         rm = re.search(ret_re, line)
         if rm:
             value = rm.group(1).strip()
@@ -399,6 +402,10 @@ def extract_actions():
     return records, orphans
 
 
+# Keep page URLs and release history stable across engine enum renames.
+EVENT_MANUAL_IDS = {"TEVENT_BUILDING_NOT_EXISTS": "TEVENT_BUILDING_DOES_NOT_EXIST"}
+
+
 def extract_events():
     hh = read("tevent.hh")
     cpp = read("tevent.cpp")
@@ -417,7 +424,8 @@ def extract_events():
     for i, e in enumerate(enums):
         text = table[i] if i < len(table) else None
         records.append({
-            "id": e["enum"],
+            "id": EVENT_MANUAL_IDS.get(e["enum"], e["enum"]),
+            **({"engine_id": e["enum"]} if e["enum"] in EVENT_MANUAL_IDS else {}),
             "kind": "trigger-event",
             "index": i,
             "editor_name": text["name"] if text else None,

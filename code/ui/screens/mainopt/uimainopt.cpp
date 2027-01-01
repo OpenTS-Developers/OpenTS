@@ -62,7 +62,6 @@ void UIMainOptionsPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIMainOptionsViewClass : public UIRmlViewClass
 {
 	public:

@@ -467,6 +467,67 @@ TEST_CASE_FIXTURE(Fixture, "a value that is not a number reads as the default")
 }
 
 
+TEST_CASE_FIXTURE(Fixture, "a percentage keeps the precision that damage is truncated from")
+{
+	struct Hit {
+		int Damage;
+		char const * Percentage;
+		int Expected;
+	};
+
+	// Single precision loses a point in each of these; dividing by 100 loses one in the last three.
+	Hit const hits[] = {
+		{20, "35%", 7},
+		{10, "70%", 7},
+		{20, "65%", 13},
+		{180, "35%", 63},
+		{90, "70%", 63},
+		{100, "57%", 57},
+	};
+	for (Hit const & hit : hits) {
+		CAPTURE(hit.Damage);
+		CAPTURE(hit.Percentage);
+		CHECK((int)(hit.Damage * Parse_Percentage(hit.Percentage)) == hit.Expected);
+
+		INIClass ini;
+		Read(ini, (std::string("[V]\nM=") + hit.Percentage + "\n").c_str());
+		CHECK((int)(hit.Damage * ini.Get_Float("V", "M")) == hit.Expected);
+	}
+
+	// A delay written as a fraction of a minute has to reach its whole frame.
+	INIClass delay;
+	Read(delay, "[V]\nD=.03\n");
+	CHECK((int)(900 * delay.Get_Float("V", "D")) == 27);
+
+	CHECK(Parse_Percentage("0%") == 0.0);
+	CHECK(Parse_Percentage("100%") == 1.0);
+	CHECK(Parse_Percentage("200%") == 2.0);
+	CHECK(Parse_Percentage("100%%") == 1.0);
+	CHECK(Parse_Percentage(" 50%") == 0.5);
+	CHECK(Parse_Percentage("35.9%") == Parse_Percentage("35%"));
+	CHECK(Parse_Percentage("0.35") == 0.35);
+	CHECK(Parse_Percentage("1.5") == 1.5);
+	CHECK(Parse_Percentage("abc") == 0.0);
+}
+
+
+TEST_CASE("a flag is read from the first character of its text")
+{
+	for (char const * text : {"yes", "Y", "true", "T", "1", " yes"}) {
+		CAPTURE(text);
+		CHECK(Parse_Boolean(text) == true);
+	}
+	for (char const * text : {"no", "N", "false", "F", "0", " no"}) {
+		CAPTURE(text);
+		CHECK(Parse_Boolean(text) == false);
+	}
+	for (char const * text : {"", " ", "maybe", "2"}) {
+		CAPTURE(text);
+		CHECK_FALSE(Parse_Boolean(text).has_value());
+	}
+}
+
+
 TEST_CASE_FIXTURE(Fixture, "a section with no keys is not stored")
 {
 	INIClass ini;

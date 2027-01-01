@@ -1,5 +1,5 @@
 ---
-title: Add descriptions to sidebar tooltips
+title: Add descriptions to sidebar tooltips, which now always show what something costs
 category: feature
 release: 0.2.0
 targets:
@@ -21,6 +21,6 @@ credit:
 - JoyfulShush
 ---
 
-Buildable type sections now accept `Description=`. The sidebar tooltip always shows the type's name and price, and adds the description below them when it is set; `SidebarCameoText=` now changes only the cameo caption.
+You can now set a [`Description`](/keys/description/#scope-aircrafttype) for units and buildings, which appears in the tooltip of the cameo below the name and cost. Superweapons can have a [`Description`](/keys/description/#scope-superweapontype) below their name too.
 
-Superweapon sections also accept `Description=`. When it is set, the text appears below the weapon's name in its sidebar tooltip.
+The name and cost of units and buildings are now always in the tooltip. [`SidebarCameoText`](/keys/sidebarcameotext/) only changes the text on the cameo.

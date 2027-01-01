@@ -29,16 +29,6 @@
  *                                                                                             *
  *                  Modified by Vic Grippi for WwXlat Tool 10/14/96                            *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MixFileClass::Cache -- Caches the named mixfile into RAM.                                 *
- *   MixFileClass::Cache -- Loads this particular mixfile's data into RAM.                     *
- *   MixFileClass::Finder -- Finds the mixfile object that matches the name specified.         *
- *   MixFileClass::Free -- Uncaches a cached mixfile.                                          *
- *   MixFileClass::MixFileClass -- Constructor for mixfile object.                             *
- *   MixFileClass::Offset -- Searches in mixfile for matching file and returns offset if found.*
- *   MixFileClass::Retrieve -- Retrieves a pointer to the specified data file.                 *
- *   MixFileClass::~MixFileClass -- Destructor for the mixfile object.                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -50,11 +40,16 @@
 #include "ccfile.h"
 #include "conquer.h"
 #include "crc.h"
+#include "data.h"
 #include "globals.h"
 #include "pk.h"
 #include "pkstraw.h"
 #include "shastraw.h"
 #include "xstraw.h"
+
+#include <map>
+#include <memory>
+#include <string>
 
 
 //template<class T> int Compare(T const *obj1, T const *obj2) {
@@ -70,18 +65,8 @@
 */
 //template<class T>
 List<MixFileClass *> MixFileClass::List;
+int MixFileClass::RemovedCount = 0;
 
-/// template class MixFileClass<CCFileClass>;
-
-/// <summary>
-/// Compares two mixfile index entries by their filename CRC.
-/// This is the support routine that the standard search and sort routines use when they
-/// need to order or scan the index block of a mixfile.
-/// </summary>
-/// <param name="ptr1">Pointer to the first index entry to compare.</param>
-/// <param name="ptr2">Pointer to the second index entry to compare.</param>
-/// <returns>Returns with -1, 0, or 1 according to whether the first entry sorts before,
-/// with, or after the second.</returns>
 int __cdecl compfunc(void const * ptr1, void const * ptr2)
 {
 	if (*(int const *)ptr1 < *(int const *)ptr2) return(-1);
@@ -190,9 +175,7 @@ MixFileClass::MixFileClass(char const * filename, PKey const * key) :
 
 
 /// <summary>
-/// Moves this mixfile to be searched right after anchor, or before every other mixfile when
-/// anchor is NULL. A non-NULL anchor must be another mixfile that is being searched. A mixfile
-/// that failed to open stays out of the search.
+/// With NULL, this mixfile is searched first.
 /// </summary>
 void MixFileClass::Search_After(MixFileClass * anchor)
 {
@@ -210,10 +193,6 @@ void MixFileClass::Search_After(MixFileClass * anchor)
 }
 
 
-/// <summary>
-/// Moves this mixfile to be searched after every other mixfile. A mixfile that failed to open
-/// stays out of the search.
-/// </summary>
 void MixFileClass::Search_Last(void)
 {
 	if (!Is_Valid()) {
@@ -291,6 +270,7 @@ MixFileClass::~MixFileClass(void)
 	**	Unlink this mixfile object from the chain.
 	*/
 	Unlink();
+	RemovedCount++;
 }
 
 
@@ -312,11 +292,39 @@ MixFileClass::~MixFileClass(void)
  * HISTORY:                                                                                    *
  *   08/23/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
+// This also finds loose files and files that aren't in RAM. Don't free the data.
 void const * MixFileClass::Retrieve(char const * filename)
 {
+	if (filename == NULL) {
+		return(NULL);
+	}
+
+	std::string upper = filename;
+	strupr(upper.data());
+
+	// Loose files come first, as in CCFileClass. NULL if there is none, so that we only search once.
+	static std::map<std::string, std::unique_ptr<char[]>> _loose_files;
+	auto loose = _loose_files.try_emplace(upper);
+	if (loose.second) {
+		CDFileClass file(filename);
+		loose.first->second.reset((char *)Load_Alloc_Data(file));
+	}
+	if (loose.first->second != NULL) {
+		return(loose.first->second.get());
+	}
+
 	void * ptr = NULL;
-	Offset(filename, &ptr);
-	return(ptr);
+	MixFileClass * mixfile = NULL;
+	if (!Offset(filename, &ptr, &mixfile) || ptr != NULL) {
+		return(ptr);
+	}
+
+	auto loaded = mixfile->LoadedFiles.try_emplace(CRCEngine()(upper.c_str(), (int)upper.size()));
+	if (loaded.second) {
+		CCFileClass file(filename);
+		loaded.first->second.reset((char *)Load_Alloc_Data(file));
+	}
+	return(loaded.first->second.get());
 };
 
 
@@ -424,10 +432,9 @@ bool MixFileClass::Cache(Buffer const * buffer)
 		Data = new char [DataSize];
 		IsAllocated = true;
 
-		/// Purpose unknown; possibly a debugging aid.
+		// Touch every page, so that Windows allocates the memory now.
 		for (char *i = (char *)Data; i < &((char *)Data)[DataSize]; i += 4096) {
 
-			/// Required to stop the compiler from optimizing this loop away.
 			volatile char tmp = *i;
 		}
 
@@ -569,8 +576,10 @@ bool MixFileClass::Offset(char const * filename, void ** realptr, MixFileClass *
 	**	Create the key block that will be used to binary search for the file.
 	*/
 
-	/// Can't call strupr on a const string.
 	char filename_upper[_MAX_PATH];
+	if (strlen(filename) >= sizeof(filename_upper)) {
+		return(false);
+	}
 	strcpy(filename_upper, filename);
 	strupr(filename_upper);
 	int crc = (CRCEngine()(filename_upper, strlen(filename_upper))); //Calculate_CRC(strupr((char *)filename), strlen(filename));

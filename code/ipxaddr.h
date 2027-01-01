@@ -46,21 +46,10 @@
 */
 class IPXAddressClass
 {
-	/*
-	---------------------------- Public Interface ----------------------------
-	*/
 	public:
-		/*.....................................................................
-		Constructors. The default one is the broadcast address.
-		.....................................................................*/
 		IPXAddressClass(void);
 		IPXAddressClass(uint32_t ip, uint16_t port);
 
-		/*
-		 * The address, in network byte order. A port of zero means the transport should
-		 * send to whichever port it was configured with; a tunnelled game names its
-		 * players by tunnel ID in the port, with the IP left at zero.
-		 */
 		void Set_Address(uint32_t ip, uint16_t port);
 		uint32_t Get_IP(void) const {return(IP);}
 		uint16_t Get_Port(void) const {return(Port);}
@@ -82,14 +71,9 @@ class IPXAddressClass
 		.....................................................................*/
 		const char *As_String(void);
 
-	/*
-	-------------------------- Protected Interface ---------------------------
-	*/
 	protected:
-	/*
-	--------------------------- Private Interface ----------------------------
-	*/
 	private:
+		// Both in network byte order.
 		uint32_t IP;
 		uint16_t Port;
 };

@@ -44,32 +44,27 @@
 #include <ctime>
 
 
-const COLORREF ColorSystem     = RGB(255, 255, 255)|(255<<24);  /// 0xFFFFFFFF
-const COLORREF ColorUser       = RGB(240, 240, 0);              /// 0x0000F0F0
-const COLORREF ColorPriv       = RGB(128, 128, 255);            /// 0x00FF8080
-const COLORREF ColorPrivAction = RGB(255, 0, 255);              /// 0x00FF00FF
-const COLORREF ColorAction     = RGB(255, 80, 48);              /// 0x003050FF
-const COLORREF ColorOp         = RGB(0, 255, 255);              /// 0x00FFFF00
-const COLORREF ColorPaged      = RGB(255, 255, 255);            /// 0x00FFFFFF
-const COLORREF ColorMe         = RGB(255, 255, 64);             /// 0x0040FFFF
-const COLORREF ColorNoJoin     = RGB(128, 128, 128);            /// 0x00808080
+const COLORREF ColorSystem     = RGB(255, 255, 255)|(255<<24);
+const COLORREF ColorUser       = RGB(240, 240, 0);
+const COLORREF ColorPriv       = RGB(128, 128, 255);
+const COLORREF ColorPrivAction = RGB(255, 0, 255);
+const COLORREF ColorAction     = RGB(255, 80, 48);
+const COLORREF ColorOp         = RGB(0, 255, 255);
+const COLORREF ColorPaged      = RGB(255, 255, 255);
+const COLORREF ColorMe         = RGB(255, 255, 64);
+const COLORREF ColorNoJoin     = RGB(128, 128, 128);
 
-/*
- * If the host is forcing a color reassignment, then this flag will be true. It is set when
- * the host accepts the game options and cleared once the assignment has been processed, and
- * it suppresses the "color in use" message that would otherwise appear.
- */
-int IsColorChangePending;
+int IsColorChangePending;	// Never set to true.
 
 COLORREF PlayerColorTable[MAX_PLAYERS] = {
-	RGB(255, 223, 94),	/// 0x005EDFFF
-	RGB(255, 26, 20),	/// 0x00141AFF
-	RGB(39, 60, 179),	/// 0x00B33C27
-	RGB(11, 148, 11),	/// 0x000B940B
-	RGB(218, 137, 26),	/// 0x001A89DA
-	RGB(20, 177, 255),	/// 0x00FFB114
-	RGB(185, 20, 255),	/// 0x00FF14B9
-	RGB(255, 70, 173)	/// 0x00AD46FF
+	RGB(255, 223, 94),
+	RGB(255, 26, 20),
+	RGB(39, 60, 179),
+	RGB(11, 148, 11),
+	RGB(218, 137, 26),
+	RGB(20, 177, 255),
+	RGB(185, 20, 255),
+	RGB(255, 70, 173)
 };
 
 
@@ -78,13 +73,6 @@ bool IsRandomMap = true;
 MapPreviewClass *MultiplayerMapPreview;
 
 
-/// <summary>
-/// Computes a hash value for a string.
-/// This routine supplies the bucket value for the dictionaries that the multiplayer dialogs
-/// key by name.
-/// </summary>
-/// <param name="string">The string to hash.</param>
-/// <returns>Returns with the hash value of the string.</returns>
 unsigned int Wstring_Hash(Wstring & string)
 {
 	unsigned int hash = 0;
@@ -109,9 +97,6 @@ std::vector<NetChatLineType> const & Net2_Chat_Log(void)
 }
 
 
-/// <summary>
-/// Empties the lobby chat. The lobby screen calls this as it closes.
-/// </summary>
 void Net2_Clear_Chat_Log(void)
 {
 	_ChatLog.clear();
@@ -119,10 +104,9 @@ void Net2_Clear_Chat_Log(void)
 
 
 /// <summary>
-/// Adds a formatted message to the lobby's chat log.
+/// Adds a line to the chat of the network lobby.
 /// </summary>
-/// <param name="color">Color to display the message in, or -1 for the default.</param>
-/// <param name="fmt">Printf style format string for the message.</param>
+/// <param name="color">A COLORREF, or -1 for the default color.</param>
 void __cdecl PMessagePrintf(int color, const char * fmt, ...)
 {
 	va_list va;
@@ -143,13 +127,8 @@ void __cdecl PMessagePrintf(int color, const char * fmt, ...)
 
 
 /// <summary>
-/// Counts the human teams still in the game.
-/// A group of allied players counts as one team. This routine is used to recognize the point
-/// where only one side is left standing, which is why the house being examined is left out
-/// of the tally.
+/// Counts the human teams that are left, without the given house. Allied players are one team.
 /// </summary>
-/// <param name="house">The house to leave out of the count.</param>
-/// <returns>Returns with the number of opposing teams still alive.</returns>
 int CountAliveTeams(HouseClass * house)
 {
 	int count = 0;
@@ -183,14 +162,11 @@ void Net2EncodeGameopt(char *out, int size);
 
 
 /// <summary>
-/// Broadcasts the host's game options if they need broadcasting.
-/// This routine is called from the game setup dialog's idle loop. It only puts a packet on
-/// the wire when an option has actually changed or when the caller insists, so that dragging
-/// a slider about does not flood the other players.
+/// Call this regularly as the host. It sends the game options when they have changed, and every 2
+/// seconds.
 /// </summary>
-/// <param name="force">Should the options be sent even though nothing has changed?</param>
-/// <param name="now">Should the send happen immediately rather than waiting for the next
-/// opportunity?</param>
+/// <param name="force">Sends the options even if they haven't changed.</param>
+/// <param name="now">Without this, the options are sent at most once a second.</param>
 void PumpGameopts(bool force, bool now)
 {
 	static int _last_pump_time = 0;
@@ -222,20 +198,16 @@ void PumpGameopts(bool force, bool now)
 	bool do_pump = false;
 	bool it_is_time = false;
 
-	/// if we didn't pump this second, we can consider pumping
 	if (time(NULL) - _last_pump_time != 0) {
 		it_is_time = true;
 	}
 
-	/// if it isn't time to pump, but we were told to pump, remember to do
-	/// so when time comes, regardless of if anything changed
 	if (!it_is_time) {
 		if (force) {
 			_need_to_pump = true;
 		}
 	}
 
-	/// if it is time to pump, or we were told to pump, do so
 	if (it_is_time || now) {
 		if (_need_to_pump) {
 			force = true;
@@ -314,10 +286,6 @@ void PumpGameopts(bool force, bool now)
 }
 
 
-/// <summary>
-/// Sends an encoded game options string to every player.
-/// </summary>
-/// <param name="options">The encoded option string to send.</param>
 void SendPublicGameopts(char const * options)
 {
 	GlobalPacketType packet;
@@ -335,11 +303,6 @@ void SendPublicGameopts(char const * options)
 }
 
 
-/// <summary>
-/// Sends an encoded game options string to one player.
-/// </summary>
-/// <param name="player">Name of the player to send the options to.</param>
-/// <param name="options">The encoded option string to send.</param>
 void SendPrivateGameopts(char const * player, char const * options)
 {
 	memset(&Session.GPacket, 0, sizeof(Session.GPacket));
@@ -359,15 +322,9 @@ void SendPrivateGameopts(char const * player, char const * options)
 
 
 /// <summary>
-/// Decodes a public game options string sent by the host.
-/// This routine applies the host's settings to the local session and refreshes the game
-/// options dialog to suit. When something material has changed, everybody's accept flag is
-/// cleared so that the players have to agree to the new terms. A player whose preferred
-/// color has been taken is quietly moved to the one the host assigned.
+/// Returns true if the map has changed. Any change of the options takes back the acceptance of the
+/// local player.
 /// </summary>
-/// <param name="options">The encoded option string as received.</param>
-/// <param name="name">Name of the player the options came from.</param>
-/// <returns>bool; Did the scenario change?</returns>
 bool DecodePubGameopt(char * options, char * name)
 {
 	static int _last_unit_count = -1;
@@ -391,6 +348,7 @@ bool DecodePubGameopt(char * options, char * name)
 
 	char *string = strdup(options);
 	char *token = string;
+	// "A" and 0 or 1: a player has changed whether they accept the options.
 	if (token[0] == 'A') {
 		int status = atol(&token[1]);
 		Net2SetAccept(name, status);
@@ -399,6 +357,7 @@ bool DecodePubGameopt(char * options, char * name)
 
 	DebugString("Decoding game options %s\n", options);
 
+	// The order has to match Net2EncodeGameopt.
 	token = strtok(token, ",");
 	if (token != NULL) {
 		Session.Options.UnitCount = atol(token);
@@ -459,7 +418,7 @@ bool DecodePubGameopt(char * options, char * name)
 		Seed = atol(token);
 	}
 
-	// The host's speed setting, which the match does not use; the match speed is a later field.
+	// Skip the game speed of the host. The game speed of the match follows below.
 	token = strtok(NULL, ",");
 
 	token = strtok(NULL, ",");
@@ -640,13 +599,8 @@ bool DecodePubGameopt(char * options, char * name)
 
 
 /// <summary>
-/// Fetches the number of starting positions a scenario offers.
-/// This routine is used to check that there is somewhere to put every player before a map is
-/// allowed into a multiplayer game.
+/// Returns the number of players that a map supports.
 /// </summary>
-/// <param name="index">Index into the multiplayer scenario list.</param>
-/// <returns>Returns with the number of start positions on the map. Zero is returned if the
-/// scenario could not be read.</returns>
 int RandomMapWaypointCount(int index)
 {
 	char wp[32];
@@ -667,6 +621,7 @@ int RandomMapWaypointCount(int index)
 			}
 		}
 
+		// The file of a random map has only the settings of the generator.
 		if (count == 0) {
 			count = ini.Get_Int("RandomMap", "NumPlayers", 0);
 		}
@@ -677,20 +632,12 @@ int RandomMapWaypointCount(int index)
 }
 
 
-/// <summary>
-/// Lets the host choose the scenario for the game.
-/// </summary>
-/// <returns>True when the player settled on a map.</returns>
 bool Scenario_Dialog(void)
 {
 	return(UI_Scenario_Dialog());
 }
 
 
-/// <summary>
-/// Puts the options every machine agreed on into the globals the simulation reads, so a match
-/// against other machines is played under one set of rules however it was set up.
-/// </summary>
 void Commit_Session_Specials(void)
 {
 	Special.IsHarvesterImmune = Session.Options.HarvTruce;
@@ -702,11 +649,6 @@ void Commit_Session_Specials(void)
 }
 
 
-/// <summary>
-/// Performs the last setup step before a multiplayer game begins.
-/// This routine copies the agreed session options into the globals the game logic actually
-/// reads, so that every machine starts the scenario with the same rules in force.
-/// </summary>
 void PregameSetup(void)
 {
 	Frame = 0;
@@ -718,13 +660,9 @@ void PregameSetup(void)
 
 
 /// <summary>
-/// Updates the map preview shown in a network game dialog.
-/// This routine is called whenever the selected scenario changes. A guest that does not have
-/// the scenario locally asks the host for a preview instead of building one, so the picture
-/// may not appear until that download arrives.
+/// Returns false if there is no preview. A guest who doesn't have the map then asks the host for
+/// the preview.
 /// </summary>
-/// <returns>bool; Was a preview built? None is built for a scenario this machine does not
-/// hold, or for a guest whose preview has not arrived from the host yet.</returns>
 bool Update_Network_Dialog_Preview(void)
 {
 	delete MultiplayerMapPreview;
@@ -774,12 +712,6 @@ bool Update_Network_Dialog_Preview(void)
 
 
 
-/// <summary>
-/// Receives the random map preview image from the host.
-/// This is the guest side of the preview handshake. The host is told that this machine is
-/// ready, the compressed preview file is downloaded, and the decompressed image becomes the
-/// preview shown in the multiplayer dialog.
-/// </summary>
 void Receive_Random_Map_Preview(void)
 {
 	Ipx.Set_Timing(50, -1, 5000);
@@ -815,6 +747,7 @@ void Receive_Random_Map_Preview(void)
 	int size = file.Size();
 	char * buffer = new char[size];
 	file.Read(buffer, size);
+	// The file starts with the size before compression.
 	int preview_size = ((int *)buffer)[0];
 
 	DebugString("Decompressing the preview image\n");
@@ -840,13 +773,6 @@ void Receive_Random_Map_Preview(void)
 }
 
 
-/// <summary>
-/// Sets the session's scenario information from the scenario list.
-/// An invalid index clears the selection. A missing scenario file leaves the previous
-/// selection unchanged and shows an error message.
-/// </summary>
-/// <param name="index">Index into the multiplayer scenario list.</param>
-/// <returns>bool; Was the scenario information set?</returns>
 bool Set_Scenario_Info_From_Index(int index)
 {
 	if (index < 0 || index >= Session.Scenarios.Count()) {
@@ -876,13 +802,6 @@ bool Set_Scenario_Info_From_Index(int index)
 }
 
 
-/// <summary>
-/// Sends the random map preview image to the guests.
-/// Only a generated map needs this -- an ordinary scenario's preview is built from the map
-/// file the guest already holds. The guests are put into preview receive mode and, once they
-/// have all answered, the compressed image is handed to the remote file sender.
-/// </summary>
-/// <remarks>Only the game host should call this routine.</remarks>
 void Send_Preview_To_Guests(void)
 {
 	CDTimerClass<SystemTimerClass> response_timer;
@@ -890,6 +809,7 @@ void Send_Preview_To_Guests(void)
 	if (MultiplayerMapPreview != NULL && stricmp(Session.ScenarioFileName, RANDOM_MAP_FILE_NAME) == 0 && Session.Players.Count() > 1) {
 		DebugString("Starting map preview upload\n");
 
+		// Tell the guests that a preview is coming.
 		GlobalPacketType packet;
 		memset(&packet, 0, sizeof(packet));
 		packet.Command = NET_PREVIEW_MODE;
@@ -908,6 +828,7 @@ void Send_Preview_To_Guests(void)
 		}
 
 		if (response_timer) {
+			// Wait until every guest is ready.
 			IPXAddressClass sender_address;
 			bool responses[MAX_PLAYERS];
 			memset(responses, 0, sizeof(responses));
@@ -943,6 +864,7 @@ void Send_Preview_To_Guests(void)
 				if (MultiplayerMapPreview != NULL) {
 					DebugString("Creating low-res preview image\n");
 
+					// Compress the preview and send it.
 					int size = 0;
 					unsigned * preview = MultiplayerMapPreview->Create_Paletted_Preview(64, size);
 					DebugString("Preview size is %d bytes\n", size);
@@ -979,14 +901,8 @@ void Send_Preview_To_Guests(void)
 
 
 /// <summary>
-/// Fetches a digest string for the current random map seed.
-/// A generated map has no file to checksum, so this routine builds the identity string that
-/// stands in for one. It is what lets the multiplayer scenario checks tell one generated map
-/// from another. The map description is deliberately left out -- renaming a map does not
-/// make it a different map.
+/// The description and UseTransitions don't change the digest.
 /// </summary>
-/// <param name="digest">Buffer to fill in with the digest string.</param>
-/// <param name="bufsize">Size of the destination buffer.</param>
 void CalcRandomMapDigest(char * digest, int bufsize)
 {
 	unsigned char * data;
@@ -999,7 +915,6 @@ void CalcRandomMapDigest(char * digest, int bufsize)
 
 	memcpy(description, RandomMapGen.SeedData.MapDescription, sizeof(description));
 
-	/// Hash all of SeedData except UseTransitions
 	data = (unsigned char *)&RandomMapGen.SeedData.Biome;
 	size = (sizeof(RandomMapGen.SeedData) - offsetof(MapSeedClass, Biome) - sizeof(RandomMapGen.SeedData.UseTransitions));
 	memset(RandomMapGen.SeedData.MapDescription, '\0', sizeof(description));
@@ -1033,13 +948,8 @@ void CalcRandomMapDigest(char * digest, int bufsize)
 
 
 /// <summary>
-/// Creates a new random map for a multiplayer game.
-/// This routine prompts the host with the random map generator, saves the resulting seed out
-/// under the random map file name, and makes sure the map has an entry in the scenario list
-/// so that it can be picked like any other map.
+/// Returns the index of the map in Session.Scenarios, or 0 if the player cancels.
 /// </summary>
-/// <returns>Returns with the scenario list index of the random map. Zero is returned if the
-/// player backed out of the generator.</returns>
 int CreateRandomMap(void)
 {
 	int result;

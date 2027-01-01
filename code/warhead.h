@@ -26,18 +26,19 @@
  *                                                                                             *
  *                  Last Update : May 17, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
 
 #include "abstype.h"
+#include "armortype.h"
 #include "typelist.h"
 
 #include "armor.hh"
+#include "rtti.hh"
 
 class AnimTypeClass;
+class ObjectClass;
 class ParticleSystemTypeClass;
 
 /**********************************************************************
@@ -67,30 +68,40 @@ class WarheadTypeClass : public AbstractTypeClass
 		static WarheadTypeClass *Find_Or_Make(const char *name);
 		static WarheadTypeClass *From_Name(char const * name);
 
-		/*
-		 * This is the chance, per point of damage inflicted, that the blast will crater the
-		 * ground beneath it. The damage must first exceed the DeformThreshhold before the
-		 * roll is made at all.
-		 */
+		double Modifier_Against(ArmorType armor) const;
+
+		double Kind_Modifier(RTTIType kind) const;
+
+		double Modifier_Against(ObjectClass const & target) const;
+
+		bool May_Fire_At(ArmorType armor) const;
+		bool May_Acquire(ArmorType armor) const;
+		bool May_Retaliate_Against(ArmorType armor) const;
+
+		bool Is_Organic(void) const;
+
+		// 0 to 1. Chance per 100 points of damage to deform the ground.
 		double Deform;
 
 		/*
 		**	The warhead damage is reduced depending on the the type of armor the
 		**	defender has. This table is what gives weapons their "character".
 		*/
-		double Modifier[ARMOR_COUNT];
+		ArmorModifiers Modifiers;
 
-		/*
-		 * This is the fraction of the damage that reaches an infantryman who is lying prone,
-		 * where one means full damage. A prone infantryman still always takes at least one
-		 * point of damage, however small the fraction.
-		 */
+		double InfantryModifier;
+		double VehicleModifier;
+		double AircraftModifier;
+		double BuildingModifier;
+		double TerrainModifier;
+
+		ArmorForceFire ForceFire;
+		ArmorPassiveAcquire PassiveAcquire;
+		ArmorRetaliate Retaliate;
+
 		double ProneDamage;
 
-		/*
-		 * Damage at or below this amount will never crater the ground, however lucky the
-		 * Deform roll would have been.
-		 */
+		// Only more damage than this deforms the ground.
 		int DeformThreshhold;
 
 		/*
@@ -111,35 +122,35 @@ class WarheadTypeClass : public AbstractTypeClass
 		*/
 		int SpreadFactor;
 
-		/*
-		 * This is how long, expressed in game frames, an infantryman caught by a "webby"
-		 * warhead stays paralyzed and struggling.
-		 */
+		// Radius of the damage in cells. If this is negative, SpreadFactor is used instead.
+		double CellSpread;
+
+		// Part of the damage that is left at the edge of CellSpread, normally 0 to 1.
+		double PercentAtMax;
+
+		// Chances for each cell in the radius, 0 to 1. PercentAtMax is the part that is left at the edge.
+		double ScorchChance;
+		double ScorchPercentAtMax;
+		double CraterChance;
+		double CraterPercentAtMax;
+		double CellAnimChance;
+		double CellAnimPercentAtMax;
+
+		// If this is empty, Rule->OnFire is used.
+		TypeList<AnimTypeClass const *> CellAnim;
+
+		// In frames.
 		int WebDuration;
 
-		/*
-		 * The web duration is randomly adjusted by up to this many frames in either
-		 * direction, so that a group of webbed infantry does not break free all at once.
-		 */
+		// In frames, added or subtracted at random.
 		int WebDurationVariation;
 
-		/*
-		 * This is the radius, expressed in cells, of the area that a "webby" warhead covers
-		 * with web when it detonates.
-		 */
+		// In cells.
 		int WebRadius;
 
-		/*
-		 * This is the percentage of its speed that a limpet drone robs from the object it
-		 * attaches to (0 - 100), slowing its body and turret rotation by the same amount.
-		 * A value of zero means this warhead carries no limpet at all.
-		 */
+		// Percent that the victim gets slower.
 		unsigned int LimpetFactor;
 
-		/*
-		 * Pointer to the particle system this warhead releases where it detonates. A "webby"
-		 * warhead spawns one in every cell it webs. If NULL, then no particles are released.
-		 */
 		ParticleSystemTypeClass *Particle;
 
 		/*
@@ -147,11 +158,6 @@ class WarheadTypeClass : public AbstractTypeClass
 		*/
 		bool IsWallDestroyer;
 
-		/*
-		 * If this warhead entangles infantry in a web rather than damaging them, then this
-		 * flag will be true. Everything caught within the WebRadius is paralyzed and left
-		 * struggling for the duration, and takes no damage at all.
-		 */
 		bool IsWebby;
 
 		/*
@@ -164,62 +170,32 @@ class WarheadTypeClass : public AbstractTypeClass
 		*/
 		bool IsTiberiumDestroyer;
 
-		/*
-		**	Only effective against infantry?
-		*/
-		bool IsOrganic;
+		std::optional<bool> Organic;
 
-		/*
-		 * If this warhead sets what it hits alight, then this flag will be true. A terrain
-		 * object struck by it catches fire, and a building shows pieces of flame as it
-		 * drops through a damage level.
-		 */
+		// Sets trees on fire and lets damaged buildings burn.
 		bool IsSparky;
 
-		/*
-		 * If this warhead burns rather than blasts, then this flag will be true. Fire melts
-		 * the ice it lands on, but it cannot bring down a destroyable cliff, so the attack
-		 * cursor will not offer one as a target.
-		 */
 		bool IsFire;
 
-		/*
-		 * If this warhead throws up a splash when it strikes water, then this flag will be
-		 * true. Such a blast picks its animation from the splash list in the rules rather
-		 * than from its own explosion set.
-		 */
+		// Plays a splash on water.
 		bool IsConventional;
 
-		/*
-		 * If this warhead rocks the vehicles caught in the blast, then this flag will be
-		 * true. Everything within three cells is tipped by the explosion, with the force
-		 * scaled by the damage -- a weak enough blast rocks nothing at all.
-		 */
 		bool IsRocker;
 
-		/*
-		 * If this warhead lights up the terrain around the blast, then this flag will be
-		 * true. The explosion drops a spotlight whose size grows with the damage.
-		 */
 		bool IsBright;
 
-		/*
-		 * If this warhead detonates as an electromagnetic pulse rather than as a blast, then
-		 * this flag will be true. Its impact animation is also picked at random rather than
-		 * chosen according to the strength of the damage.
-		 */
+		// The damage is the duration in frames, SpreadFactor the radius in cells.
 		bool IsEMEffect;
 
-		/*
-		 * If this warhead is what the veins and the veinhole monster attack with, then this
-		 * flag will be true. Such damage arrives with no source object, so a unit hurt by it
-		 * retaliates against the veinhole that owns the veins it is standing in.
-		 */
 		bool IsVeinhole;
 
-		/*
-		 * The minimum damage something using this warhead can deal. Negative means to use Rule->MinDamage.
-		 */
+		// Explosions on the ground also damage units in the air.
+		bool IsVolumetric;
+
+		// Measures the distance for the damage from the center of the cell.
+		bool IsSnapToCellCenter;
+
+		// -1 uses Rule->MinDamage.
 		int MinDamage;
 		bool IsAffectsAllies;
 };

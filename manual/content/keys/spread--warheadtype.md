@@ -1,22 +1,24 @@
 ---
 key: Spread
 scope: warheadtype
-label: Damage falloff
-see_also: ["system:emp-pulse"]
+label: Warheads
+summary: How slowly the damage drops with the distance from the explosion.
+section: warheads#explosion-damage
+see_also: [CellSpread]
 when_omitted:
   kind: value
   value: "1"
 ---
 
-`Spread` sets how slowly a blast's damage thins with distance from the point of impact. A larger value carries more of the damage to targets further out; it does not add damage.
+The damage is divided by a number that grows with the distance:
 
-`Spread` does not set how far a blast reaches. An ordinary blast damages objects within a cell and a half of the impact whatever this value is. [How distance thins the damage](/systems/warheads/#how-distance-thins-the-damage) gives the distances at which damage drops for a given `Spread`.
-
-An [`EMEffect=yes`](/keys/emeffect/) warhead also uses this value as [the pulse radius in cells](/systems/emp-pulse/#firing-a-pulse), so a pulse's reach and its damage falloff cannot be set separately.
-
-```ini title="rules.ini"
-[MyPulseWH] ; a WarheadType with EMEffect=yes
-Spread=4 ; the pulse reaches four cells out from its center
+```text
+divisor = distance in leptons / (3 × Spread), rounded down, from 1 to 16
+damage  = full damage / divisor, rounded down
 ```
 
-The computer also scales its rating of a weapon's strength against armor and against infantry by this value. At `Spread=0` both ratings are zero. A computer-built vehicle or infantryman whose primary weapon uses such a warhead, and cannot fire at aircraft, then waits near the center of its base instead of in one of the four zones around it.
+A cell is 256 leptons. With `Spread=0`, the distance is divided by `2`. With a negative value, the damage is the same at every distance.
+
+With [`CellSpread`](/keys/cellspread/), `Spread` has no effect on the damage.
+
+If the warhead has [`EMEffect=yes`](/keys/emeffect/), `Spread` is the radius of the [EMP](/systems/emp-pulse/) in cells.

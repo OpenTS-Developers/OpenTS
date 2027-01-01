@@ -1,5 +1,5 @@
 ---
-title: Settle a repeated INI section or key instead of stopping on it
+title: Fix lost settings when a section appears twice in an INI file
 category: fix
 release: 0.2.0
 targets:
@@ -9,8 +9,8 @@ targets:
 credit: [ZivDero]
 ---
 
-A section that appears twice in one file is now read as one section, with the keys of both blocks. The two blocks used to be kept as separate copies, and the keys of one of them could not be read. The stock `nod10a` mission contains `[HMEC]` twice and lost one of its two keys.
+If a section appears twice in the same file, the game now [reads both as one](/formats/ini-syntax/#repeats-and-later-files). Before, the settings from one of them were lost. This happened to one of the two settings of `[HMEC]` in the original mission `nod10a`.
 
-A key assigned twice in one section now takes the later value and moves to the end of its section, as a key overridden by a later file already did. In a numbered list such as `[VehicleTypes]`, only one copy of the entry now remains, so the entries that followed its first appearance each move up by one.
+If a setting appears twice in a section, the later value is used, and the setting moves to the end of the section. This was already the case when a later file replaced a setting. In a numbered list such as `[VehicleTypes]`, only one of the two entries is left, so all entries after the first one move up by one.
 
-A Debug build used to stop on an assertion at either kind of repeat. It now continues, and a repeat within one file is written to the debug log with the file and section, and the key for a repeated key.
+A Debug build stopped with an assertion in both cases. Now it continues, and the debug log shows the file, the section and the repeated setting.

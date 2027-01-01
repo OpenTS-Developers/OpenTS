@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 17, 1994   [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -56,12 +54,7 @@ class StageClass {
 		*/
 		int Rate;
 
-		/*
-		 * This is the amount that the stage advances by whenever the timer expires. It is
-		 * normally one, but a negative step runs the animation backwards and a step of
-		 * zero holds it on whatever stage it had reached.
-		 */
-		int Step;
+		int Step;	// Added to Stage when Timer runs out.
 
 	public:
 		StageClass(void) : Stage(0), Timer(0), Rate(0), Step(1) {};
@@ -72,11 +65,11 @@ class StageClass {
 		void Set_Stage(int stage) {Stage = stage;};
 		void Set_Rate(int rate) {Timer = rate; Rate = rate;};
 		void Set_Step(int step) {Step = step;};
+		// These don't restart the timer.
 		void Adjust_Rate(int rate) {if (rate != Rate) Rate = rate;}
 		void Just_Set_Rate(int rate) {Rate = rate;}
 		void AI(void) {};
 
-		// Carries the animation stage to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

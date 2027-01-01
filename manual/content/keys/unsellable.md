@@ -1,14 +1,14 @@
 ---
 key: Unsellable
-summary: Prevents the player from selling the BuildingType's structures.
-see_also: ["system:walls-and-gates"]
+summary: Prevents players from selling the building.
+section: production#selling
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`Unsellable=yes` stops the player from selling any structure of this type. The sell cursor is never offered over it.
+The AI can still sell it, and so can the trigger action [Sell building](/mapping/actions/taction-sell-attached/).
 
-The flag does not stop sales the game starts itself. A computer house sells unsellable structures like any other, including when it sells off its whole base, and so does the [Sell building](/mapping/actions/taction-sell-attached/) trigger action.
+It also works for walls. If several types of walls have the same [`ToOverlay`](/keys/tooverlay/), only the setting of the first one in `[BuildingTypes]` is used. Players can still place a gate or wall tower on such a wall, but then the wall stays under it.
 
-The flag also covers wall segments. A segment can be sold, or cleared for a new segment, gate or tower, only if the first BuildingType whose [`ToOverlay`](/keys/tooverlay/) lays its overlay is sellable. When several BuildingTypes lay the same overlay, only the one declared first counts. [Walls and gates](/systems/walls-and-gates/#crushing-clearing-and-selling) covers selling and clearing walls.
+It has no effect on [upgrades](/keys/powersupbuilding/). Set it on the building that they are placed on.

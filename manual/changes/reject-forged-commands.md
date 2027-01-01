@@ -1,5 +1,5 @@
 ---
-title: Reject multiplayer commands the interface would refuse
+title: Fix cheating with forbidden commands in network games
 category: fix
 release: 0.2.0
 targets:
@@ -13,8 +13,18 @@ credit:
 - ZivDero
 ---
 
-In a network game, most interface rules were checked only on the machine of the player who gave the order. A modified game could therefore place buildings far from its base or under the shroud, drop a finished vehicle onto any cell, and start production without its prerequisites. It could also sell other players' walls and `Unsellable=yes` buildings, order a silo to launch without a charged superweapon, and break fixed alliances. Every machine now applies these rules when the command runs and ignores a command that breaks one. A command that an unmodified game cannot send also shows every player a message naming its sender.
+In a network game, many rules for commands were only checked on the computer of the player who gave a command. So a player with a modified program could:
 
-A modified game could remove any other player from a network match with a single departure report. A player is now removed only once more than half of the other players in the match have reported the departure.
+- place buildings far away from the base or under the shroud
+- place a finished vehicle on any cell
+- build something without its prerequisites
+- sell walls of other players, and buildings with `Unsellable=yes`
+- launch a missile without a charged superweapon
+- break fixed alliances
+- remove any other player from the match
+- change the special rules of the match for everyone
+- place animations that do damage anywhere on the map
 
-A modified game could also change the special game rules for everyone or place damaging animations anywhere on the map. In a network game these commands are now ignored, because no copy of the game sends them.
+Now every computer [checks the commands](/systems/network-packet-validation/#rules-for-each-command) when they are executed and ignores those that aren't allowed. If an unmodified game can't send such a command, all players see a message with the name of the sender.
+
+A player is now only removed from the match when more than half of the other players have reported that this player is gone.

@@ -16,8 +16,6 @@
 #include <string_view>
 #include <vector>
 
-// The proto3 wire encoding: varints, zigzag, fixed values, field writers that emit the canonical
-// form, and a bounded field reader for untrusted input.
 
 namespace ProtoWire
 {
@@ -28,7 +26,7 @@ namespace ProtoWire
 		VARINT = 0,
 		FIXED64 = 1,
 		LENGTH = 2,
-		GROUP_START = 3,
+		GROUP_START = 3, // No longer used in protobuf. We treat groups as an error.
 		GROUP_END = 4,
 		FIXED32 = 5,
 	};
@@ -46,11 +44,10 @@ namespace ProtoWire
 	void Put_Fixed32(Bytes & out, std::uint32_t value);
 	void Put_Fixed64(Bytes & out, std::uint64_t value);
 
-	// For a writer that must not allocate, such as a crash handler.
 	bool Put_Text_Field(std::span<std::uint8_t> buffer, std::size_t & offset, std::uint32_t field, std::string_view text);
 
-	// Appends fields in canonical form. A plain scalar writer leaves out a zero, false, or empty
-	// value; a Present writer always writes it, for fields with presence and oneof members.
+	// As in proto3, a value of 0 or an empty one isn't written. The functions with Present_ in
+	// their name always write it.
 	class WireWriter
 	{
 		public:
@@ -58,7 +55,6 @@ namespace ProtoWire
 
 			void Tag(std::uint32_t field, WireType type);
 
-			// Enum fields use the Int32 writers.
 			void Uint(std::uint32_t field, std::uint64_t value);
 			void Int32(std::uint32_t field, std::int32_t value);
 			void Int64(std::uint32_t field, std::int64_t value);
@@ -72,7 +68,6 @@ namespace ProtoWire
 			void Blob(std::uint32_t field, ByteSpan value);
 			void String(std::uint32_t field, std::string_view value);
 
-			// Do not use float or double fields in data whose bytes must match across machines.
 			void Float(std::uint32_t field, float value);
 			void Double(std::uint32_t field, double value);
 
@@ -91,7 +86,6 @@ namespace ProtoWire
 			void Present_Blob(std::uint32_t field, ByteSpan value);
 			void Present_String(std::uint32_t field, std::string_view value);
 
-			// A packed repeated field; an empty list writes nothing.
 			void Packed_Uint32(std::uint32_t field, std::span<std::uint32_t const> values);
 			void Packed_Uint64(std::uint32_t field, std::span<std::uint64_t const> values);
 			void Packed_Int32(std::uint32_t field, std::span<std::int32_t const> values);
@@ -106,7 +100,6 @@ namespace ProtoWire
 			void Packed_Float(std::uint32_t field, std::span<float const> values);
 			void Packed_Double(std::uint32_t field, std::span<double const> values);
 
-			// A message field from its encoded body, left out when empty unlike Present_Message.
 			void Message(std::uint32_t field, ByteSpan body);
 			void Present_Message(std::uint32_t field, ByteSpan body);
 
@@ -124,16 +117,14 @@ namespace ProtoWire
 
 	enum class WireError : std::uint8_t {
 		NONE,
-		TRUNCATED,        // a varint, fixed value, or length runs past the input
-		VARINT_TOO_LONG,  // more than MAX_VARINT_SIZE bytes, or a value past 64 bits
-		BAD_FIELD_NUMBER, // zero, or past MAX_FIELD_NUMBER
-		GROUP,            // wire type 3 or 4
-		BAD_WIRE_TYPE,    // wire type 6 or 7
+		TRUNCATED,
+		VARINT_TOO_LONG,
+		BAD_FIELD_NUMBER,
+		GROUP,
+		BAD_WIRE_TYPE,
 	};
 
 	struct WireField {
-		// The accessors convert Value without checking Type; the caller checks the wire type first.
-		// Fixed and sfixed fields use the Uint and Int accessors of their width.
 		std::uint32_t As_Uint32(void) const { return(std::uint32_t(Value)); }
 		std::uint64_t As_Uint64(void) const { return(Value); }
 		std::int32_t As_Int32(void) const { return(std::int32_t(std::uint32_t(Value))); }
@@ -146,13 +137,11 @@ namespace ProtoWire
 
 		std::uint32_t Number = 0;
 		WireType Type = WireType::VARINT;
-		std::uint64_t Value = 0;     // varint and fixed values
-		ByteSpan Body;               // length-delimited values
-		ByteSpan Encoded;            // the whole field as read, tag included
+		std::uint64_t Value = 0;
+		ByteSpan Body;		// For LENGTH. All other types use Value.
+		ByteSpan Encoded;	// The whole field with its number and type.
 	};
 
-	// Reads the fields of one message from untrusted bytes. Next returns false at the end of the
-	// input and on the first malformed field, which Error then names.
 	class WireReader
 	{
 		public:
@@ -168,14 +157,10 @@ namespace ProtoWire
 			WireError Failure;
 	};
 
-	// Reads one varint at offset, advancing it. Returns the error, or NONE on success.
 	WireError Read_Varint(ByteSpan data, std::size_t & offset, std::uint64_t & value);
 
-	// Appends a repeated uint32 field's values, packed or not; false on a malformed body.
 	bool Read_Repeated_Uint32(WireField const & field, std::vector<std::uint32_t> & values);
 
-	// Appends a repeated numeric field's values, packed or not, without zigzag decoding or bit casts;
-	// false on a malformed body or another wire type.
 	bool Read_Repeated_Varint(WireField const & field, std::vector<std::uint64_t> & values);
 	bool Read_Repeated_Fixed32(WireField const & field, std::vector<std::uint32_t> & values);
 	bool Read_Repeated_Fixed64(WireField const & field, std::vector<std::uint64_t> & values);

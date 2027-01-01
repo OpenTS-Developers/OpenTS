@@ -1,11 +1,15 @@
 ---
 import { render } from 'astro:content';
+import { Code } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Breadcrumb from './Breadcrumb.astro';
 import Feedback from './Feedback.astro';
+import InlineText from './InlineText.astro';
 import LifecycleHistory from './LifecycleHistory.astro';
 import RelatedResources from './RelatedResources.astro';
 import {
 	enumForParameterType,
+	parameterTypeNote,
 	type LifecycleEntityType,
 	triggersByKind,
 	type TriggerRecord,
@@ -19,12 +23,6 @@ import { cachedCollection } from '../lib/collections';
 interface Props { record: TriggerRecord }
 const { record } = Astro.props;
 
-/* Caveats and valid values name keys, values and section headings constantly, so
-   they carry inline code. Nothing else in them is Markdown: a link belongs in the
-   body or in related, where a reader can see where it goes. */
-const codeSpans = (text: string) => text.split(/`([^`]+)`/g)
-	.map((part, index) => ({ code: index % 2 === 1, text: part }))
-	.filter((part) => part.text !== '');
 const entityType = record.kind.slice(0, -1) as Extract<LifecycleEntityType, 'action' | 'event' | 'mission'>;
 const authored = (await cachedCollection('scripting')).find(
 	(entry) => entry.data.type === entityType && entry.data.id === record.id,
@@ -40,12 +38,18 @@ const attachmentNames = typeof record.attaches_to === 'string'
 const attachment = attachmentNames.length > 1
 	? `${attachmentNames.slice(0, -1).join(', ')} or ${attachmentNames[attachmentNames.length - 1]}`
 	: attachmentNames[0] ?? 'none';
+// Most actions need no attachment, but an event without one never makes the game examine its trigger.
+const showAttachment = record.kind === 'events' || attachmentNames.length > 0;
 const siblings = triggersByKind(record.kind);
 const position = siblings.findIndex((entry) => entry.id === record.id);
 const previous = position > 0 ? siblings[position - 1] : null;
 const next = position + 1 < siblings.length ? siblings[position + 1] : null;
 const summary = authored?.data.summary ?? record.editor_description;
 const description = summary ?? UI.scripting.pageDescription(record.index, record.id);
+// A page with an example of its own doesn't show the generated line, which can't know every special case.
+const syntaxLine = record.ini_example && !authored?.body?.split(/\r?\n/).includes(record.ini_example.section)
+	? `${record.ini_example.section}\n${record.ini_example.line}`
+	: null;
 const related = await relatedResourcesFor(
 	{ type: entityType, id: record.id },
 	authored?.data.related ?? [],
@@ -60,48 +64,44 @@ const pageHeadings = [
 ---
 
 <StarlightPage frontmatter={{ title, description, tableOfContents: pageHeadings.length > 0 ? undefined : false }} headings={pageHeadings}>
+	<Breadcrumb crumbs={[
+		{ label: UI.navigation.mapping, href: '/mapping/' },
+		{ label: UI.navigation[record.kind], href: `/mapping/${record.kind}/` },
+	]} />
 	<LifecycleHistory reference={{ type: entityType, id: record.id }} showHistory={false} />
+	{/* The spaces keep labels and values apart in search excerpts. */}
+	<dl class="ots-keyspec">
+		<div><dt>{UI.scripting.number}</dt>{' '}<dd><code>{record.index}</code></dd></div>{' '}
+		<div>
+			<dt>{record.parameters.length === 1 ? UI.scripting.parameter : UI.scripting.parameters}</dt>{' '}
+			<dd>{record.parameters.length === 0 && UI.scripting.none}{record.parameters.map((parameter, index) => {
+				const linkedEnum = enumForParameterType(parameter.type);
+				const type = linkedEnum ? '' : parameterTypeNote(parameter);
+				return <>{index > 0 && ', '}{linkedEnum ? <a href={withBase(`/reference/enums/${linkedEnum.slug}/`)}>{parameter.name}</a> : parameter.name}{type && ` (${type})`}</>;
+			})}</dd>
+		</div>{' '}
+		{showAttachment && <div><dt>{UI.scripting.attachment}</dt>{' '}<dd>{attachment}</dd></div>}
+	</dl>
 	{summary && <p class="ots-lede">{summary}</p>}
-	<div class="ots-spec"><div class="ots-spec-head">{UI.scripting.editorData}</div><dl>
-		<dt>Numeric ID</dt><dd><code>{record.index}</code></dd>
-		<dt>Engine ID</dt><dd data-pagefind-weight="10"><code>{record.id}</code></dd>
-		<dt>Editor name</dt><dd>{record.editor_name ?? <span class="ots-unknown">{UI.omission.notDocumented}</span>}</dd>
-		<dt>Need token</dt><dd><code>{record.need}</code></dd>
-		<dt>Parameters</dt><dd>
-			{record.parameters.length ? (
-				<ol class="ots-parameter-list">
-					{record.parameters.map((parameter) => {
-						const linkedEnum = enumForParameterType(parameter.type);
-						return <li><strong>{parameter.name}</strong>{linkedEnum ? <a href={withBase(`/reference/enums/${linkedEnum.slug}/`)}><code>{parameter.type}</code></a> : <code>{parameter.type}</code>}</li>;
-					})}
-				</ol>
-			) : UI.scripting.none}
-		</dd>
-		{record.kind !== 'missions' && <><dt>Attachment</dt><dd>{attachment}</dd></>}
-	</dl></div>
 
-	{record.ini_example && (
-		<div class="ots-spec ots-ini-example" aria-label={UI.scripting.iniExample}>
-			<div class="ots-spec-head">{UI.scripting.iniExample}</div>
-			<pre><code>{`${record.ini_example.section}\n${record.ini_example.line}`}</code></pre>
-		</div>
-	)}
+	{syntaxLine && <Code lang="ini" title={UI.scripting.exampleFile} code={syntaxLine} />}
 
 	{authored && (
 		<>
 			{AuthoredContent && <AuthoredContent />}
-			{authored.data.valid_values.length > 0 && <><h2 id="valid-values">Valid values</h2><ul class="ots-scripting-values">{authored.data.valid_values.map((value) => <li>{codeSpans(value).map((part) => part.code ? <code>{part.text}</code> : part.text)}</li>)}</ul></>}
-			{authored.data.caveats.length > 0 && <div class="ots-aside ots-aside-warn ots-scripting-caveats"><div class="ots-aside-title">Caveats</div><ul>{authored.data.caveats.map((caveat) => <li>{codeSpans(caveat).map((part) => part.code ? <code>{part.text}</code> : part.text)}</li>)}</ul></div>}
+			{authored.data.valid_values.length > 0 && <><h2 id="valid-values">Valid values</h2><ul class="ots-scripting-values">{authored.data.valid_values.map((value) => <li><InlineText text={value} /></li>)}</ul></>}
+			{authored.data.caveats.length > 0 && <div class="ots-aside ots-aside-warn ots-scripting-caveats"><div class="ots-aside-title">Caveats</div><ul>{authored.data.caveats.map((caveat) => <li><InlineText text={caveat} /></li>)}</ul></div>}
 
 		</>
 	)}
 
 	<RelatedResources resources={related} />
 	<LifecycleHistory reference={{ type: entityType, id: record.id }} showBadges={false} />
+	<p class="ots-engine-id">{UI.scripting.engineId}{' '}<code data-pagefind-weight="10">{record.engine_id ?? record.id}</code></p>
 
 	<nav class="ots-detail-nav" aria-label="Adjacent entries">
 		{previous ? <a href={withBase(`/mapping/${record.kind}/${previous.route_id}/`)}>&larr; {previous.index}: {previous.editor_name}</a> : <span />}
-		<a href={withBase(`/mapping/${record.kind}/`)}>All {record.kind}</a>
+		<a href={withBase(`/mapping/${record.kind}/`)}>{UI.navigation[record.kind]}</a>
 		{next ? <a href={withBase(`/mapping/${record.kind}/${next.route_id}/`)}>{next.index}: {next.editor_name} &rarr;</a> : <span />}
 	</nav>
 	<Feedback title={title} path={`/mapping/${record.kind}/${record.route_id}/`} />

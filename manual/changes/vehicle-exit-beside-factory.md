@@ -1,5 +1,5 @@
 ---
-title: Place vehicles beside a factory without WeaponsFactory
+title: Vehicle factories without WeaponsFactory put vehicles on a free cell beside them
 category: feature
 release: 0.3.0
 targets:
@@ -13,6 +13,6 @@ credit:
 - ZivDero
 ---
 
-A `Factory=UnitType` structure without `WeaponsFactory=yes` now places each vehicle on a free cell beside its footprint that the vehicle can stand on, starting on the side facing the rally point. The vehicle then heads for the rally point. When no cell is free, the vehicle stays finished and leaves as soon as one is free.
+A building with `Factory=UnitType` and without [`WeaponsFactory=yes`](/keys/weaponsfactory/) now puts each finished vehicle on a free cell [next to it](/systems/production/#vehicles) where the vehicle can stand, if possible on the side of the rally point. The vehicle then drives to the rally point. If there is no free cell, it waits until there is one.
 
-Every vehicle factory in the game's rules sets `WeaponsFactory=yes`, so the change affects only modified rules.
+This only affects mods, because all original vehicle factories have `WeaponsFactory=yes`.

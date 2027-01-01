@@ -123,7 +123,7 @@ TEST_CASE("input given one byte at a time inflates to the same data")
 }
 
 
-TEST_CASE("inflate stops at its output limit and refuses broken data")
+TEST_CASE("inflate stops at its output limit and rejects broken data")
 {
 	ByteVector const data(100000, 'x');
 	ByteVector packed;
@@ -162,7 +162,7 @@ TEST_CASE("an inflater counts the input it used and leaves bytes after the strea
 }
 
 
-TEST_CASE("a lowered output limit refuses any further output")
+TEST_CASE("a lowered output limit rejects any further output")
 {
 	DeflaterClass deflater;
 	ByteVector packed;

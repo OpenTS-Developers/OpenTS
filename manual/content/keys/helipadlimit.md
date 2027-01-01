@@ -1,11 +1,11 @@
 ---
 key: HelipadLimit
-summary: Parsed ceiling on helipads that the engine never uses.
+summary: Does nothing. The AI normally plans 2 to 4 helipads, at random.
 no_effect: true
-see_also: ["system:ai-base-building", HelipadRatio, Helipad]
+see_also: ["system:ai-base-building", Helipad]
 when_omitted:
   kind: value
   value: "5"
 ---
 
-No maximum applies to the helipads a computer house builds. The number is decided when [the base plan is assembled](/systems/ai-base-building/#building-the-plan): each [`Helipad=yes`](/keys/helipad/) type the plan takes is added a random number of extra times.
+This is the number for each building with [`Helipad=yes`](/keys/helipad/) in its [base plan](/systems/ai-base-building/#base-plan).

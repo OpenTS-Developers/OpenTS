@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 8, 1994   [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -37,7 +35,7 @@
 class SoundControlsClass
 {
 	enum SoundControlsClassEnums {
-		VOLUME_LEVELS=10				/// Number of steps on the volume sliders.
+		VOLUME_LEVELS=10				// Number of steps on the volume sliders.
 	};
 
 	public:

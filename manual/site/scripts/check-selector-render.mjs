@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const html = (relative) => readFileSync(resolve('dist', relative), 'utf8');
@@ -10,18 +10,22 @@ const rejectText = (source, text, context) => {
 };
 
 const direct = html('keys/aa/index.html');
-requireText(direct, '<dt>Section</dt><dd><code>[&lt;ObjectType ID&gt;]</code></dd>', 'Direct key specification');
+requireText(direct, '<dt>Section</dt> <dd><code>[&lt;ObjectType ID&gt;]</code></dd>', 'Direct key specification');
 rejectText(direct, 'Loaded through', 'Direct key specification');
 rejectText(direct, 'Image ID: Image= value; ObjectType ID when omitted', 'Direct key specification');
 
-const image = html('keys/fireangle/index.html');
-requireText(image, '<dt>Section</dt><dd><code>[&lt;Image ID&gt;]</code><small>Image ID: Image= value; ObjectType ID when omitted</small></dd>', 'Image key specification');
-requireText(image, '<th>Order</th><th>File</th><th>Section</th>', 'Secondary read table');
-requireText(image, '<code>[&lt;ObjectType ID&gt;]</code>', 'Secondary direct read');
+const image = html('keys/activeanim/index.html');
+requireText(image, '<dt>Section</dt> <dd><code>[&lt;Image ID&gt;]</code> <small>Image ID: Image= value; ObjectType ID when omitted</small></dd>', 'Image key specification');
+
+const twoReads = html('keys/fireangle/index.html');
+requireText(twoReads, '<dt>File</dt> <dd><code>rules.ini</code>, <code>art.ini</code></dd>', 'Files of a key with two reads');
+requireText(twoReads, '<dt>Section</dt> <dd><code>[&lt;ObjectType ID&gt;]</code>, <code>[&lt;Image ID&gt;]</code></dd>', 'Sections of a key with two reads');
+requireText(twoReads, '<th>Order</th><th>File</th><th>Section</th>', 'Secondary read table');
+requireText(twoReads, '<small>Image ID: Image= value; ObjectType ID when omitted</small>', 'Secondary read table');
 
 const art = html('reference/art/buildingtype/index.html');
-requireText(art, 'Image-selected sections only', 'Art reference filter');
-requireText(art, '<th>Image-selected section</th>', 'Art reference table');
+requireText(art, 'Only settings in the section that Image names', 'Art reference filter');
+requireText(art, '>Image section</th>', 'Art reference table');
 requireText(art, 'data-via-image="yes"', 'Art reference table');
 requireText(art, 'data-via-image="no"', 'Art reference table');
 
@@ -42,10 +46,12 @@ requireText(map, '<code>Theater</code>', 'Merged map section');
 
 const pilot = html('systems/base-adjacency/index.html');
 requireText(pilot, '<figure class="frame has-title not-content"><figcaption class="header"><span class="title">rules.ini</span></figcaption>', 'Pilot INI frame');
-requireText(pilot, 'BaseNormal=no', 'Pilot INI frame');
-requireText(pilot, 'Adjacent=5', 'Pilot INI frame');
-requireText(pilot, '<aside aria-label="Adjacent zero still permits contact" class="starlight-aside starlight-aside--note">', 'Pilot aside');
-rejectText(pilot, ':::note', 'Pilot aside');
+requireText(pilot, 'BaseNormal=yes', 'Pilot INI frame');
+requireText(pilot, 'Adjacent=3', 'Pilot INI frame');
+
+const aside = html('keys/powersuptolevel/index.html');
+requireText(aside, '<aside aria-label="Danger" class="starlight-aside starlight-aside--danger">', 'Aside');
+rejectText(aside, ':::danger', 'Aside');
 
 const rejected = [
 	'Loaded through',
@@ -64,6 +70,8 @@ const rejected = [
 	'Browse the manual',
 	"What's new",
 	'Explanation wanted',
+	'aria-label="Documentation status"',
+	'Except BuildingType',
 	'Evidence boundary',
 	'source-traced; not runtime-tested',
 	'illustrative, not recommended',
@@ -71,9 +79,8 @@ const rejected = [
 	'One action record. Replace values in angle brackets.',
 	'There are no focused automated tests',
 ];
-for (const relative of readdirSync(resolve('dist'), { recursive: true })) {
-	if (!relative.endsWith('.html')) continue;
-	const source = html(relative);
+
+export function checkRetiredCopy(source, relative) {
 	for (const phrase of rejected) rejectText(source, phrase, relative);
 }
 

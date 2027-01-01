@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 23, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -64,14 +62,14 @@ class CargoClass {
 		int How_Many(RTTIType rtti) const;
 		int Total_Size(void) const;
 		bool Is_Something_Attached(void) const {return(CargoHold != 0);};
-		bool Is_Something_Attached(RTTIType rtti) const;
+		bool Is_Something_Attached(RTTIType rtti) const {return(Attached_Object(rtti) != 0);};
 		FootClass * Attached_Object(void) const;
+		FootClass * Attached_Object(RTTIType rtti) const;
 		FootClass * Detach_Object(void);
 		void Detach(FootClass * object);
 		void Attach(FootClass * object);
 		void Attach_Group(FootClass * object);
 
-		// Carries the cargo hold to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

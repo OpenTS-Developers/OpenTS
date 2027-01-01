@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 10, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Difficulty_Get -- Fetch the difficulty bias values.                                       *
- *   RulesClass::AI -- Processes the AI control constants from the database.                   *
- *   RulesClass::General -- Process the general main game rules.                               *
- *   RulesClass::Heap_Maximums -- Fetch and process the heap override values.                  *
- *   RulesClass::IQ -- Fetches the IQ control values from the INI database.                    *
- *   RulesClass::Land_Types -- Inits the land type values.                                     *
- *   RulesClass::MPlayer -- Fetch and process the multiplayer default settings.                *
- *   RulesClass::Powerups -- Process the powerup values from the database.                     *
- *   RulesClass::Process -- Fetch the bulk of the rule data from the control file.             *
- *   RulesClass::Recharge -- Process the super weapon recharge statistics.                     *
- *   RulesClass::RulesClass -- Default constructor for rules class object.                     *
- *   RulesClass::Themes -- Fetches the theme control values from the INI database.             *
- *   Techno_Get -- Get rule data common for all techno type objects.                           *
- *   _Scale_To_256 -- Scales a 1..100 number into a 1..255 number.                             *
- *   RulesClass::Difficulty -- Fetch the various difficulty group settings.                    *
- *   RulesClass::Objects -- Fetch all the object characteristic values.                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -60,6 +42,7 @@
 #include "airctype.h"
 #include "anim.h"
 #include "animtype.h"
+#include "armortype.h"
 #include "bench.h"
 #include "builtype.h"
 #include "bullettype.h"
@@ -78,6 +61,7 @@
 #include "mission.h"
 #include "movie.h"
 #include "overtype.h"
+#include "powerup.h"
 #include "psystype.h"
 #include "ptype.h"
 #include "savestream.h"
@@ -203,6 +187,7 @@ RulesClass::RulesClass(void) :
 	AINavalYardMinimumWater(128),
 	SilverCrate(CRATE_HEAL_BASE),
 	WoodCrate(CRATE_MONEY),
+	WaterCrate(CRATE_MONEY),
 	CrateMinimum(1),
 	CrateMaximum(255),
 	LZScanRadius(16*CELL_LEPTON_W),
@@ -388,6 +373,7 @@ RulesClass::RulesClass(void) :
 	AircraftFogReveal(6),
 	WoodCrateImg(NULL),
 	CrateImg(NULL),
+	WaterCrateImg(NULL),
 	DropPod(),
 	DeadBodies(),
 	MetallicDebris(),
@@ -432,7 +418,7 @@ RulesClass::RulesClass(void) :
 	DropPodWeapon(NULL),
 	DropPodHeight(1500),
 	DropPodSpeed(40),
-	DropPodAngle(M_PI/2), /// 90 deg
+	DropPodAngle(M_PI/2), // 90 deg
 	ScrollMultiplier(1),
 	CrewEscape(.5),
 	ShakeScreen(400),
@@ -622,61 +608,34 @@ RulesClass::RulesClass(void) :
 	EliteFlashTimer(0),
 	ComesNearWaypointDistance(CELL_LEPTON_W * 5),
 	IsCellTagsIgnoreStealth(true),
+	IsAIRepairBaseNodes(false),
 	Ground(),
-	CrateShares{
-		50,     // CRATE_MONEY
-		20,     // CRATE_UNIT
-		1,      // CRATE_HEAL_BASE
-		3,      // CRATE_CLOAK
-		5,      // CRATE_EXPLOSION
-		5,      // CRATE_NAPALM
-		20,     // CRATE_SQUAD
-		1,      // CRATE_DARKNESS
-		1,      // CRATE_REVEAL
-		10,     // CRATE_ARMOR
-		10,     // CRATE_SPEED
-		10,     // CRATE_FIREPOWER
-		1,      // CRATE_ICBM
-		3,      // CRATE_INVULN
-		1,      // CRATE_VETERAN
-		1,      // CRATE_ION_STORM
-		1,      // CRATE_GAS
-		1,      // CRATE_TIBERIUM
-		1       // CRATE_POD
+	CratePowerups{
+		{50},   // CRATE_MONEY
+		{20},   // CRATE_UNIT
+		{1},    // CRATE_HEAL_BASE
+		{3},    // CRATE_CLOAK
+		{5},    // CRATE_EXPLOSION
+		{5},    // CRATE_NAPALM
+		{20},   // CRATE_SQUAD
+		{1},    // CRATE_DARKNESS
+		{1},    // CRATE_REVEAL
+		{10},   // CRATE_ARMOR
+		{10},   // CRATE_SPEED
+		{10},   // CRATE_FIREPOWER
+		{1},    // CRATE_ICBM
+		{3},    // CRATE_INVULN
+		{1},    // CRATE_VETERAN
+		{1},    // CRATE_ION_STORM
+		{1},    // CRATE_GAS
+		{1},    // CRATE_TIBERIUM
+		{1}     // CRATE_POD
 	},
-	CrateAnims{
-		ANIM_NONE,  // CRATE_MONEY
-		ANIM_NONE,  // CRATE_UNIT
-		ANIM_NONE,  // CRATE_HEAL_BASE
-		ANIM_NONE,  // CRATE_CLOAK
-		ANIM_NONE,  // CRATE_EXPLOSION
-		ANIM_NONE,  // CRATE_NAPALM
-		ANIM_NONE,  // CRATE_SQUAD
-		ANIM_NONE,  // CRATE_DARKNESS
-		ANIM_NONE,  // CRATE_REVEAL
-		ANIM_NONE,  // CRATE_ARMOR
-		ANIM_NONE,  // CRATE_SPEED
-		ANIM_NONE,  // CRATE_FIREPOWER
-		ANIM_NONE,  // CRATE_ICBM
-		ANIM_NONE,  // CRATE_INVULN
-		ANIM_NONE,  // CRATE_VETERAN
-		ANIM_NONE,  // CRATE_ION_STORM
-		ANIM_NONE,  // CRATE_GAS
-		ANIM_NONE,  // CRATE_TIBERIUM
-		ANIM_NONE   // CRATE_POD
-	},
-	CrateData(),
 	MissionControl()
 {
-	/// nothing
 }
 
 
-/// <summary>
-/// Destructor for the rules class object.
-/// The rules own nothing that needs releasing -- the type objects they point at belong to
-/// their own heaps and outlive the rules.
-/// </summary>
 RulesClass::~RulesClass(void)
 {
 
@@ -684,20 +643,18 @@ RulesClass::~RulesClass(void)
 
 
 namespace {
-	// The rule values as they stood before the first scenario.
 	std::unique_ptr<RulesClass> Baseline;
 }
 
 
 /// <summary>
-/// Records the current rule values, land types, crate settings and mission controls as the ones
-/// every later Initialize starts from. Call it once, after the startup rule files are read and
-/// before the first scenario.
+/// Every later Initialize starts from the current values. Call this once, after the rules files
+/// were read at startup.
 /// </summary>
 void RulesClass::Set_Baseline(void) const
 {
 	std::unique_ptr<RulesClass> baseline = std::make_unique<RulesClass>(*this);
-	// Initialize deletes every type these values could refer to, so the copy refers to none.
+	// Initialize deletes all types, so the copy must not point to any.
 	for (int index = 0; index < AbstractTypes.Count(); index++) {
 		baseline->Detach(AbstractTypes[index], true);
 	}
@@ -706,22 +663,16 @@ void RulesClass::Set_Baseline(void) const
 
 
 /// <summary>
-/// Builds the game's rule data from scratch.
-/// This routine wipes every object type heap clean, reloads the art database, and then
-/// processes the rule file supplied. The language, Firestorm and multiplayer rule files are
-/// layered over the top afterwards, so that each may override what came before it. The
-/// caller's own overrides are applied after this returns, so a scenario outranks them all.
+/// Deletes all types and houses, then reads the rules files. Call Addition afterwards for the rules
+/// of the map.
 /// </summary>
-/// <remarks>Every type object in the game is destroyed here, so nothing may be holding a
-/// pointer to one when this routine is called. The rule values, land types, crate settings and
-/// mission controls first return to the ones Set_Baseline recorded, so a value an earlier
-/// scenario set there does not reach the next game.</remarks>
 void RulesClass::Initialize(CCINIClass const & ini)
 {
 	if (Baseline != nullptr) {
 		*this = *Baseline;
 	}
 
+	// Delete all types and houses.
 	while (ColorSchemes.Count()) {
 		delete ColorSchemes[0];
 	}
@@ -770,6 +721,9 @@ void RulesClass::Initialize(CCINIClass const & ini)
 	while (::Warheads.Count()) {
 		delete ::Warheads[0];
 	}
+	while (ArmorTypes.Count()) {
+		delete ArmorTypes[0];
+	}
 	while (VoxelAnimTypes.Count()) {
 		delete VoxelAnimTypes[0];
 	}
@@ -790,6 +744,7 @@ void RulesClass::Initialize(CCINIClass const & ini)
 	PrerequisiteGDIFactory.Clear();
 	PrerequisiteNodFactory.Clear();
 
+	// Read the art files first. Objects() needs them.
 	Load_Art_INI();
 
 	if (Addon_Enabled(ADDON_FIRESTORM) == true) {
@@ -799,15 +754,14 @@ void RulesClass::Initialize(CCINIClass const & ini)
 		}
 	}
 
+	// Read the rules. Later files override earlier ones.
 	Heap_Maximums(ini);
 	Addition(ini);
 
 	CCFileClass langfile(DeploymentConfig.LanguageRulesFile.c_str());
 	if (langfile.Is_Available() == true) {
 		CCINIClass langini;
-		if (langini.Load(langfile, true) > 1) {
-			return;
-		}
+		langini.Load(langfile, false);
 		DebugString("Processing LangRule.ini\n");
 		Addition(langini);
 	}
@@ -823,8 +777,6 @@ void RulesClass::Initialize(CCINIClass const & ini)
 		Addition(langfsini);
 	}
 
-	// A pass over an empty database still walks every type heap, so the section counts keep
-	// that cost off a deployment that ships neither file.
 	if (Session.Type != GAME_NORMAL) {
 		if (MPRuleINI.Section_Count() > 0) {
 			DebugString("Processing %s\n", DeploymentConfig.MultiplayerRulesFile.c_str());
@@ -863,6 +815,7 @@ bool RulesClass::Addition(CCINIClass const & ini)
 	Do_OverlayTypes(ini);
 	Do_WeaponTypes(ini);
 	Do_SuperWeaponTypes(ini);
+	Do_ArmorTypes(ini);
 	Do_WarheadTypes(ini);
 	Do_SmudgeTypes(ini);
 	Do_TerrainTypes(ini);
@@ -898,13 +851,6 @@ bool RulesClass::Addition(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the special weapon control values.
-/// These are the warheads, projectiles and animations the nuclear missile and the EM pulse
-/// are built from. Every warhead in the game is given a chance to reread itself here as
-/// well, since the special weapons can redefine what the ordinary ones do.
-/// </summary>
-/// <returns>bool; Was a special weapons section found in the control file?</returns>
 bool RulesClass::Special_Weapons(CCINIClass const & ini)
 {
 	static char const * const SPECIALWEAPONS = "SpecialWeapons";
@@ -924,13 +870,6 @@ bool RulesClass::Special_Weapons(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the audio and visual control values.
-/// This is the catch-all section for presentation -- the sounds the interface plays, the
-/// animations attached to smoke, fire, parachutes and drop pods, the shroud and fog rates,
-/// and the extra lighting the various object kinds are drawn with.
-/// </summary>
-/// <returns>bool; Was an audio visual section found in the control file?</returns>
 bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 {
 	static char const * const AUDIOVISUAL = "AudioVisual";
@@ -1050,13 +989,6 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the crate control values.
-/// These are the values the crate system works from -- how many crates the map is to carry,
-/// how far from the crate a unit may be and still claim it, how long before a claimed crate
-/// is replaced, and which bonus the wood and silver crates hand out.
-/// </summary>
-/// <returns>bool; Was a crate rules section found in the control file?</returns>
 bool RulesClass::Crate_Rules(CCINIClass const & ini)
 {
 	static char const * const CRATERULES = "CrateRules";
@@ -1064,6 +996,7 @@ bool RulesClass::Crate_Rules(CCINIClass const & ini)
 		IsFreeMCV = ini.Get_Bool(CRATERULES, "FreeMCV", IsFreeMCV);
 		WoodCrateImg = TGet_Class(ini, CRATERULES, "WoodCrateImg", WoodCrateImg);
 		CrateImg = TGet_Class(ini, CRATERULES, "CrateImg", CrateImg);
+		WaterCrateImg = TGet_Class(ini, CRATERULES, "WaterCrateImg", WaterCrateImg);
 		HealCrateSound = ini.Get_VocType(CRATERULES, "HealCrateSound", HealCrateSound);
 		CrateMinimum = ini.Get_Int(CRATERULES, "CrateMinimum", CrateMinimum);
 		CrateMaximum = ini.Get_Int(CRATERULES, "CrateMaximum", CrateMaximum);
@@ -1078,20 +1011,13 @@ bool RulesClass::Crate_Rules(CCINIClass const & ini)
 		IsFirepowerCrateStackingAdditive = ini.Get_Bool(CRATERULES, "FirepowerCrateStacksAdditively", IsFirepowerCrateStackingAdditive);
 		SilverCrate = ini.Get_CrateType(CRATERULES, "SilverCrate", SilverCrate);
 		WoodCrate = ini.Get_CrateType(CRATERULES, "WoodCrate", WoodCrate);
-		//WaterCrate = ini.Get_CrateType(CRATERULES, "WaterCrate", WaterCrate);
+		WaterCrate = ini.Get_CrateType(CRATERULES, "WaterCrate", WaterCrate);
 		return(true);
 	}
 	return(false);
 }
 
 
-/// <summary>
-/// Fetches the combat and damage control values.
-/// This section holds the constants the combat system works from -- the damage figures for
-/// the fixed weapons, the scatter of ballistic and homing projectiles, the crushing and
-/// suppression distances, and the scorches, craters and smoke systems left behind.
-/// </summary>
-/// <returns>bool; Was a combat damage section found in the control file?</returns>
 bool RulesClass::Combat_Damage(CCINIClass const & ini)
 {
 	static char const * const COMBATDAMAGE = "CombatDamage";
@@ -1149,13 +1075,6 @@ bool RulesClass::Combat_Damage(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the color schemes declared in the control file.
-/// Each entry names a scheme and gives the hue, saturation and value that the game palette
-/// is to be remapped through. Both a flat scheme and a full intensity ramp are built for
-/// every entry, since the drawing code asks for whichever suits the object being drawn.
-/// </summary>
-/// <returns>bool; Were any color schemes declared?</returns>
 bool RulesClass::Color_Schemes(CCINIClass const & ini)
 {
 	static char const * const COLORS = "Colors";
@@ -1172,11 +1091,6 @@ bool RulesClass::Color_Schemes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Adds the production categories that [ProductionCategories] lists after the ones already
-/// known. A name already known keeps its place.
-/// </summary>
-/// <returns>bool; Does the file list any production category?</returns>
 bool RulesClass::Production_Categories(CCINIClass const & ini)
 {
 	static char const * const SECTION = "ProductionCategories";
@@ -1319,8 +1233,8 @@ bool RulesClass::General(CCINIClass const & ini)
 		NodAIBuildsWalls = ini.Get_Bool(GENERAL, "NodAIBuildsWalls", NodAIBuildsWalls);
 		AIBuildsWalls = ini.Get_Bool(GENERAL, "AIBuildsWalls", AIBuildsWalls);
 
-		// The first two sides take the GDI and Nod keys as each file sets them, before the side's
-		// own section in that file overrides.
+		// Keys for GDI and Nod set the values of the first two sides, but only if this file has
+		// them. The sections of the sides are read later and override them.
 		if (Sides.Count() > 0) {
 			SideClass * first = Sides[0];
 			if (ini.Is_Present(GENERAL, "GDIPowerPlant")) first->RegularPowerPlant = GDIPowerPlant;
@@ -1525,12 +1439,6 @@ bool RulesClass::Heap_Maximums(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the infantry types declared in the control file.
-/// Each entry of the infantry list names a soldier, which is created if the game has not
-/// heard of it before. The soldier then reads its own section for its statistics.
-/// </summary>
-/// <returns>bool; Were any infantry declared?</returns>
 bool RulesClass::Do_InfantryTypes(CCINIClass const & ini)
 {
 	static char const * const INFANTRYTYPES = "InfantryTypes";
@@ -1545,12 +1453,6 @@ bool RulesClass::Do_InfantryTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the house types declared in the control file.
-/// Each entry of the house list names a house, which is created if the game has not heard
-/// of it before. The house then reads its own section for its personality and colors.
-/// </summary>
-/// <returns>bool; Were any houses declared?</returns>
 bool RulesClass::Do_HouseTypes(CCINIClass const & ini)
 {
 	static char const * const HOUSES = "Houses";
@@ -1561,16 +1463,24 @@ bool RulesClass::Do_HouseTypes(CCINIClass const & ini)
 			HouseTypeClass::Find_Or_Make(buffer);
 		}
 	}
+
+	// The game needs these countries, even if the rules don't list them.
+	for (char const * name : {"Neutral", "Special"}) {
+		if (HouseTypeClass::From_Name(name) == HOUSE_NONE) {
+			DebugString("Force creating %s.\n", name);
+			HouseTypeClass * type = new HouseTypeClass(name);
+			type->IsMultiplayPassive = true;
+			// At startup, there are no colors yet.
+			int const scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
+			if (scheme != -1) {
+				type->Scheme = scheme;
+			}
+		}
+	}
 	return(count > 0);
 }
 
 
-/// <summary>
-/// Creates the vehicle types declared in the control file.
-/// Each entry of the vehicle list names a vehicle, which is created if the game has not
-/// heard of it before. The vehicle then reads its own section for its statistics.
-/// </summary>
-/// <returns>bool; Were any vehicles declared?</returns>
 bool RulesClass::Do_VehicleTypes(CCINIClass const & ini)
 {
 	static char const * const VEHICLETYPES = "VehicleTypes";
@@ -1585,12 +1495,6 @@ bool RulesClass::Do_VehicleTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the aircraft types declared in the control file.
-/// Each entry of the aircraft list names an aircraft, which is created if the game has not
-/// heard of it before. The aircraft then reads its own section for its statistics.
-/// </summary>
-/// <returns>bool; Were any aircraft declared?</returns>
 bool RulesClass::Do_AircraftTypes(CCINIClass const & ini)
 {
 	static char const * const AIRCRAFTTYPES = "AircraftTypes";
@@ -1605,12 +1509,6 @@ bool RulesClass::Do_AircraftTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the theaters declared in the control file, in the order they are listed.
-/// A theater's position in that list is the number every map, save and sync checksum
-/// carries, so a list is read once at startup and never from a map's own rules.
-/// </summary>
-/// <returns>bool; Were any theaters declared?</returns>
 bool RulesClass::Do_Theaters(CCINIClass const & ini)
 {
 	static char const * const THEATERS = "Theaters";
@@ -1628,13 +1526,6 @@ bool RulesClass::Do_Theaters(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the sides declared in the control file and populates them.
-/// A side is the umbrella a group of houses fights under -- GDI and Nod being the obvious
-/// pair. Each entry names a side and lists the houses that belong to it, and every house
-/// named is pointed back at its side so that either can be reached from the other.
-/// </summary>
-/// <returns>bool; Were any sides declared?</returns>
 bool RulesClass::Do_Sides(CCINIClass const & ini)
 {
 	static char const * const SIDES = "Sides";
@@ -1661,12 +1552,6 @@ bool RulesClass::Do_Sides(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the super weapon types declared in the control file.
-/// Each entry of the super weapon list names a super weapon, which is created if the game
-/// has not heard of it before. The weapon then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any super weapons declared?</returns>
 bool RulesClass::Do_SuperWeaponTypes(CCINIClass const & ini)
 {
 	static char const * const SUPERWEAPONTYPES = "SuperWeaponTypes";
@@ -1681,12 +1566,6 @@ bool RulesClass::Do_SuperWeaponTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the building types declared in the control file.
-/// Each entry of the building list names a building, which is created if the game has not
-/// heard of it before. The building then reads its own section for its statistics.
-/// </summary>
-/// <returns>bool; Were any buildings declared?</returns>
 bool RulesClass::Do_BuildingTypes(CCINIClass const & ini)
 {
 	static char const * const BUILDINGTYPES = "BuildingTypes";
@@ -1701,12 +1580,6 @@ bool RulesClass::Do_BuildingTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the terrain types declared in the control file.
-/// Each entry of the terrain list names a terrain object, which is created if the game has
-/// not heard of it before. The object then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any terrain objects declared?</returns>
 bool RulesClass::Do_TerrainTypes(CCINIClass const & ini)
 {
 	static char const * const TERRAINTYPES = "TerrainTypes";
@@ -1721,12 +1594,6 @@ bool RulesClass::Do_TerrainTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the team types declared in the control file.
-/// Unlike the other type readers, each team is filled in as soon as it is created, since a
-/// team declaration carries its whole roster and script assignment with it.
-/// </summary>
-/// <returns>bool; Were any teams declared?</returns>
 bool RulesClass::Do_TeamTypes(CCINIClass const & ini)
 {
 	static char const * const TEAMS = "Teams";
@@ -1739,12 +1606,6 @@ bool RulesClass::Do_TeamTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the smudge types declared in the control file.
-/// Each entry of the smudge list names a smudge, which is created if the game has not
-/// heard of it before. The smudge then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any smudges declared?</returns>
 bool RulesClass::Do_SmudgeTypes(CCINIClass const & ini)
 {
 	static char const * const SMUDGETYPES = "SmudgeTypes";
@@ -1759,12 +1620,6 @@ bool RulesClass::Do_SmudgeTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the overlay types declared in the control file.
-/// Each entry of the overlay list names an overlay, which is created if the game has not
-/// heard of it before. The overlay then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any overlays declared?</returns>
 bool RulesClass::Do_OverlayTypes(CCINIClass const & ini)
 {
 	static char const * const OVERLAYTYPES = "OverlayTypes";
@@ -1779,12 +1634,6 @@ bool RulesClass::Do_OverlayTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the animation types declared in the control file.
-/// Each entry of the animation list names an animation, which is created if the game has
-/// not heard of it before. The animation then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any animations declared?</returns>
 bool RulesClass::Do_AnimTypes(CCINIClass const & ini)
 {
 	char const * const ANIMATIONS = "Animations";
@@ -1799,12 +1648,6 @@ bool RulesClass::Do_AnimTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the voxel animation types declared in the control file.
-/// Each entry of the voxel animation list names a type, which is created if the game has
-/// not heard of it before. The type then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any voxel animations declared?</returns>
 bool RulesClass::Do_VoxelAnimTypes(CCINIClass const & ini)
 {
 	char const * const VOXELANIMS = "VoxelAnims";
@@ -1819,14 +1662,6 @@ bool RulesClass::Do_VoxelAnimTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the weapon types declared in the control file.
-/// Each entry of the weapon list names a weapon, which is created if the game has not heard
-/// of it before. The weapon then reads its own section for its firing behavior.
-/// </summary>
-/// <remarks>Weapon sections are read in one pass, so a weapon nothing else names reaches
-/// that pass only by being declared here.</remarks>
-/// <returns>bool; Were any weapons declared?</returns>
 bool RulesClass::Do_WeaponTypes(CCINIClass const & ini)
 {
 	static char const * const WEAPONS = "Weapons";
@@ -1841,12 +1676,23 @@ bool RulesClass::Do_WeaponTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the warhead types declared in the control file.
-/// Each entry of the warhead list names a warhead, which is created if the game has not
-/// heard of it before. The warhead then reads its own section for its damage behavior.
-/// </summary>
-/// <returns>bool; Were any warheads declared?</returns>
+bool RulesClass::Do_ArmorTypes(CCINIClass const & ini)
+{
+	if (ArmorTypes.Count() == 0) {
+		ArmorTypeClass::Create_Builtin();
+	}
+
+	char buffer[32];
+	int count = ini.Entry_Count("ArmorTypes");
+	for (int i = 0; i < count; i++) {
+		if (ini.Get_String("ArmorTypes", ini.Get_Entry("ArmorTypes", i), "", buffer, sizeof(buffer))) {
+			ArmorTypeClass::Find_Or_Make(buffer);
+		}
+	}
+	return(count > 0);
+}
+
+
 bool RulesClass::Do_WarheadTypes(CCINIClass const & ini)
 {
 	char buffer[32];
@@ -1860,12 +1706,6 @@ bool RulesClass::Do_WarheadTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the particle types declared in the control file.
-/// Each entry of the particle list names a particle, which is created if the game has not
-/// heard of it before. The particle then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any particles declared?</returns>
 bool RulesClass::Do_ParticleTypes(CCINIClass const & ini)
 {
 	char const * const PARTICLES = "Particles";
@@ -1880,12 +1720,6 @@ bool RulesClass::Do_ParticleTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the particle system types declared in the control file.
-/// Each entry of the particle system list names a system, which is created if the game has
-/// not heard of it before. The system then reads its own section for its behavior.
-/// </summary>
-/// <returns>bool; Were any particle systems declared?</returns>
 bool RulesClass::Do_ParticleSystemTypes(CCINIClass const & ini)
 {
 	char const * const PARTICLESYSTEMS = "ParticleSystems";
@@ -1900,12 +1734,6 @@ bool RulesClass::Do_ParticleSystemTypes(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the tiberium types declared in the control file.
-/// Each entry of the tiberium list names a type, which is created if the game has not heard
-/// of it before and one of the four slots is free.
-/// </summary>
-/// <returns>bool; Were any tiberium types declared?</returns>
 bool RulesClass::Do_Tiberiums(CCINIClass const & ini)
 {
 	static char const * const TIBERIUMS = "Tiberiums";
@@ -1992,7 +1820,7 @@ bool RulesClass::AI(CCINIClass const & ini)
 		NodBaseDefenseCoefficient = ini.Get_Float(AI, "NodBaseDefenseCoefficient", NodBaseDefenseCoefficient);
 		GDIBaseDefenseCoefficient = ini.Get_Float(AI, "GDIBaseDefenseCoefficient", GDIBaseDefenseCoefficient);
 
-		// The first two sides inherit the GDI and Nod keys as each file sets them.
+		// Set the values of the first two sides, as in General.
 		if (Sides.Count() > 0) {
 			SideClass * first = Sides[0];
 			if (ini.Is_Present(AI, "GDIWallDefense")) first->AIWallDefense = GDIWallDefense;
@@ -2007,6 +1835,7 @@ bool RulesClass::AI(CCINIClass const & ini)
 		AIDetectDisguise = ini.Get_Bool(AI, "AIDetectDisguise", AIDetectDisguise);
 		FireSaleKeepThreshold = ini.Get_Int(AI, "FireSaleKeepThreshold", FireSaleKeepThreshold);
 		FireSaleStructureWeight = ini.Get_Int(AI, "FireSaleStructureWeight", FireSaleStructureWeight);
+		IsAIRepairBaseNodes = ini.Get_Bool(AI, "AIRepairBaseNodes", IsAIRepairBaseNodes);
 		return(true);
 	}
 	return(false);
@@ -2035,37 +1864,7 @@ bool RulesClass::Powerups(CCINIClass const & ini)
 		for (int crate = CRATE_FIRST; crate < CRATE_COUNT; crate++) {
 			char buffer[128];
 			if (ini.Get_String(POWERUPS, CrateNames[crate], "0,NONE", buffer, sizeof(buffer))) {
-
-				/*
-				**	Share odds.
-				*/
-				char * token = strtok(buffer, ",");
-				if (token) {
-					strtrim(token);
-					CrateShares[crate] = atoi(token);
-				}
-
-				/*
-				**	Animation to use.
-				*/
-				token = strtok(NULL, ",");
-				if (token) {
-					strtrim(token);
-					CrateAnims[crate] = Anim_From_Name(token);
-				}
-
-				/*
-				**	Optional data number.
-				*/
-				token = strtok(NULL, ",");
-				if (token != NULL) {
-					if (strchr(token, '%') != NULL) {
-						CrateData[crate] = atof(token) / 100;
-					} else {
-						strtrim(token);
-						CrateData[crate] = atof(token);
-					}
-				}
+				CratePowerups[crate].Read(buffer);
 			}
 		}
 		return(true);
@@ -2171,12 +1970,6 @@ bool RulesClass::IQ(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the flight controls used by jumpjet units.
-/// These are the values the jumpjet locomotor consults for its turn rate, speed, cruising
-/// height and the lazy wobble it performs while hovering.
-/// </summary>
-/// <returns>bool; Was a jumpjet control section found in the control file?</returns>
 bool RulesClass::Jumpjet_Controls(CCINIClass const & ini)
 {
 	static char const * const SECTION = "JumpjetControls";
@@ -2255,13 +2048,6 @@ static void Difficulty_Get(CCINIClass const & ini, DifficultyClass & diff, char 
 }
 
 
-/// <summary>
-/// Registers any movies declared in the control file.
-/// Movies named in the control file that the game does not already recognize are added to
-/// the global movie list, so that a mission can call for a movie the executable was never
-/// built to know about.
-/// </summary>
-/// <returns>bool; Was a movie section found in the control file?</returns>
 bool RulesClass::Do_Movies(CCINIClass const & ini)
 {
 	static char const * const MOVIES = "Movies";
@@ -2281,20 +2067,12 @@ bool RulesClass::Do_Movies(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes the rule data out to a save game stream.
-/// </summary>
 void RulesClass::Save(SaveStreamClass & stream)
 {
 	Serialize(stream);
 }
 
 
-/// <summary>
-/// Reads the rule data back from a save game stream.
-/// </summary>
-/// <remarks>Be sure the object heaps have been loaded before calling this routine, since
-/// the pointer swizzle needs them.</remarks>
 void RulesClass::Load(SaveStreamClass & stream)
 {
 	stream.Set_Context("RulesClass");
@@ -2302,10 +2080,6 @@ void RulesClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members the rules hold.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void RulesClass::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(AmmoCrateDamage);
@@ -2346,6 +2120,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AircraftFogReveal);
 	stream.Serialize(WoodCrateImg);
 	stream.Serialize(CrateImg);
+	stream.Serialize(WaterCrateImg);
 	stream.Serialize(DropPod);
 	stream.Serialize(DeadBodies);
 	stream.Serialize(MetallicDebris);
@@ -2650,6 +2425,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AINavalYardMinimumWater);
 	stream.Serialize(SilverCrate);
 	stream.Serialize(WoodCrate);
+	stream.Serialize(WaterCrate);
 	stream.Serialize(CrateMinimum);
 	stream.Serialize(CrateMaximum);
 	stream.Serialize(LZScanRadius);
@@ -2783,10 +2559,9 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(EliteFlashTimer);
 	stream.Serialize(ComesNearWaypointDistance);
 	stream.Serialize(IsCellTagsIgnoreStealth);
+	stream.Serialize(IsAIRepairBaseNodes);
 	stream.Serialize(Ground);
-	stream.Serialize(CrateShares);
-	stream.Serialize(CrateAnims);
-	stream.Serialize(CrateData);
+	stream.Serialize(CratePowerups);
 	stream.Serialize(MissionControl);
 }
 
@@ -2859,14 +2634,6 @@ namespace {
 }
 
 
-/// <summary>
-/// Adds the rule values that affect the simulation to a checksum, together with the
-/// terrain, crate, and mission tables the rules files fill in.
-/// </summary>
-/// <param name="crc">The checksum the values are added to.</param>
-/// <param name="checkpoints">When not null, receives the running checksum after each rules
-/// section, labeled with the section. A long section also gets one after about every 35
-/// values, labeled with the last member added before it.</param>
 void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint> * checkpoints) const
 {
 	auto checkpoint = [&](char const * label) {
@@ -2875,8 +2642,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 		}
 	};
 
-	// Sound and speech choices are left out, since they only pick entries from the sound
-	// tables that SOUND.INI and EVA.INI build on each machine.
+	// Sounds are left out, because players can have different sound files.
 	crc(MaxPlayers);
 	checkpoint("[Maximums]");
 	crc(JumpjetTurnRate);
@@ -2961,17 +2727,21 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(FireSaleStructureWeight);
 	checkpoint("[AI]");
 	for (int i = 0; i < CRATE_COUNT; i++) {
-		crc(CrateShares[i]);
+		crc(CratePowerups[i].Shares);
 	}
 	checkpoint("[Powerups] shares");
 	for (int i = 0; i < CRATE_COUNT; i++) {
-		crc((int)CrateAnims[i]);
+		crc((int)CratePowerups[i].Anim);
 	}
 	checkpoint("[Powerups] animations");
 	for (int i = 0; i < CRATE_COUNT; i++) {
-		crc(CrateData[i]);
+		crc(CratePowerups[i].Data);
 	}
 	checkpoint("[Powerups] data");
+	for (int i = 0; i < CRATE_COUNT; i++) {
+		crc(CratePowerups[i].IsWaterAllowed);
+	}
+	checkpoint("[Powerups] water");
 	for (int i = 0; i < LAND_COUNT; i++) {
 		Add_Ground(crc, Ground[i]);
 	}
@@ -3206,6 +2976,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc((int)TalkBubbleTime);
 	crc(ComesNearWaypointDistance);
 	crc(IsCellTagsIgnoreStealth);
+	crc(IsAIRepairBaseNodes);
 	checkpoint("[General]");
 	for (int i = 0; i < MISSION_COUNT; i++) {
 		Add_Mission_Control(crc, MissionControl[i]);
@@ -3218,6 +2989,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IsFreeMCV);
 	Add_Type(crc, WoodCrateImg);
 	Add_Type(crc, CrateImg);
+	Add_Type(crc, WaterCrateImg);
 	crc(CrateMinimum);
 	crc(CrateMaximum);
 	crc(CrateRadius);
@@ -3231,6 +3003,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IsFirepowerCrateStackingAdditive);
 	crc((int)SilverCrate);
 	crc((int)WoodCrate);
+	crc((int)WaterCrate);
 	checkpoint("[CrateRules]");
 	crc(AmmoCrateDamage);
 	crc(IonCannonDamage);
@@ -3353,7 +3126,6 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	Add_Type(crc, EMPulseWarhead);
 	Add_Type(crc, EMPulseProjectile);
 	checkpoint("[SpecialWeapons]");
-	// No rules key sets the values below.
 	crc(LZScanRadius);
 	crc(QuakeDamagePercent);
 	crc(QuakeChance);
@@ -3367,7 +3139,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 
 
 namespace {
-	// A rules list may name the same type more than once.
+	// A list can have the same type more than once.
 	template<class T>
 	void Delete_Every(TypeList<T const *> & list, AbstractClass const * target)
 	{
@@ -3378,12 +3150,6 @@ namespace {
 }
 
 
-/// <summary>
-/// Removes all references to the specified object from the rules.
-/// The rules hold direct pointers to a great many object types and warheads, and keep
-/// lists of others. This routine is called as part of the general detach process when an
-/// object is about to be destroyed, so that no rule is left pointing at freed memory.
-/// </summary>
 void RulesClass::Detach(AbstractClass const * target, bool all)
 {
 	if (target == LargeVisceroid) {
@@ -3614,6 +3380,9 @@ void RulesClass::Detach(AbstractClass const * target, bool all)
 	if (target == CrateImg) {
 		CrateImg = NULL;
 	}
+	if (target == WaterCrateImg) {
+		WaterCrateImg = NULL;
+	}
 
 	Delete_Every(BarrelDebris, target);
 	Delete_Every(ExplosiveVoxelDebris, target);
@@ -3690,9 +3459,12 @@ bool RulesClass::Objects(CCINIClass const & ini)
 		HouseTypes[house]->Read_INI(ini);
 	}
 
-	// Every country has named its side by now, so the sides read their own sections last.
 	for (int side = 0; side < Sides.Count(); side++) {
 		Sides[side]->Read_INI(ini);
+	}
+
+	for (int armor = ARMOR_FIRST; armor < ArmorTypes.Count(); armor++) {
+		ArmorTypes[armor]->Read_INI(ini);
 	}
 
 	/*
@@ -3720,7 +3492,7 @@ bool RulesClass::Objects(CCINIClass const & ini)
 	}
 
 	for (int iindex = 0; iindex < InfantryTypes.Count(); iindex++) {
-		stricmp(InfantryTypes[iindex]->IniName, "MUTANT"); /// the result of this comparison is discarded
+		stricmp(InfantryTypes[iindex]->IniName, "MUTANT"); // the result of this comparison is discarded
 		InfantryTypes[iindex]->Read_INI(ini);
 	}
 
@@ -3737,10 +3509,12 @@ bool RulesClass::Objects(CCINIClass const & ini)
 		::Warheads[whead]->Read_INI(ini);
 	}
 
+	// Read all projectiles first.
 	for (windex = 0; windex < Weapons.Count(); windex++) {
 		Weapons[windex]->Init_Max_Speed();
 	}
 
+	// Read all weapons and warheads first.
 	for (bindex = 0; bindex < BuildingTypes.Count(); bindex++) {
 		BuildingTypes[bindex]->Calculate_Base_Defense_Values();
 	}
@@ -3785,15 +3559,6 @@ bool RulesClass::Objects(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the identifying checksum of the main rule file.
-/// This routine is used when comparing rule versions between machines, so that a
-/// multiplayer game can be refused when the players are not running the same rules. The
-/// Firestorm rule file is folded into the result whenever that addon is enabled, and each
-/// multiplayer rule file whenever it supplied a section. An absent file has to leave the
-/// result alone, because an empty database still hashes to a value of its own.
-/// </summary>
-/// <returns>Returns with the unique ID of the rules currently in force.</returns>
 int RulesClass::Get_Rule_Unique_ID(void)
 {
 	int id = RuleINI->Get_Unique_ID();
@@ -3810,13 +3575,6 @@ int RulesClass::Get_Rule_Unique_ID(void)
 }
 
 
-/// <summary>
-/// Fetches the identifying checksum of the art control file.
-/// This routine serves the same purpose as its rule and AI counterparts -- it lets the
-/// game tell whether two machines are working from the same art data. The Firestorm art
-/// file is folded into the result whenever that addon is enabled.
-/// </summary>
-/// <returns>Returns with the unique ID of the art rules currently in force.</returns>
 int RulesClass::Get_Art_Unique_ID(void)
 {
 	int id = ArtINI.Get_Unique_ID();
@@ -3832,13 +3590,6 @@ int RulesClass::Get_Art_Unique_ID(void)
 }
 
 
-/// <summary>
-/// Fetches the identifying checksum of the AI control file.
-/// This routine is used when comparing rule versions between machines, so that a
-/// multiplayer game can be refused when the players are not running the same AI rules.
-/// The Firestorm AI file is folded into the result whenever that addon is enabled.
-/// </summary>
-/// <returns>Returns with the unique ID of the AI rules currently in force.</returns>
 int RulesClass::Get_AI_Unique_ID(void)
 {
 	int id = AIINI.Get_Unique_ID();
@@ -3849,12 +3600,6 @@ int RulesClass::Get_AI_Unique_ID(void)
 }
 
 
-/// <summary>
-/// Loads the art control file into the art database.
-/// This routine throws away whatever art rules were previously loaded and reads ART.INI
-/// afresh. The initialization pass calls it before any object type is created, since the
-/// type objects take their imagery from this database.
-/// </summary>
 void RulesClass::Load_Art_INI(void)
 {
 	ArtINI.Clear();

@@ -18,8 +18,6 @@
 #include <variant>
 #include <vector>
 
-// The messages of launch.proto as plain structs. Encode writes the canonical encoding, Decode
-// accepts any valid one, and fields kept in Unknown are written back in field-number order.
 
 namespace Launch
 {
@@ -32,59 +30,100 @@ namespace Launch
 	using ProtoMessage::RuleBreak;
 	using ProtoMessage::Encoded;
 
-	// The only request version this engine runs.
 	constexpr std::uint32_t REQUEST_VERSION = 1;
 
-	// The largest request file the engine reads; a larger one is refused as malformed.
 	constexpr std::size_t REQUEST_MAX_SIZE = 1u << 20;
 
-	// Open enumerations: a value outside the list is kept as it was read.
+	// A test compares these enums with docs/launch/launch.proto.
+	// A newer version can have more values. They are kept when a file is read, so expect them.
 	enum class GameKind : std::int32_t {
-		GAME_KIND_UNKNOWN = 0,
-		GAME_KIND_CAMPAIGN = 1,
-		GAME_KIND_SKIRMISH = 2,
-		GAME_KIND_MULTIPLAYER = 3,
+		UNKNOWN = 0,
+		CAMPAIGN = 1,
+		SKIRMISH = 2,
+		MULTIPLAYER = 3,
 	};
 
 	enum class ResultCode : std::int32_t {
-		RESULT_CODE_UNKNOWN = 0,
-		RESULT_CODE_OK = 1,
-		RESULT_CODE_REFUSED = 2,
-		RESULT_CODE_FAILED = 3,
-		RESULT_CODE_CRASHED = 4,
-		RESULT_CODE_UNREADABLE = 5,
-		RESULT_CODE_MAP_MISSING = 6,
-		RESULT_CODE_START_MISMATCH = 7,
-		RESULT_CODE_HASH_MISMATCH = 8,
-		RESULT_CODE_SEAL_MISMATCH = 9,
+		UNKNOWN = 0,
+		OK = 1,
+		REJECTED = 2,
+		FAILED = 3,
+		CRASHED = 4,
+		UNREADABLE = 5,
+		MAP_MISSING = 6,
+		START_MISMATCH = 7,
+		HASH_MISMATCH = 8,
+		SEAL_MISMATCH = 9,
+		ORDER_MISMATCH = 10,
 	};
 
 	enum class GameOutcome : std::int32_t {
-		GAME_OUTCOME_UNKNOWN = 0,
-		GAME_OUTCOME_WON = 1,
-		GAME_OUTCOME_LOST = 2,
-		GAME_OUTCOME_DRAW = 3,
-		GAME_OUTCOME_ABORTED = 4,
-		GAME_OUTCOME_DESYNC = 5,
-		GAME_OUTCOME_CONNECTION_LOST = 6,
-		GAME_OUTCOME_NOT_STARTED = 7,
+		UNKNOWN = 0,
+		WON = 1,
+		LOST = 2,
+		DRAW = 3,
+		ABORTED = 4,
+		DESYNC = 5,
+		CONNECTION_LOST = 6,
+		NOT_STARTED = 7,
+	};
+
+	enum class PictureShroud : std::int32_t {
+		NONE = 0,
+		PLAYER = 1,
+	};
+
+	enum class PictureArea : std::int32_t {
+		LOCAL = 0,
+		FULL = 1,
 	};
 
 	enum class NotRecorded : std::int32_t {
-		NOT_RECORDED_NONE = 0,
-		NOT_RECORDED_DISABLED = 1,
-		NOT_RECORDED_RESUMED = 2,
-		NOT_RECORDED_CHEATS = 3,
-		NOT_RECORDED_TIME_LIMIT = 4,
-		NOT_RECORDED_WRITE_FAILED = 5,
+		NONE = 0,
+		DISABLED = 1,
+		RESUMED = 2,
+		CHEATS = 3,
+		TIME_LIMIT = 4,
+		WRITE_FAILED = 5,
+	};
+
+	enum class ObjectCategory : std::int32_t {
+		UNKNOWN = 0,
+		BUILDING = 1,
+		INFANTRY = 2,
+		VEHICLE = 3,
+		AIRCRAFT = 4,
+	};
+
+	enum class LeaveReason : std::int32_t {
+		NONE = 0,
+		RESIGNED = 1,
+		DISCONNECTED = 2,
+	};
+
+	enum class CountKind : std::int32_t {
+		UNKNOWN = 0,
+		BUILT = 1,
+		KILLED = 2,
+		LOST = 3,
+		CAPTURED = 4,
+		REMAINING = 5,
+	};
+
+	enum class HouseRole : std::int32_t {
+		UNKNOWN = 0,
+		HUMAN = 1,
+		COMPUTER = 2,
+		OBSERVER = 3,
+		NEUTRAL = 4,
 	};
 
 	enum class RequestFault : std::uint8_t {
 		NONE,
-		MALFORMED,   // the bytes are not a valid encoding, or the file is past REQUEST_MAX_SIZE
-		VERSION,     // version is not REQUEST_VERSION, 0 included
-		NO_VERB,     // no verb this engine knows is set
-		TEXT,        // a string is not valid UTF-8
+		MALFORMED,
+		VERSION,
+		NO_VERB,	// Nothing to do, or something that this version doesn't know.
+		TEXT,		// Not valid UTF-8.
 	};
 
 	namespace Message
@@ -93,16 +132,15 @@ namespace Launch
 		struct Load;
 		struct Replay;
 		struct Verify;
-		struct Capture;
+		struct Picture;
 	}
 
-	using Verb = std::variant<std::monostate, Message::Play, Message::Load, Message::Replay, Message::Verify, Message::Capture>;
+	using Verb = std::variant<std::monostate, Message::Play, Message::Load, Message::Replay, Message::Verify, Message::Picture>;
 }
 
-// One struct per message, named as the schema names it, with the codec functions beside them
-// so that argument-dependent lookup finds them.
 namespace Launch::Message
 {
+	// The messages of docs/launch/launch.proto, which has a description of all fields.
 	struct Player {
 		std::uint32_t House = 0;
 		std::string Name;
@@ -126,9 +164,8 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// The Game message: what every machine in a game shares. A replay stores one as LNCH.
 	struct Game {
-		GameKind Kind = GameKind::GAME_KIND_UNKNOWN;
+		GameKind Kind = GameKind::UNKNOWN;
 		std::optional<std::uint32_t> Seed;
 		std::vector<Player> Players;
 		std::vector<Option> Options;
@@ -180,7 +217,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// A present tunnel whose fields are all empty encodes as absent.
 	struct Network {
 		std::int32_t Port = 0;
 		std::vector<Peer> Peers;
@@ -217,8 +253,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// Network and Fixture are optional because the rules of a request depend on whether the
-	// launcher sent them.
 	struct Play {
 		Launch::Message::Game Game;
 		std::string MapPath;
@@ -256,10 +290,14 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	struct Capture {
+	struct Picture {
 		std::string MapPath;
 		std::string OutPath;
-		std::string DescriptionPath;
+		std::optional<Launch::Message::Game> Game;
+		std::optional<std::uint32_t> ViewPlayer;
+		PictureShroud Shroud = PictureShroud::NONE;
+		PictureArea Area = PictureArea::LOCAL;
+		std::uint32_t Frames = 0;
 		UnknownFields Unknown;
 	};
 
@@ -272,19 +310,113 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
+	struct HouseSample {
+		std::uint32_t House = 0;
+		std::optional<std::int64_t> Credits;
+		std::optional<std::int64_t> StoredValue;
+		std::optional<std::int64_t> Spent;
+		std::optional<std::int64_t> Earned;
+		std::optional<std::int32_t> PowerOutput;
+		std::optional<std::int32_t> PowerDrain;
+		std::optional<std::uint32_t> Vehicles;
+		std::optional<std::uint32_t> Infantry;
+		std::optional<std::uint32_t> Aircraft;
+		std::optional<std::uint32_t> Buildings;
+		std::optional<std::int64_t> ArmyValue;
+		std::optional<std::int64_t> BuildingValue;
+		std::optional<std::uint32_t> UnitsKilled;
+		std::optional<std::uint32_t> BuildingsKilled;
+		std::optional<std::uint32_t> UnitsLost;
+		std::optional<std::uint32_t> BuildingsLost;
+		std::optional<std::uint32_t> UnitsBuilt;
+		std::optional<std::uint32_t> BuildingsBuilt;
+		std::optional<std::int64_t> Score;
+		bool Defeated = false;
+		UnknownFields Unknown;
+	};
+
+	struct ObjectType {
+		ObjectCategory Category = ObjectCategory::UNKNOWN;
+		std::uint32_t Index = 0;
+		std::string Id;
+		std::string Name;
+		std::int32_t Cost = 0;
+		std::string Icon;
+		bool Naval = false;
+		bool Unscored = false;
+		bool Insignificant = false;
+		UnknownFields Unknown;
+	};
+
+	struct TypeCount {
+		CountKind Kind = CountKind::UNKNOWN;
+		ObjectCategory Category = ObjectCategory::UNKNOWN;
+		std::uint32_t Index = 0;
+		std::uint32_t Count = 0;
+		UnknownFields Unknown;
+	};
+
+	struct CrateCount {
+		std::string Id;
+		std::uint32_t Count = 0;
+		UnknownFields Unknown;
+	};
+
+	struct HouseKills {
+		std::uint32_t House = 0;
+		std::uint32_t Units = 0;
+		std::uint32_t Buildings = 0;
+		UnknownFields Unknown;
+	};
+
+	struct ScoreLine {
+		std::int64_t Score = 0;
+		std::uint32_t Kills = 0;
+		std::uint32_t Losses = 0;
+		std::uint32_t Economy = 0;
+		UnknownFields Unknown;
+	};
+
+	struct HouseStatistics {
+		std::uint32_t House = 0;
+		std::string Name;
+		std::string CountryName;
+		std::int32_t Color = 0;
+		std::int32_t Start = 0;
+		std::vector<std::uint32_t> Allies;
+		GameOutcome Outcome = GameOutcome::UNKNOWN;
+		LeaveReason Leave = LeaveReason::NONE;
+		HouseSample Final;
+		std::vector<TypeCount> Counts;
+		std::vector<HouseKills> Kills;
+		std::vector<CrateCount> Crates;
+		HouseRole Role = HouseRole::UNKNOWN;
+		std::optional<Launch::Message::ScoreLine> ScoreLine;
+		UnknownFields Unknown;
+	};
+
+	struct Statistics {
+		std::vector<ObjectType> Types;
+		std::vector<HouseStatistics> Houses;
+		UnknownFields Unknown;
+	};
+
 	struct ScenarioResult {
 		std::string MapPath;
-		GameOutcome Outcome = GameOutcome::GAME_OUTCOME_UNKNOWN;
+		GameOutcome Outcome = GameOutcome::UNKNOWN;
 		bool Completed = false;
 		std::optional<std::uint32_t> LastFrame;
 		std::string ReplayPath;
-		Launch::NotRecorded NotRecorded = Launch::NotRecorded::NOT_RECORDED_NONE;
+		Launch::NotRecorded NotRecorded = Launch::NotRecorded::NONE;
+		std::optional<std::uint32_t> House;
+		std::optional<std::uint64_t> ElapsedMicros;
+		Launch::Message::Statistics Statistics;
 		UnknownFields Unknown;
 	};
 
 	struct Result {
 		std::string RequestId;
-		ResultCode Code = ResultCode::RESULT_CODE_UNKNOWN;
+		ResultCode Code = ResultCode::UNKNOWN;
 		std::string Message;
 		std::vector<ScenarioResult> Scenarios;
 		std::string StatisticsPath;
@@ -296,7 +428,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// Appends the canonical encoding of a message to out.
 	void Encode(Game const & message, Bytes & out);
 	void Encode(Player const & message, Bytes & out);
 	void Encode(Option const & message, Bytes & out);
@@ -307,7 +438,7 @@ namespace Launch::Message
 	void Encode(Load const & message, Bytes & out);
 	void Encode(Replay const & message, Bytes & out);
 	void Encode(Verify const & message, Bytes & out);
-	void Encode(Capture const & message, Bytes & out);
+	void Encode(Picture const & message, Bytes & out);
 	void Encode(Session const & message, Bytes & out);
 	void Encode(LoadScreen const & message, Bytes & out);
 	void Encode(Network const & message, Bytes & out);
@@ -317,30 +448,42 @@ namespace Launch::Message
 	void Encode(Fixture const & message, Bytes & out);
 	void Encode(CheckpointCheck const & message, Bytes & out);
 	void Encode(ScenarioResult const & message, Bytes & out);
+	void Encode(HouseSample const & message, Bytes & out);
+	void Encode(ObjectType const & message, Bytes & out);
+	void Encode(TypeCount const & message, Bytes & out);
+	void Encode(CrateCount const & message, Bytes & out);
+	void Encode(HouseKills const & message, Bytes & out);
+	void Encode(ScoreLine const & message, Bytes & out);
+	void Encode(HouseStatistics const & message, Bytes & out);
+	void Encode(Statistics const & message, Bytes & out);
 
 	RequestFault Decode_Request(ByteSpan data, Request & request);
-
-	// Replaces message with the decoded bytes; false on malformed input, message partly filled.
 	bool Decode(ByteSpan data, Game & message);
 	bool Decode(ByteSpan data, Player & message);
 	bool Decode(ByteSpan data, Option & message);
 	bool Decode(ByteSpan data, FileHash & message);
 	bool Decode(ByteSpan data, Result & message);
-
-	// As Decode, but false also on a broken limit, which broken names (NONE when malformed).
+	bool Decode(ByteSpan data, HouseSample & message);
+	bool Decode(ByteSpan data, ObjectType & message);
+	bool Decode(ByteSpan data, TypeCount & message);
+	bool Decode(ByteSpan data, CrateCount & message);
+	bool Decode(ByteSpan data, HouseKills & message);
+	bool Decode(ByteSpan data, ScoreLine & message);
+	bool Decode(ByteSpan data, HouseStatistics & message);
+	bool Decode(ByteSpan data, Statistics & message);
 	bool Decode(ByteSpan data, Game & message, LimitsType const & limits, RuleBreak & broken);
+	bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken);
 
-	// Returns the first of the limits that message breaks, or NONE.
 	RuleBreak Check_Limits(Game const & message, LimitsType const & limits);
-
-	// Returns NOT_ASCENDING when a list in message is out of the order launch.proto sets, or NONE.
+	RuleBreak Check_Limits(Statistics const & message, LimitsType const & limits);
 	RuleBreak Check_Order(Game const & message);
+	RuleBreak Check_Order(Statistics const & message);
 
-	// For the codec of another namespace whose messages nest these.
 	bool Read_Message(ByteSpan data, Game & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, Player & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, Option & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, FileHash & message, ProtoMessage::DecodeContext * context);
+	bool Read_Message(ByteSpan data, HouseSample & message, ProtoMessage::DecodeContext * context);
 }
 
 namespace Launch

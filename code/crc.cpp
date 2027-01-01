@@ -25,10 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CRCEngine::operator() -- Submits one byte of data to the CRC engine.                      *
- *   CRCEngine::operator() -- Submits an arbitrary data block to the CRC engine.               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -61,22 +57,14 @@ void CRCEngine::operator() (char datum)
 }
 
 
-/// <summary>
-/// Submits one boolean datum to the CRC engine.
-/// This is the boolean flavor of the byte sized submission operator.
-/// </summary>
 void CRCEngine::operator() (bool datum)
 {
 	Submit(datum != false);
 }
 
 
-/// <summary>
-/// Submits one word sized datum to the CRC engine.
-/// </summary>
 void CRCEngine::operator() (short datum)
 {
-	/// Union used to ensure the datum type is passed into the engine as a composite.
 	union {
 		short Composite;
 		short Datum;
@@ -88,12 +76,8 @@ void CRCEngine::operator() (short datum)
 }
 
 
-/// <summary>
-/// Submits one long word sized datum to the CRC engine.
-/// </summary>
 void CRCEngine::operator() (int datum)
 {
-	/// Union used to ensure the datum type is passed into the engine as a composite.
 	union {
 		int Composite;
 		int Datum;
@@ -105,14 +89,8 @@ void CRCEngine::operator() (int datum)
 }
 
 
-/// <summary>
-/// Submits one floating point datum to the CRC engine.
-/// The value is submitted as its raw bit pattern rather than as a number, so two values
-/// that compare equal but differ in representation will not agree on the CRC.
-/// </summary>
 void CRCEngine::operator() (float datum)
 {
-	/// Union used to ensure the datum type is passed into the engine as a composite.
 	union {
 		int Composite;
 		float Datum;
@@ -124,10 +102,6 @@ void CRCEngine::operator() (float datum)
 }
 
 
-/// <summary>
-/// Submits one double precision datum to the CRC engine.
-/// The value is submitted as its raw bit pattern rather than as a number.
-/// </summary>
 void CRCEngine::operator() (double datum)
 {
 	double _datum = datum;
@@ -136,12 +110,6 @@ void CRCEngine::operator() (double datum)
 }
 
 
-/// <summary>
-/// Submits a null terminated string to the CRC engine.
-/// The terminator itself is not submitted, so a string contributes the same value here
-/// as its characters would if submitted one at a time. A NULL pointer is ignored.
-/// </summary>
-/// <param name="buffer">Pointer to the string to submit. It will not be modified.</param>
 void CRCEngine::operator() (const char * buffer)
 {
 	if (buffer != NULL) {
@@ -286,15 +254,6 @@ unsigned int  CRC::_Table[ 256 ] =
 };
 
 
-/// <summary>
-/// Calculates the CRC of a block of memory.
-/// This is the low level routine that the CRC engine and the string flavor both build
-/// upon. The block will not be modified.
-/// </summary>
-/// <param name="length">The length of the block, in bytes.</param>
-/// <param name="crc">The CRC value to accumulate onto. Pass the result of a previous
-/// call in order to chain several blocks into one value.</param>
-/// <returns>Returns with the CRC of the block.</returns>
 unsigned int	CRC::Memory( unsigned char const *data, unsigned int length, unsigned int crc )
 {
 	crc ^= 0xFFFFFFFF;									// invert previous CRC
@@ -305,14 +264,6 @@ unsigned int	CRC::Memory( unsigned char const *data, unsigned int length, unsign
 }
 
 
-/// <summary>
-/// Calculates the CRC of a null terminated string.
-/// Use this routine where a name or a key must be reduced to a single integer that can
-/// be compared or hashed cheaply. The terminator itself does not contribute.
-/// </summary>
-/// <param name="crc">The CRC value to accumulate onto. Pass the result of a previous
-/// call in order to chain several strings into one value.</param>
-/// <returns>Returns with the CRC of the string.</returns>
 unsigned int	CRC::String( const char *string, unsigned int crc)
 {
 	crc ^= 0xFFFFFFFF;									// invert previous CRC

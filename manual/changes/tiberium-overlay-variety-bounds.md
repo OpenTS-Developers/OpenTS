@@ -1,5 +1,5 @@
 ---
-title: Fix Tiberium on the large-crystal set and on slopes
+title: Fix Tiberium with Image=2 not growing, and crashes with Tiberium on slopes
 category: fix
 release: 0.2.0
 targets:
@@ -16,10 +16,10 @@ credit:
 - dkeeton
 ---
 
-A Tiberium type on `Image=2`, the large-crystal set, now has twelve growth stages instead of one, so it can grow, spread and yield several loads per cell. The stock `Cruentus` still neither grows nor spreads. A mod that wants the set harvested must also give its overlays a land type that harvesting accepts, because the shipped ones are `Land=Rock`.
+Tiberium types with [`Image=2`](/keys/image/#scope-tiberium), the large crystals, had only one growth stage. Now they have twelve like all others, so they can grow and spread, and a harvester gets several units from each cell. The original `[Cruentus]` still doesn't grow or spread. To let harvesters collect the large crystals, also change the [`Land`](/keys/land/) of their overlays, which is `Rock` in the original rules.
 
-That set has no slope artwork, so a type on it now draws nothing on a slope, including a type moved onto the set by a later file. It used to crash with a division by zero or draw overlays from outside its set.
+There is no artwork of the large crystals for slopes, so they are now invisible there. This also applies to a type that gets `Image=2` from a later file. The game used to crash or show overlays of other types.
 
-Tiberium a map places on a corner, steep or double slope is now removed when the map loads. It used to be drawn with another set's overlay and could crash the game. No shipped map places Tiberium there.
+Tiberium that a map places on a corner slope, a steep slope or a double slope is now removed when the map is loaded. It used to show an overlay of another type and could crash the game. No original map has Tiberium there.
 
 Rampastring and dkeeton are credited for the ts-patches fix that gave the large-crystal set twelve stages.

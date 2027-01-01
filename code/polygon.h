@@ -11,26 +11,17 @@
 
 #include "point.h"
 
-/*
- * Contains a polygon defined as edges.
- */
 struct PolygonShapeStruct
 {
-	/*
-	 * This is the number of vertices in the outline. A shape with none rasterizes to nothing.
-	 */
 	int Count;
 
-	/*
-	 * This points to the vertices of the outline, in order around a closed loop -- the last
-	 * one joins back to the first. The buffer belongs to whoever built the shape.
-	 */
 	Point2D * Vertices;
 
 	PolygonShapeStruct(void) :
 		Count(0),
 		Vertices(NULL) {}
 
+	// Corners of a wave.
 	enum {
 		END_LEFT,
 		END_MIDDLE,
@@ -43,28 +34,14 @@ struct PolygonShapeStruct
 };
 
 
-/*
- * Contains a rasterized polygon as a set of points.
- */
 struct PolygonRasterStruct
 {
-	/*
-	 * This is the number of scanlines the polygon covers, and so the number of entries in
-	 * the point list.
-	 */
+	// Number of rows.
 	int Count;
 
-	/*
-	 * This is the Y coordinate of the first scanline in the point list. Each entry that
-	 * follows describes the scanline one row below the one before it.
-	 */
 	int BaseY;
 
-	/*
-	 * This points to the span list, one entry per scanline, holding the left edge of the
-	 * polygon's interior in X and the right edge in Y. Rasterize_Polygon allocates the
-	 * buffer if it finds none here, and it then belongs to whoever asked for the raster.
-	 */
+	// One entry per row from BaseY down. X is the left end and Y the right end, both included.
 	Point2D * Points;
 
 	PolygonRasterStruct(void) :

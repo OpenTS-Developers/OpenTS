@@ -1,4 +1,4 @@
 ---
 key: BehavesLike
-summary: The behavior a particle or a particle system follows, such as smoke, gas or sparks.
+summary: Type of effect that a particle system or a particle makes, such as smoke, gas or sparks.
 ---

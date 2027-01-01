@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -85,7 +83,6 @@ class WWMouseClass : public Mouse {
 		*/
 		virtual int Get_Mouse_State(void) const override;
 
-		// The position is asked of the system on demand.
 		virtual int Get_Mouse_X(void) const override {int x; int y; Get_Bounded_Position(x, y); return(x);}
 		virtual int Get_Mouse_Y(void) const override {int x; int y; Get_Bounded_Position(x, y); return(y);}
 		virtual Point2D Get_Mouse_Point(void) const override {int x; int y; Get_Bounded_Position(x, y); return(Point2D(x, y));}
@@ -114,11 +111,8 @@ class WWMouseClass : public Mouse {
 		*/
 		bool IsCaptured;
 
-		// The pointer's show count while the mouse is released, which hides the window's
-		// arrow while it is below zero.
-		int ReleasedState;
+		int ReleasedState;	// Like MouseState, but used while the mouse is released.
 
-		// The pointer is a system cursor built from the game's shapes, so moving it needs no new frame.
 		struct CachedCursor
 		{
 			int HotX;
@@ -126,8 +120,7 @@ class WWMouseClass : public Mouse {
 			SDL_Cursor * Cursor;
 		};
 
-		// One slot per frame of CursorShape, holding the cursor once the game has asked for
-		// that frame at CursorCacheScale.
+		// The cache has one cursor per frame, for one shape file and scale.
 		ShapeSet const * CursorShape;
 		std::vector<CachedCursor> CursorCache;
 		int CursorCacheScale;

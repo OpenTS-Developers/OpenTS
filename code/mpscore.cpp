@@ -73,6 +73,7 @@ class MultiScore : public MSEngine
 		bool Multi_Presentation(void);
 
 	private:
+		// The top left corner of the 640x400 score screen.
 		int XPos;
 		int YPos;
 		Surface * ScoreSurface;
@@ -85,13 +86,6 @@ class MultiScore : public MSEngine
 static int _cdecl Sort_Scores(const void *p1, const void *p2);
 
 
-/// <summary>
-/// Determines if the specified house won the round.
-/// This routine is used where only the outcome is wanted and no score screen is to be
-/// presented.
-/// </summary>
-/// <param name="house">The house to test for the win.</param>
-/// <returns>bool; Did this house come out on top?</returns>
 bool Single_Score_Presentation(HouseClass *house)
 {
 	return(MultiScore().Single_Presentation(house));
@@ -99,9 +93,7 @@ bool Single_Score_Presentation(HouseClass *house)
 
 
 /// <summary>
-/// Presents the multiplayer score screen.
-/// This routine is called when a multiplayer game has finished, in order to show the
-/// players how the round went.
+/// Shows the score screen until the player closes it.
 /// </summary>
 void Multi_Score_Presentation(void)
 {
@@ -110,10 +102,6 @@ void Multi_Score_Presentation(void)
 }
 
 
-/// <summary>
-/// Constructs an idle multiplayer score screen.
-/// The screen holds no resources until Init is called on it.
-/// </summary>
 MultiScore::MultiScore(void) :
 	MSEngine(),
 	XPos(0),
@@ -125,23 +113,12 @@ MultiScore::MultiScore(void) :
 }
 
 
-/// <summary>
-/// Destroys the score screen, releasing everything it built.
-/// </summary>
 MultiScore::~MultiScore(void)
 {
 	Deinit();
 }
 
 
-/// <summary>
-/// Determines if the specified house finished the round in the lead.
-/// Only houses that actually take part in the game are considered, so a neutral or
-/// spectating house can never take the lead away from a real player.
-/// </summary>
-/// <param name="house">The house to test for the lead.</param>
-/// <returns>bool; Did this house come out on top?</returns>
-/// <remarks>This routine tallies the round's scores as a side effect.</remarks>
 bool MultiScore::Single_Presentation(HouseClass * house)
 {
 	Tally_Score();
@@ -165,14 +142,6 @@ bool MultiScore::Single_Presentation(HouseClass * house)
 }
 
 
-/// <summary>
-/// Handles the multiplayer score screen.
-/// This routine runs the whole end of game presentation. It tears down any dialog still
-/// on screen, tallies and ranks the round's scores, animates each column into place, and
-/// then waits for the player before restoring the display and the mouse.
-/// </summary>
-/// <returns>bool; Was the presentation run? It is refused if there is no surface to
-/// present on.</returns>
 bool MultiScore::Multi_Presentation(void)
 {
 	if (AlternateSurface == NULL || HiddenSurface == NULL) {
@@ -212,13 +181,6 @@ bool MultiScore::Multi_Presentation(void)
 }
 
 
-/// <summary>
-/// Prepares the score screen for display.
-/// This routine builds the offscreen surface the presentation composes into, loads the
-/// score screen artwork onto it and onto the visible surfaces, creates the font, and
-/// registers the sound effect that the counters tick with.
-/// </summary>
-/// <returns>bool; Was the screen prepared successfully?</returns>
 bool MultiScore::Init(void)
 {
 	Deinit();
@@ -250,11 +212,6 @@ bool MultiScore::Init(void)
 }
 
 
-/// <summary>
-/// Releases the resources the score screen allocated.
-/// This routine is called by Init before it builds the screen, and again when the
-/// presentation is over. It is safe to call at any time.
-/// </summary>
 void MultiScore::Deinit(void)
 {
 	if (Font != NULL) {
@@ -268,23 +225,12 @@ void MultiScore::Deinit(void)
 }
 
 
-/// <summary>
-/// Handles the custom drawing pass of the presentation.
-/// The engine offers every animation frame to the derived screen through this routine.
-/// The score screen paints itself through its own routines instead, so there is
-/// nothing to add here.
-/// </summary>
 void MultiScore::Do_Custom_Draw(Surface * surface)
 {
 
 }
 
 
-/// <summary>
-/// Waits for the player to dismiss the score screen.
-/// A prompt is animated in along the bottom of the screen and this routine then sits
-/// there until the player clicks or presses escape or space.
-/// </summary>
 bool MultiScore::User_Input(void)
 {
 	int key = VK_NONE;
@@ -322,6 +268,41 @@ bool MultiScore::User_Input(void)
 }
 
 
+/// <summary>
+/// The numbers of the score screen, even if it isn't shown. Call this when the game is decided,
+/// because a house that isn't defeated gets a bonus. Not for neutral houses and observers.
+/// </summary>
+ScoreLineType Get_Score_Line(HouseClass const * house)
+{
+	unsigned most_spent = 0;
+	int others_score = 0;
+	int others = 0;
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass const * other = Houses[index];
+		if (other != NULL && !other->Class->IsMultiplayPassive && !other->IsObserver) {
+			most_spent = std::max(most_spent, other->Stats.CreditsSpent);
+			if (other != house) {
+				others_score += other->Stats.PointTotal;
+				others++;
+			}
+		}
+	}
+
+	ScoreLineType line = {};
+	if (!house->IsDefeated) {
+		// The winner gets half the average points of the others, at least 100.
+		line.Score = std::max(others > 0 ? others_score / others : 0, 200) / 2;
+	}
+	line.Score += std::max(house->Stats.PointTotal, 0);
+	line.Kills = house->Total_Kills();
+	line.Losses = house->UnitsLost + house->BuildingsLost;
+
+	float const economy = most_spent > 0 ? (float)house->Stats.CreditsSpent / (float)most_spent : 0.0f;
+	line.Economy = (int)(economy * 100.0);
+	return(line);
+}
+
+
 /***************************************************************************
  * HouseClass::Tally_Score -- Fills in the score system for this round     *
  *                                                                         *
@@ -341,24 +322,9 @@ void MultiScore::Tally_Score(void)
 {
 	HousesType house;
 	HouseClass * hptr;
-	HouseClass * hptr2;
 	int score_index;
 
 	Session.NumScores = 0;
-
-	/*
-	 * The economy column measures each house against whoever spent most, so that figure is
-	 * wanted before any house is scored.
-	 */
-	unsigned most_spent = 0;
-
-	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
-		hptr = Houses[house];
-
-		if (hptr != NULL && !hptr->Class->IsMultiplayPassive && !hptr->IsObserver) {
-			most_spent = std::max(most_spent, hptr->CreditsSpent);
-		}
-	}
 
 	/*
 	**	Loop through all houses, tallying up each player's score
@@ -376,7 +342,6 @@ void MultiScore::Tally_Score(void)
 		/*
 		**	Just add this player to the end of the array, if there's room
 		*/
-		// A full game on a map that makes an extra house a player has more scoring houses than rows; the later houses are left off.
 		if (Session.NumScores >= MAX_MULTI_NAMES) {
 			DebugString("MultiScore: No score row left for house %d.\n", (int)house);
 			continue;
@@ -412,55 +377,16 @@ void MultiScore::Tally_Score(void)
 		if (!hptr->IsDefeated) {
 			Session.Score[score_index].Wins++;
 			Session.Winner = score_index;
-
-			int score = 0;
-			int count = 0;
-
-			for (int i = 0; i < Houses.Count(); i++) {
-				hptr2 = Houses[i];
-				if (hptr2 != NULL && !hptr2->Class->IsMultiplayPassive && !hptr2->IsObserver && hptr2 != hptr) {
-					score += hptr2->PointTotal;
-					count++;
-				}
-			}
-
-			if (count) {
-				score /= count;
-			}
-
-			if (score <= 200) {
-				score = 200;
-			}
-
-			Session.Score[score_index].Score[0] += score / 2;
 		}
 
 		/*
 		**	Tally up all kills for this player
 		*/
-		int const kills = hptr->Total_Kills();
-		int losses = 0;
-
-		Session.Score[score_index].Kills[0] = kills;
-
-		losses += hptr->UnitsLost;
-		losses += hptr->BuildingsLost;
-
-		Session.Score[score_index].Lost[0] = losses;
-
-		float kill_ratio = 0;
-		if (losses > 0) {
-			kill_ratio = (float)kills / (float)losses;
-		}
-
-		// Measuring what was spent leaves a house that was beaten showing what it built.
-		float build_economy = most_spent > 0 ? (float)hptr->CreditsSpent / (float)most_spent : 0.0f;
-
-		Session.Score[score_index].Built[0] = (int)(build_economy * 100.0);
-
-		if (hptr->PointTotal > 0) {
-			Session.Score[score_index].Score[0] += hptr->PointTotal;
-		}
+		ScoreLineType const line = Get_Score_Line(hptr);
+		Session.Score[score_index].Score[0] = line.Score;
+		Session.Score[score_index].Kills[0] = line.Kills;
+		Session.Score[score_index].Lost[0] = line.Losses;
+		Session.Score[score_index].Built[0] = line.Economy;
 
 		DebugString(
 			"%s: %s\n Scheme: %d\n Lost = %d\n Kills = %d\n Economy = %d\n Score = %d\n",
@@ -471,19 +397,11 @@ void MultiScore::Tally_Score(void)
 			Session.Score[score_index].Kills[0],
 			Session.Score[score_index].Built[0],
 			Session.Score[score_index].Score[0]);
-		DebugString(" KillRatio = %f\n BuildEconomy = %f\n", kill_ratio, build_economy);
+		DebugString(" KillRatio = %f\n", line.Losses > 0 ? (float)line.Kills / (float)line.Losses : 0.0f);
 	}
 }
 
 
-/// <summary>
-/// Prepares the round's scores for presentation.
-/// This routine ranks the players and then pads any score that would otherwise
-/// undercut the player below it, so that the score column always reads as a
-/// descending ladder.
-/// </summary>
-/// <remarks>Call this routine before any of the drawing routines; they all present the
-/// players in the order it establishes.</remarks>
 void MultiScore::Process_Scores(void)
 {
 	int i, j;
@@ -504,7 +422,7 @@ void MultiScore::Process_Scores(void)
 	for (i = 0; i < Houses.Count(); i++) {
 		HouseClass *house = Houses[i];
 		if (house != NULL && !house->Class->IsMultiplayPassive && !house->IsObserver) {
-			totalPoints += house->PointTotal;
+			totalPoints += house->Stats.PointTotal;
 			playerCount++;
 		}
 	}
@@ -517,6 +435,8 @@ void MultiScore::Process_Scores(void)
 		totalPoints = 100;
 	}
 
+	// The winners are at the top. If a player below has more points, raise the score above it by a
+	// random amount.
 	for (i = 0; i < Session.NumScores; i++) {
 		for (j = 0; j < Session.NumScores - 1; j++) {
 			if (Scores[j]->Score[0] < Scores[j + 1]->Score[0]) {
@@ -527,15 +447,6 @@ void MultiScore::Process_Scores(void)
 }
 
 
-/// <summary>
-/// Determines which of two players should be listed first.
-/// This routine is the sort callback used to rank the players for the score screen.
-/// Games won decide the order, and the round's score settles a tie.
-/// </summary>
-/// <param name="p1">Pointer to the first player's score record pointer.</param>
-/// <param name="p2">Pointer to the second player's score record pointer.</param>
-/// <returns>Returns with a negative value if the first player ranks ahead of the second, a
-/// positive value if it ranks behind, and zero if they are tied.</returns>
 static int _cdecl Sort_Scores(const void *p1, const void *p2)
 {
 	MPlayerScoreType * mpscore1 = *(MPlayerScoreType **)p1;
@@ -555,13 +466,7 @@ static int _cdecl Sort_Scores(const void *p1, const void *p2)
 }
 
 
-/// <summary>
-/// Formats an elapsed time for display.
-/// Absurdly long games are capped rather than printed with a runaway hour count.
-/// </summary>
-/// <param name="buffer">The buffer to fill in with the formatted time. NULL is tolerated.</param>
-/// <param name="time">The elapsed time, in seconds.</param>
-/// <remarks>Be sure that the destination buffer is big enough to hold the formatted time.</remarks>
+// time is in seconds. 99:59:59 is the maximum.
 inline void Format_Time(char * buffer, unsigned time)
 {
 	if (buffer != NULL) {
@@ -577,16 +482,10 @@ inline void Format_Time(char * buffer, unsigned time)
 }
 
 
-/// <summary>
-/// Draws the headings of the multiplayer score screen.
-/// This routine lays out the top of the screen -- the game number on the left and the
-/// elapsed playing time on the right -- and then animates in the heading for each of
-/// the score columns over its own tinted backdrop.
-/// </summary>
 void MultiScore::Print_Headings(void)
 {
-	/// Display the number of games played
 	char buffer[256];
+	// Print the number of the game.
 	if (Session.Type == GAME_INTERNET) {
 		sprintf(buffer, Fetch_String(TXT_GAME), WestwoodOnline_GameID);
 	} else {
@@ -602,7 +501,7 @@ void MultiScore::Print_Headings(void)
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	Font->Draw_String(ScoreSurface,buffer, 15, 15, 2);
 
-	/// Display elapsed time
+	// Print the time.
 	Format_Time(buffer, Scen->ElapsedTimer / 60);
 	int timeXPos = 625 - Font->Get_String_Width(buffer);
 
@@ -616,7 +515,7 @@ void MultiScore::Print_Headings(void)
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	Font->Draw_String(ScoreSurface,buffer, 625, 15, 2);
 
-	/// Draw section for names
+	// Draw the column with the names.
 	rect.Set(XPos + 15, YPos + 40, 100, 315);
 	AlternateSurface->Fill_Rect_Trans(rect, RGBClass(Font->Get_Red(), Font->Get_Green(), Font->Get_Blue()), 25);
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
@@ -637,7 +536,7 @@ void MultiScore::Print_Headings(void)
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	Blit_Rect(HiddenSurface, rect);
 
-	/// Draw section for losses
+	// Draw the column with the losses.
 	rect.Set(XPos + 147, YPos + 40, 110, 315);
 	AlternateSurface->Fill_Rect_Trans(rect, RGBClass(Font->Get_Red(), Font->Get_Green(), Font->Get_Blue()), 25);
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
@@ -658,7 +557,7 @@ void MultiScore::Print_Headings(void)
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	Blit_Rect(HiddenSurface, rect);
 
-	/// Draw section for kills
+	// Draw the column with the kills.
 	rect.Set(XPos + 269, YPos + 40, 110, 315);
 	AlternateSurface->Fill_Rect_Trans(rect, RGBClass(Font->Get_Red(), Font->Get_Green(), Font->Get_Blue()), 25);
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
@@ -679,7 +578,7 @@ void MultiScore::Print_Headings(void)
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	Blit_Rect(HiddenSurface, rect);
 
-	/// Draw section for economy
+	// Draw the column with the economy.
 	rect.Set(XPos + 391, YPos + 40, 110, 315);
 	AlternateSurface->Fill_Rect_Trans(rect, RGBClass(Font->Get_Red(), Font->Get_Green(), Font->Get_Blue()), 25);
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
@@ -700,7 +599,7 @@ void MultiScore::Print_Headings(void)
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	Blit_Rect(HiddenSurface, rect);
 
-	/// Draw section for scores
+	// Draw the column with the scores.
 	rect.Set(XPos + 530, YPos + 40, 90, 315);
 	AlternateSurface->Fill_Rect_Trans(rect, RGBClass(Font->Get_Red(), Font->Get_Green(), Font->Get_Blue()), 25);
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
@@ -724,11 +623,6 @@ void MultiScore::Print_Headings(void)
 }
 
 
-/// <summary>
-/// Draws the name column of the score screen.
-/// Each player's name is animated into place over a band tinted with his own color
-/// scheme, from the winner downward.
-/// </summary>
 void MultiScore::Print_Player_Names(void)
 {
 	int yPos = 80;
@@ -763,11 +657,6 @@ void MultiScore::Print_Player_Names(void)
 }
 
 
-/// <summary>
-/// Draws the losses column of the score screen.
-/// This routine collects what each player lost over the round and hands it to the
-/// bar graph drawer.
-/// </summary>
 void MultiScore::Draw_Losses(void)
 {
 	int scores[MAX_PLAYERS];
@@ -781,11 +670,6 @@ void MultiScore::Draw_Losses(void)
 }
 
 
-/// <summary>
-/// Draws the kills column of the score screen.
-/// This routine collects each player's kill count and hands it to the bar graph
-/// drawer.
-/// </summary>
 void MultiScore::Draw_Kills(void)
 {
 	int scores[MAX_PLAYERS];
@@ -799,11 +683,6 @@ void MultiScore::Draw_Kills(void)
 }
 
 
-/// <summary>
-/// Draws the economy column of the score screen.
-/// This routine collects what each player built over the round and hands it to the
-/// bar graph drawer.
-/// </summary>
 void MultiScore::Draw_Economy(void)
 {
 	int scores[MAX_PLAYERS];
@@ -817,28 +696,19 @@ void MultiScore::Draw_Economy(void)
 }
 
 
-/// <summary>
-/// Draws and animates the final score column.
-/// This routine is the climax of the presentation. Every player's score counts up
-/// together from nothing to its final value, and then the finished numbers are laid
-/// down on the working surfaces so that they survive the rest of the screen.
-/// </summary>
 void MultiScore::Print_Scores(void)
 {
 	int i;
 	int maxScore = 1;
 
-	/// Find the maximum score among all players
 	for (i = 0; i < Session.NumScores; i++) {
 		if (maxScore <= Scores[i]->Score[0]) {
 			maxScore = Scores[i]->Score[0];
 		}
 	}
 
-	/// Temporary buffer to store rectangles for updating
 	Rect updateRects[MAX_PLAYERS];
 
-	/// Animate the scores incrementally
 	if (maxScore > 0) {
 		for (int percentage = 1; percentage <= 100; percentage++) {
 			int yPos = YPos + 80;
@@ -847,7 +717,6 @@ void MultiScore::Print_Scores(void)
 
 				int score = Scores[i]->Score[0];
 
-				/// Clear the previous rectangle if valid
 				if (updateRects[i].Is_Valid()) {
 					HiddenSurface->Blit_From(updateRects[i], *AlternateSurface, updateRects[i]);
 					Add_Update_Rect(updateRects[i]);
@@ -855,27 +724,20 @@ void MultiScore::Print_Scores(void)
 
 				int xPos = XPos + 575;
 
-				/// Calculate the current score based on the percentage
 				int currentScore = (percentage * score) / 100;
 				updateRects[i] = Print_Score(HiddenSurface, currentScore, score, xPos, yPos);
 				Add_Update_Rect(updateRects[i]);
 
-				/// Move to the next player's score position
 				yPos += 35;
 			}
 
-			/// Play the "Graph" sound effect and wait briefly
 			Play_Sound_Effect("Graph", 100);
 			Wait_Delay(1);
 		}
 	}
 
-	/// Draw the final scores
 	int yPos = YPos + 80;
 	for (i = 0; i < Session.NumScores; i++) {
-		/// The score and maximum arguments really are the other way round here. Print_Score
-		/// only uses 'maximum' to clamp, so the smaller of 100 and the player's score is
-		/// printed either way.
 		int score = Scores[i]->Score[0];
 		Print_Score(AlternateSurface, 100, score, XPos + 575, yPos);
 		Print_Score(ScoreSurface, 100, score, 575, yPos - YPos);
@@ -884,10 +746,6 @@ void MultiScore::Print_Scores(void)
 }
 
 
-/// <summary>
-/// Converts a color into the display's pixel format.
-/// </summary>
-/// <returns>Returns with the pixel value that the display surfaces expect.</returns>
 static inline unsigned RGB_To_Pixel(RGBClass &rgb)
 {
 	return (unsigned((rgb.Get_Blue() >> DSurface::BlueLeft) << DSurface::BlueRight)
@@ -896,37 +754,26 @@ static inline unsigned RGB_To_Pixel(RGBClass &rgb)
 }
 
 
-/// <summary>
-/// Draws and animates one bar graph column of the score screen.
-/// This routine is used by the losses, kills and economy columns. Each player gets a
-/// bar in his own color scheme, and the bars grow together with the running value
-/// printed alongside until every bar has reached its final length.
-/// </summary>
-/// <param name="scores">The value to graph for each player, in score screen display order.</param>
-/// <param name="x">The screen position of the first bar.</param>
-/// <param name="y">The screen position of the first bar.</param>
-/// <param name="width">The length of a full length bar.</param>
+// width is the length of the longest bar.
 void MultiScore::Draw_Bars(int * scores, int numScores, int x, int y, int width)
 {
 	int i;
 
 	int maxScore = 1;
 
-	/// Find the maximum score among all players
 	for (i = 0; i < numScores; i++) {
 		if (scores[i] > maxScore) {
 			maxScore = scores[i];
 		}
 	}
 
-	/// Calculate bar widths based on scores
 	int adjustedScores[MAX_PLAYERS];
 
 	for (i = 0; i < numScores; i++) {
 		adjustedScores[i] = width * scores[i] / maxScore;
 	}
 
-	/// Scale scores if the maximum score is less than 20
+	// If all values are low, use 5 pixels for each.
 	if (maxScore < 20) {
 		for (i = 0; i < numScores; i++) {
 			adjustedScores[i] = scores[i] * 5;
@@ -934,53 +781,44 @@ void MultiScore::Draw_Bars(int * scores, int numScores, int x, int y, int width)
 	}
 
 	int maxWidth = 1;
-	/// Find the maximum score among all players
 	for (i = 0; i < numScores; i++) {
 		if (adjustedScores[i] > maxWidth) {
 			maxWidth = adjustedScores[i];
 		}
 	}
 
-	/// Draw the bars
+	// Draw the frames, and the finished bars on ScoreSurface.
 	int yPos = y - YPos;
 	for (i = 0; i < numScores; i++) {
-		/// Get the color for the player's bar
 		RGBClass color = ColorSchemes[Scores[i]->Scheme]->HSV;
 
-		/// Draw the bar background
 		Rect barRect(x - XPos, yPos, adjustedScores[i], 20);
 		ScoreSurface->Fill_Rect_Trans(barRect, color, 50);
 
 		int colorInt = RGB_To_Pixel(color);
 
-		/// Draw the bar outline
 		barRect.Set(x - XPos, yPos, width, 20);
 		ScoreSurface->Draw_Rect(barRect, colorInt);
 
-		/// Draw the bar on the alternate and hidden surfaces
 		barRect.Set(x, yPos + YPos, width, 20);
 		AlternateSurface->Draw_Rect(barRect, colorInt);
 		HiddenSurface->Draw_Rect(barRect, colorInt);
 
-		/// Add the bar to the update rects
 		Add_Update_Rect(barRect);
 
-		/// Move to the next bar position
 		yPos += 35;
 	}
 
-	/// Temporary buffer to store rectangles for updating
 	Rect updateRects[MAX_PLAYERS];
 
 	Rect dr;
 	Rect sr;
 
-	/// Animate the bars incrementally
+	// Let the bars grow by 2 pixels at a time. percentage is a length in pixels.
 	for (int percentage = 1; percentage <= maxWidth; percentage += 2) {
 		yPos = y;
 		for (i = 0; i < numScores; i++) {
 
-			/// Clear the previous rectangle if valid
 			if (updateRects[i].Is_Valid()) {
 				HiddenSurface->Blit_From(updateRects[i], *AlternateSurface, updateRects[i]);
 				Add_Update_Rect(dr);
@@ -1000,17 +838,14 @@ void MultiScore::Draw_Bars(int * scores, int numScores, int x, int y, int width)
 				updateRects[i].Set(0, 0, 0, 0);
 			}
 
-			/// Move to the next bar position
 			yPos += 35;
 		}
 
-		/// Play the "Graph" sound effect and wait briefly
 		Play_Sound_Effect("Graph", 100);
 		Wait_Delay(1);
 	}
 
-	// The animation steps two pixels at a time, so its last frame stops short of the longest
-	// bar's own figure, and that figure has to come off the screen before the finished one.
+	// The longest bar may still be a pixel short, so erase its value before the final one is drawn.
 	for (i = 0; i < numScores; i++) {
 		if (updateRects[i].Is_Valid()) {
 			HiddenSurface->Blit_From(updateRects[i], *AlternateSurface, updateRects[i]);
@@ -1018,35 +853,23 @@ void MultiScore::Draw_Bars(int * scores, int numScores, int x, int y, int width)
 		}
 	}
 
-	/// Draw the final bars and scores
+	// Draw the final bars and values.
 	int srcYPos = y - YPos;
 	for (i = 0; i < numScores; i++) {
-		/// Draw the final bar
 		dr.Set(x, y, adjustedScores[i], 20);
 		sr.Set(x - XPos, srcYPos, adjustedScores[i], 20);
 		AlternateSurface->Blit_From(dr, *ScoreSurface, sr);
 
-		/// Draw the final score text
 		Print_Score(AlternateSurface, scores[i], scores[i], x + width / 2, y);
 		Print_Score(ScoreSurface, scores[i], scores[i], x + width / 2 - XPos, srcYPos);
 		Add_Update_Rect(Print_Score(HiddenSurface, scores[i], scores[i], x + width / 2, y));
 
-		/// Move to the next bar position
 		y += 35;
 		srcYPos += 35;
 	}
 }
 
 
-/// <summary>
-/// Draws a score value onto a surface.
-/// The number is centered about the horizontal position given. The rectangle returned
-/// lets the animating callers erase the number again before they print the next one.
-/// </summary>
-/// <param name="maximum">The largest value that may be printed; a larger score is
-/// clamped to it.</param>
-/// <param name="x">The horizontal center of the printed number.</param>
-/// <returns>Returns with the rectangle that the number occupies.</returns>
 Rect MultiScore::Print_Score(Surface * surface, int score, int maximum, int x, int y)
 {
 	char buffer[32];
@@ -1061,20 +884,12 @@ Rect MultiScore::Print_Score(Surface * surface, int score, int maximum, int x, i
 }
 
 
-/// <summary>
-/// Handles idle time during the score presentation.
-/// The engine calls this routine whenever it is waiting on an animation or a delay.
-/// </summary>
 void MultiScore::Process_Idle(void)
 {
 	Callback();
 }
 
 
-/// <summary>
-/// Services the network link while the score screen is up.
-/// This routine is called from the presentation's idle handler.
-/// </summary>
 void MultiScore::Callback(void)
 {
 	Call_Back();

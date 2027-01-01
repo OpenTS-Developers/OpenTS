@@ -13,16 +13,6 @@
 #include "wwfile.h"
 
 
-/// <summary>
-/// Creates a voxel palette library.
-/// The library holds the palette every voxel is colored from together with the tables the
-/// drawing routines shade with. The caller may hand over its own buffers -- the voxel draw
-/// system does exactly that, so the loaded data lands straight in the globals the drawing
-/// routines read -- or leave them NULL and let the library find its own storage.
-/// </summary>
-/// <param name="rgb">Pointer to the palette buffer to use, or NULL to allocate one.</param>
-/// <param name="lut">Pointer to the shading table buffer to use, or NULL to allocate
-/// one.</param>
 VoxelPaletteLibrary::VoxelPaletteLibrary(RGBStruct * rgb, void * lut)
 {
 	if (rgb == NULL) {
@@ -43,11 +33,6 @@ VoxelPaletteLibrary::VoxelPaletteLibrary(RGBStruct * rgb, void * lut)
 }
 
 
-/// <summary>
-/// Destroys the palette library.
-/// Only the buffers this library allocated for itself are freed; any that the creator
-/// supplied are left alone.
-/// </summary>
 VoxelPaletteLibrary::~VoxelPaletteLibrary(void)
 {
 	if (ColorsAllocated) {
@@ -60,11 +45,8 @@ VoxelPaletteLibrary::~VoxelPaletteLibrary(void)
 
 
 /// <summary>
-/// Reads just the palette from a file.
-/// Use this routine when the colors alone are wanted and the header and shading tables are
-/// of no interest.
+/// Returns 0 on success.
 /// </summary>
-/// <returns>Returns with zero if the palette was read, or one if it could not be.</returns>
 int VoxelPaletteLibrary::Read_Colors(FileClass & file)
 {
 	int result = 0;
@@ -81,11 +63,8 @@ int VoxelPaletteLibrary::Read_Colors(FileClass & file)
 
 
 /// <summary>
-/// Reads a complete palette library from a file.
-/// This routine loads the header, the palette, and the prebuilt shading tables, which is
-/// everything the voxel drawing routines need to color and light a model.
+/// Returns 0 on success.
 /// </summary>
-/// <returns>Returns with zero if the library was read, or one if it could not be.</returns>
 int VoxelPaletteLibrary::Read_File(FileClass & file)
 {
 	VPLHeaderStruct hdr;
@@ -127,11 +106,8 @@ int VoxelPaletteLibrary::Read_File(FileClass & file)
 
 
 /// <summary>
-/// Writes this palette library out to a file.
-/// This is the counterpart of Read_File and produces a VPL the game can load again --
-/// header, palette, and shading tables.
+/// Returns 0 on success.
 /// </summary>
-/// <returns>Returns with zero if the library was written, or one if it could not be.</returns>
 int VoxelPaletteLibrary::Write_File(FileClass & file)
 {
 	VPLHeaderStruct hdr;
@@ -172,16 +148,6 @@ int VoxelPaletteLibrary::Write_File(FileClass & file)
 }
 
 
-/// <summary>
-/// Builds the shading lookup tables for this palette.
-/// This routine is used when a voxel object carries its own palette rather than the one out
-/// of VOXELS.VPL. Every palette color is dimmed and brightened through the scale ramp and
-/// matched back onto the nearest palette entry, so the drawing routines can shade a voxel by
-/// table lookup instead of by color arithmetic.
-/// </summary>
-/// <param name="scale">The ramp of brightness scales to build with, or NULL to use the
-/// built in ramp.</param>
-/// <param name="lut_count">The number of brightness steps in the ramp supplied.</param>
 void VoxelPaletteLibrary::Calculate_Lookup_Table(float *scale, int lut_count)
 {
 	int index;
@@ -264,12 +230,6 @@ void VoxelPaletteLibrary::Calculate_Lookup_Table(float *scale, int lut_count)
 }
 
 
-/// <summary>
-/// Finds the palette entry closest to the color specified.
-/// This routine searches the whole voxel palette, house colors included, for the entry
-/// nearest the color given.
-/// </summary>
-/// <returns>Returns with the index of the closest color in the palette.</returns>
 unsigned char VoxelPaletteLibrary::Closest_Color(float red, float green, float blue) const
 {
 	int closest = 0;
@@ -287,8 +247,6 @@ unsigned char VoxelPaletteLibrary::Closest_Color(float red, float green, float b
 		b = Colors[index].Blue;
 		float fb = blue  - b;
 
-		// Ties are broken by iteration order, so a last-bit difference picks a
-		// different color outright.
 		float difference = (float)((double)fr * fr + (double)fg * fg + (double)fb * fb);
 		if (difference < value) {
 			value = difference;
@@ -300,15 +258,7 @@ unsigned char VoxelPaletteLibrary::Closest_Color(float red, float green, float b
 }
 
 
-/// <summary>
-/// Finds the palette entry closest to the color specified, respecting the remap band.
-/// This routine is used while the shading tables are built. The house color remap range is
-/// kept apart from the rest of the palette, so that a remappable color never shades into a
-/// fixed one and a fixed color never strays into the house colors.
-/// </summary>
-/// <param name="is_remap">Should the search be confined to the house color remap range?</param>
-/// <returns>Returns with the index of the closest color on the side of the palette asked
-/// for.</returns>
+// Remap colors are only replaced with other remap colors, and normal colors only with normal ones.
 unsigned char VoxelPaletteLibrary::Closest_Color(float red, float green, float blue, bool is_remap) const
 {
 	int closest = is_remap ? Header.RemapStart : 1;

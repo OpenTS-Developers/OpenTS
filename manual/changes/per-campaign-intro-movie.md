@@ -1,5 +1,5 @@
 ---
-title: Play each campaign's own intro
+title: Fix all campaigns starting with the same introduction movie
 category: fix
 release: 0.2.0
 targets:
@@ -9,8 +9,10 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-A campaign's introduction movie is now `INTR<n>.VQA`, where `n` is the `CD=` value in the campaign's section of `battle.ini`, and `INTRO.VQA` plays when that file is missing. Every campaign used to play `INTRO.VQA`, so a deployment holding both original campaigns showed the same introduction for each. As before, it plays when a campaign's first mission starts, not when the mission restarts, and only for a campaign whose `CD=` is below `2`.
+Before the first mission of a campaign, the game now plays `INTR<n>.VQA`, where `<n>` is the [`CD`](/keys/cd/) of the campaign in `battle.ini`, such as `INTR1.VQA` for `CD=1`. If this file is missing, it plays `INTRO.VQA`. Before, it played `INTRO.VQA` for every campaign, so both original campaigns had the same introduction.
 
-The main menu's Intro / Sneak Peek item now plays `INTR0.VQA` when that file is present, and `INTRO.VQA` otherwise.
+As before, there is no introduction when the mission is restarted, or if `CD` is `2` or higher.
 
-CCHyper and tomsons26 are credited for the Vinifera `IntroMovie` key, which reaches the same end by another route.
+"Intro / Sneak Peek" in the main menu now plays `INTR0.VQA`, or `INTRO.VQA` if there is no `INTR0.VQA`.
+
+CCHyper and tomsons26 wrote the `IntroMovie` setting of Vinifera, which has the same purpose but works differently.

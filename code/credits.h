@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 19, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -53,7 +51,6 @@ class CreditClass {
 		void Graphic_Logic(bool forced=false);
 		void AI(bool forced=false);
 
-		// Carries the credit readout to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -63,7 +60,6 @@ class CreditClass {
 			stream.Serialize(IsAudible);
 			stream.Serialize(Countdown);
 
-			// not saved: IsToRedraw -- a redraw flag; the load asks for a complete draw anyway.
 		}
 
 		int Current;		// Credit value currently displayed.

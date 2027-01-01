@@ -32,47 +32,31 @@ class MSAnim
 		MSAnim(int x=0, int y=0, bool active=true) : XPos(x), YPos(y), Active(active) {}
 		virtual ~MSAnim(void);
 
-		/// Toggles the active state of the anim
 		virtual void Set_Active(bool active) { Active=active; }
 
-		/// Pauses or resumes the anim
 		virtual void Pause(void) { Timer.Stop(); }
 		virtual void Resume(void) { Timer.Start(); }
 
-		/// Process anim logic and draw the anim
-		/// Returns true if the anim should be deleted
+		// Draws the next frame when it is due and sets rect to the area that changed. If this
+		// returns true, the engine deletes the animation.
 		virtual bool Advance(Surface * surface, Rect & rect) = 0;
 
-		/// Draws the anim in its current state
+		// Draws the current frame again if it touches rect. NULL means always.
 		virtual void Redraw(Surface * surface, Rect const * rect=NULL) = 0;
 
-		/// Returns the anim's bounding rect
 		virtual Rect Get_Rect(void) const = 0;
 
-		/// Returns if the anim's done drawing itself
 		virtual bool Has_Finished(void) const { return(false); }
 
-		/// Restores the anim's image to the surface
+		// Draws it to AlternateSurface, the background of all animations.
 		virtual void Restore(Rect const & rect) { }
 
 	protected:
-		/*
-		 * These are the screen coordinates, expressed in pixels, that the anim draws itself
-		 * at. The printing anims adjust them as the text is fitted to its rectangle.
-		 */
 		int XPos;
 		int YPos;
 
-		/*
-		 * If this anim is taking part in the display, then this flag will be true. An
-		 * inactive anim neither advances nor draws itself, but is otherwise left alone.
-		 */
 		bool Active;
 
-		/*
-		 * This is the countdown between one step of the animation and the next. An anim only
-		 * does work on the pass where this reaches zero, and then reloads it with its rate.
-		 */
 		CDTimerClass<SystemTimerClass> Timer;
 };
 
@@ -94,58 +78,23 @@ class MSShapeAnim : public MSAnim
 	protected:
 		Rect Frame_Rect(int frame) const;
 
-		/*
-		 * Pointer to the shape data the animation frames are drawn from.
-		 */
 		ShapeSet * Shape;
 
-		/*
-		 * Pointer to the drawer that supplies the palette and blitters the shape is rendered
-		 * with. The anim does not own it -- the screen that created it does.
-		 */
 		ConvertClass * Drawer;
 
-		/*
-		 * This is the delay between animation frames, expressed in game frames. It is what
-		 * the anim's timer is reloaded with each time a frame is drawn.
-		 */
-		int Rate;
+		int Rate;	// 1/60 seconds per frame.
 
-		/*
-		 * This is the shape frame currently on display. MSOverlayAnim uses it as the fade
-		 * stage instead, since it only ever shows the one frame.
-		 */
 		unsigned CurFrame;
 
-		/*
-		 * This is the frame a looping anim comes back to once it has run past its stop
-		 * frame. It starts out at the first frame of the shape.
-		 */
 		unsigned StartFrame;
 
-		/*
-		 * This is the last frame of the animation -- past it the anim either loops back to
-		 * its start frame or reports itself finished. It starts out at the shape's last frame.
-		 */
 		unsigned StopFrame;
 
-		/*
-		 * If the animation is to start over when it runs off the end, then this flag will be
-		 * true. Otherwise the anim reports itself finished and is deleted.
-		 */
 		bool Loop;
 
-		/*
-		 * These are the drawing flags the shape is rendered with. SHAPE_CENTER is honored by
-		 * the anim itself as well, since it has to bias its own bounding rect to match.
-		 */
 		ShapeFlags_Type ShapeFlags;
 
-		/*
-		 * If this anim loaded the shape itself, then this flag will be true. A shape borrowed
-		 * from the mix file catalog is left alone; only one loaded here is freed again.
-		 */
-		bool AllocLoaded;
+		bool AllocLoaded;	// Shape isn't from a cached MIX file, so we delete it.
 };
 
 
@@ -159,11 +108,7 @@ class MSFadeAnim : public MSShapeAnim
 		virtual void Redraw(Surface * surface, Rect const * rect=NULL) override;
 
 	protected:
-		/*
-		 * Pointer to the list of anims this one shares the screen with. The shape is drawn
-		 * see-through, so the siblings behind it must repair themselves over it every pass.
-		 */
-		MS_ANIM_LIST * Anims;
+		MS_ANIM_LIST * Anims;	// All animations of the engine. Those that overlap are drawn again.
 };
 
 
@@ -182,17 +127,9 @@ class MSOverlayAnim : public MSFadeAnim
 		void Set_Frame(int frame);
 
 	protected:
-		/*
-		 * If the anim is to stay on the list once its fade has completed, then this flag
-		 * will be true. Otherwise it asks to be deleted as soon as the frame is stamped down.
-		 */
-		bool Persistent;
+		bool Persistent;	// Stays after it has faded in.
 
-		/*
-		 * This is the single shape frame the overlay fades into place. If negative, then the
-		 * overlay draws nothing at all.
-		 */
-		int Frame;
+		int Frame;	// The frame of the shape. -1 draws nothing. CurFrame is the stage of the fading here.
 };
 
 
@@ -209,40 +146,16 @@ class MSVQAnim : public MSAnim
 		virtual void Restore(Rect const & rect) override;
 
 	protected:
-		/*
-		 * Pointer to the movie being played. If the movie could not be created, then this is
-		 * NULL and the anim falls back on its still picture alone.
-		 */
 		VQHandle * Movie;
 
-		/*
-		 * Pointer to the surface the movie is played onto, and the one the still picture is
-		 * committed to once the movie has ended.
-		 */
 		Surface * TargetSurface;
 
-		/*
-		 * Pointer to the list of anims this one shares the screen with. Every frame the movie
-		 * puts up covers them, so they are asked to repair themselves over it.
-		 */
 		MS_ANIM_LIST * Anims;
 
-		/*
-		 * Pointer to the still picture loaded from the PCX file sharing the movie's name. It
-		 * takes the movie's place when it ends, so the screen is not left blank.
-		 */
-		Surface * Background;
+		Surface * Background;	// Replaces the movie when it ends. Can be NULL.
 
-		/*
-		 * If the anim is to stay on the list after the movie has ended, then this flag will
-		 * be true. Otherwise it asks to be deleted as the last frame goes by.
-		 */
 		bool Persistent;
 
-		/*
-		 * If the movie has run to its end, then this flag will be true. A finished movie
-		 * draws nothing more, and it is the still picture that gets restored from then on.
-		 */
 		bool Done;
 };
 
@@ -270,70 +183,26 @@ class MSPrintAnim : public MSAnim
 		int Get_Printed_Char_Count(void) const { return(PrintedCharCount); }
 
 	protected:
-		/*
-		 * Pointer to the text being typed out. It is not copied, so whatever supplied it must
-		 * outlive the anim.
-		 */
-		char const * String;
+		char const * String;	// Not copied.
 
-		/*
-		 * This is the index of the first character of the topmost line still shown. It is
-		 * advanced by a line when the text runs past the bottom of its rectangle.
-		 */
-		unsigned LineStart;
+		unsigned LineStart;	// First visible byte. Moves on when the text has to scroll.
 
-		/*
-		 * This is the number of characters typed out so far. The characters within two of it
-		 * are drawn part faded, which trails the teletype effect behind the newest one.
-		 * MSWordAnim reuses it as the fade stage of the line it is bringing up.
-		 */
-		unsigned PrintedCharCount;
+		unsigned PrintedCharCount;	// In bytes. For MSWordAnim, the stage of the fading.
 
-		/*
-		 * This is the number of passes made since the end of the string was reached. The anim
-		 * waits out a few of them before finishing, so the trailing fade has time to run out.
-		 */
-		unsigned CompletionCount;
+		unsigned CompletionCount;	// Calls of Advance since the end was reached.
 
-		/*
-		 * This is the delay between one character and the next, expressed in game frames. It
-		 * is what the anim's timer is reloaded with each pass.
-		 */
-		int PrintDelay;
+		int PrintDelay;	// In 1/60 seconds.
 
-		/*
-		 * If the characters are to fade in as they are printed, then this flag will be true.
-		 * The text area is restored from the backdrop every pass so the fade can be redrawn.
-		 */
 		bool FadeEffect;
 
-		/*
-		 * Pointer to the font the text is printed and measured with.
-		 */
 		MSFont * Font;
 
-		/*
-		 * This is the area the text is fitted to and clipped within, in screen coordinates.
-		 * Its width is also what a centered line is centered against.
-		 */
 		Rect Area;
 
-		/*
-		 * If the anim is to report itself finished once its string is printed, then this flag
-		 * will be true. Advance leaves it alone, so its owner decides when to retire it.
-		 */
-		bool Transient;
+		bool Transient;	// Stays after it has finished, despite the name.
 
-		/*
-		 * If every line of the text is to be centered within the rectangle, then this flag
-		 * will be true. The indent is worked out afresh for each line as it is reached.
-		 */
 		bool Centered;
 
-		/*
-		 * This is the indent, expressed in pixels, that centers the line being printed within
-		 * the rectangle. It is only meaningful while the text is centered.
-		 */
 		int Offset;
 };
 
@@ -359,16 +228,8 @@ class MSWordAnim : public MSPrintAnim
 		virtual void Redraw(Surface * surface, Rect const * rect=NULL) override;
 
 	protected:
-		/*
-		 * This is the screen row the line being brought up is printed at. It starts level
-		 * with the anim itself and steps down a font height as each line is completed.
-		 */
 		int LineYPos;
 
-		/*
-		 * This is the area the line currently fading in occupies. It is restored from the
-		 * backdrop on each pass of the fade, and cleared once the line has fully arrived.
-		 */
 		Rect LineRect;
 };
 
@@ -387,40 +248,16 @@ class MSPCXAnim : public MSAnim
 		virtual void Restore(Rect const & rect) override;
 
 	public:
-		/*
-		 * Pointer to the surface the picture is committed to. This is the backdrop the other
-		 * anims restore themselves from, so the picture becomes part of the scene.
-		 */
 		Surface * TargetSurface;
 
-		/*
-		 * Pointer to the list of anims this one shares the screen with. They are asked to
-		 * repair themselves over the picture once it has been put up.
-		 */
 		MS_ANIM_LIST * Anims;
 
-		/*
-		 * Pointer to the picture read out of the PCX file. The anim owns it and frees it
-		 * again on destruction. If the file could not be found, then this is NULL.
-		 */
 		Surface * Image;
 
-		/*
-		 * If the anim is to be retired by its owner rather than by itself, then this flag
-		 * will be true. Otherwise it asks to be deleted as soon as the picture is up.
-		 */
-		bool Transient;
+		bool Transient;	// Stays after it was drawn, despite the name.
 
-		/*
-		 * If the picture has been put up, then this flag will be true. It stops the image
-		 * being drawn a second time, since one pass is all it takes.
-		 */
 		bool Drawn;
 
-		/*
-		 * This is the area of the screen the picture is drawn into. The picture is centered
-		 * on the surface unless an explicit position was supplied.
-		 */
 		Rect Area;
 };
 

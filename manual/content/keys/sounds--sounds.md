@@ -1,24 +1,17 @@
 ---
 key: Sounds
 scope: sounds
-label: Sample list
+label: Sounds
+summary: The audio files of the sound, without their extension.
+section: [sound-effects#new-sounds, sound-effects#several-samples]
 see_also: [Attack, Decay, Control]
 when_omitted:
   kind: computed
-  note: The one sample named like the section.
+  note: The file with the name of the sound.
 ---
 
-The samples the sound plays, named without an extension and separated by spaces or commas. The engine reads the first 32 names and ignores the rest. The first [`Attack=`](/keys/attack/) names are attack samples and the last [`Decay=`](/keys/decay/) names are decay samples. The rest are the body, and [`Control=`](/keys/control/) decides how the body plays.
+If there are several files, only the first one is played unless [`Control`](/keys/control/) has `RANDOM`, `SEQUENTIAL` or `ALL`, or some are for [attack or decay](/systems/sound-effects/#attack-and-decay).
 
-```ini title="sound01.ini"
-[MYLOOP]
-Sounds=LOOPIN LOOPBODY1 LOOPBODY2 LOOPOUT
-Control=LOOP RANDOM ATTACK DECAY
-Loop=4
-```
+File names can't contain spaces or commas, because these separate two names, and can have at most 31 characters. A sound can have up to 32 files.
 
-Here `LOOPIN` is the attack sample, `LOOPOUT` the decay sample, and `LOOPBODY1` and `LOOPBODY2` the body.
-
-Each name is looked up the first time a play needs it, as a loose file or in any mounted archive. The extensions are tried in the order `.WAV`, `.OGG`, `.FLAC`, `.MP3` and `.AUD`. [Sound effects](/systems/sound-effects/#samples) covers the sample formats and sizes the engine accepts.
-
-A sample that cannot be found is left out of the play. When the body is one chosen sample, the next body sample in the list stands in for a missing one. A play that finds none of the samples it needs does not play.
+If one of several files is missing, another one is usually played instead.

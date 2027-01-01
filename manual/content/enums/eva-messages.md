@@ -1,0 +1,593 @@
+---
+enum_id: VoxType
+slug: eva-messages
+title: EVA messages
+summary: "The numbers and files of all messages that EVA and the characters of the missions can say."
+representation: integer
+bindings:
+  key_value_types: []
+  scripting_parameter_types: [eva-speech]
+source_files: [code/vox.hh, code/vox.cpp]
+values:
+  - { constant: VOX_ACCOMPLISHED, value: 0, input: "0", meaning: "`00-I026`: Mission accomplished." }
+  - { constant: VOX_FAIL, value: 1, input: "1", meaning: "`00-I028`: Your mission has failed." }
+  - { constant: VOX_NO_FACTORY, value: 2, input: "2", meaning: "`00-I064`: Unable to comply, building in progress." }
+  - { constant: VOX_CONSTRUCTION, value: 3, input: "3", meaning: "`00-I018`: Construction complete." }
+  - { constant: VOX_UNIT_READY, value: 4, input: "4", meaning: "`00-I076`: Unit ready." }
+  - { constant: VOX_NEW_CONSTRUCT, value: 5, input: "5", meaning: "`00-I032`: New construction options." }
+  - { constant: VOX_DEPLOY, value: 6, input: "6", meaning: "`00-I016`: Cannot deploy here." }
+  - { constant: VOX_STRUCTURE_DESTROYED, value: 7, input: "7", meaning: "`00-I008`: Structure destroyed." }
+  - { constant: VOX_NO_CASH, value: 8, input: "8", meaning: "`00-I022`: Insufficient funds." }
+  - { constant: VOX_CONTROL_EXIT, value: 9, input: "9", meaning: "`00-I012`: Battle control terminated." }
+  - { constant: VOX_REINFORCEMENTS, value: 10, input: "10", meaning: "`00-I038`: Reinforcements have arrived." }
+  - { constant: VOX_CANCELED, value: 11, input: "11", meaning: "`00-I220`: Canceled." }
+  - { constant: VOX_BUILDING, value: 12, input: "12", meaning: "`00-I216`: Building." }
+  - { constant: VOX_LOW_POWER, value: 13, input: "13", meaning: "`00-I024`: Low power." }
+  - { constant: VOX_BASE_UNDER_ATTACK, value: 14, input: "14", meaning: "`00-I082`: Our base is under attack." }
+  - { constant: VOX_PRIMARY_SELECTED, value: 15, input: "15", meaning: "`00-I034`: Primary building selected." }
+  - { constant: VOX_UNIT_LOST, value: 16, input: "16", meaning: "`00-I074`: Unit lost." }
+  - { constant: VOX_SELECT_TARGET, value: 17, input: "17", meaning: "`00-I042`: Select target." }
+  - { constant: VOX_NEED_MO_CAPACITY, value: 18, input: "18", meaning: "`00-I044`: Silos needed." }
+  - { constant: VOX_SUSPENDED, value: 19, input: "19", meaning: "`00-I218`: On hold." }
+  - { constant: VOX_REPAIRING, value: 20, input: "20", meaning: "`00-I040`: Repairing." }
+  - { constant: VOX_TRAINING, value: 21, input: "21", meaning: "`00-I062`: Training." }
+  - { constant: VOX_UPGRADE_ARMOR, value: 22, input: "22", meaning: "`00-I068`: Unit armor upgraded." }
+  - { constant: VOX_UPGRADE_FIREPOWER, value: 23, input: "23", meaning: "`00-I070`: Unit firepower upgraded." }
+  - { constant: VOX_UPGRADE_SPEED, value: 24, input: "24", meaning: "`00-I080`: Unit speed upgraded." }
+  - { constant: VOX_UNIT_REPAIRED, value: 25, input: "25", meaning: "`00-I078`: Unit repaired." }
+  - { constant: VOX_STRUCTURE_SOLD, value: 26, input: "26", meaning: "`00-I228`: Structure sold." }
+  - { constant: VOX_HARVESTER_UNDER_ATTACK, value: 27, input: "27", meaning: "`00-I090`: Harvester under attack." }
+  - { constant: VOX_CLOAKED_DETECTED, value: 28, input: "28", meaning: "`00-I172`: Cloaked unit detected." }
+  - { constant: VOX_SUBTERRANEAN_DETECTED, value: 29, input: "29", meaning: "`00-I174`: Subterranean unit detected." }
+  - { constant: VOX_TIME_20, value: 30, input: "30", meaning: "`00-I122`: Twenty minutes remaining." }
+  - { constant: VOX_TIME_10, value: 31, input: "31", meaning: "`00-I124`: Ten minutes remaining." }
+  - { constant: VOX_TIME_5, value: 32, input: "32", meaning: "`00-I126`: Five minutes remaining." }
+  - { constant: VOX_TIME_4, value: 33, input: "33", meaning: "`00-I128`: Four minutes remaining." }
+  - { constant: VOX_TIME_3, value: 34, input: "34", meaning: "`00-I130`: Three minutes remaining." }
+  - { constant: VOX_TIME_2, value: 35, input: "35", meaning: "`00-I132`: Two minutes remaining." }
+  - { constant: VOX_TIME_1, value: 36, input: "36", meaning: "`00-I134`: One minute remaining." }
+  - { constant: VOX_UNIT_SOLD, value: 37, input: "37", meaning: "`00-I226`: Unit sold." }
+  - { constant: VOX_BUILDING_CAPTURED, value: 38, input: "38", meaning: "`00-I056`: Building captured." }
+  - { constant: VOX_CONTROL_ESTABLISHED, value: 39, input: "39", meaning: "`00-I200`: Establishing battlefield control, stand by." }
+  - { constant: VOX_ION_STORM_APPROACHING, value: 40, input: "40", meaning: "`00-I176`: Ion storm approaching." }
+  - { constant: VOX_METEOR_STORM, value: 41, input: "41", meaning: "`00-I178`: Meteor storm approaching." }
+  - { constant: VOX_NEW_TERRAIN, value: 42, input: "42", meaning: "`00-I198`: New terrain discovered." }
+  - { constant: VOX_MISSILE_LAUNCH_DETECTED, value: 43, input: "43", meaning: "`00-I150`: Missile launch detected." }
+  - { constant: VOX_CHEMICAL_MISSILE_READY, value: 44, input: "44", meaning: "`00-I152`: Chemical missile ready." }
+  - { constant: VOX_CLUSTER_MISSILE_READY, value: 45, input: "45", meaning: "`00-I154`: Cluster missile ready." }
+  - { constant: VOX_ION_CANNON_READY, value: 46, input: "46", meaning: "`00-I156`: Ion cannon ready." }
+  - { constant: VOX_EM_PULSE_CANNON_READY, value: 47, input: "47", meaning: "`00-I158`: EM pulse cannon ready." }
+  - { constant: VOX_FIRESTORM_DEFENSE_READY, value: 48, input: "48", meaning: "`00-I162`: Firestorm defense ready." }
+  - { constant: VOX_FIRESTORM_DEFENSE_OFFLINE, value: 49, input: "49", meaning: "`00-I170`: Firestorm defense offline." }
+  - { constant: VOX_PRIMARY_OBJECTIVE_ACHIEVED, value: 50, input: "50", meaning: "`00-I100`: Primary objective achieved." }
+  - { constant: VOX_SECONDARY_OBJECTIVE_ACHIEVED, value: 51, input: "51", meaning: "`00-I102`: Secondary objective achieved." }
+  - { constant: VOX_TERTIARY_OBJECTIVE_ACHIEVED, value: 52, input: "52", meaning: "`00-I104`: Tertiary objective achieved." }
+  - { constant: VOX_QUATERNARY_OBJECTIVE_ACHIEVED, value: 53, input: "53", meaning: "`00-I106`: Quaternary objective achieved." }
+  - { constant: VOX_CRITICAL_UNIT_LOST, value: 54, input: "54", meaning: "`00-I194`: Critical unit lost." }
+  - { constant: VOX_CRITICAL_STRUCTURE_LOST, value: 55, input: "55", meaning: "`00-I196`: Critical structure lost." }
+  - { constant: VOX_MUTANT_SUPPLIES_FOUND, value: 56, input: "56", meaning: "`00-I208`: Mutant supplies found." }
+  - { constant: VOX_COMMANDOS_EN_ROUTE, value: 57, input: "57", meaning: "`00-I210`: Commandos en route." }
+  - { constant: VOX_BUILDING_INFILTRATED, value: 58, input: "58", meaning: "`00-I014`: Building infiltrated." }
+  - { constant: VOX_TIMER_STARTED, value: 59, input: "59", meaning: "`00-I058`: Timer started." }
+  - { constant: VOX_TIMER_STOPPED, value: 60, input: "60", meaning: "`00-I060`: Timer stopped." }
+  - { constant: VOX_BRIDGE_REPAIRED, value: 61, input: "61", meaning: "`00-I118`: Bridge repaired." }
+  - { constant: VOX_BASE_DEFENSES_OFFLINE, value: 62, input: "62", meaning: "`00-I180`: Base defenses offline." }
+  - { constant: VOX_BUILDING_OFFLINE, value: 63, input: "63", meaning: "`00-I230`: Building offline." }
+  - { constant: VOX_BUILDING_ONLINE, value: 64, input: "64", meaning: "`00-I232`: Building online." }
+  - { constant: VOX_PLAYER_HAS_RESIGNED, value: 65, input: "65", meaning: "`00-I252`: Player has resigned." }
+  - { constant: VOX_PLAYER_WAS_DEFEATED, value: 66, input: "66", meaning: "`00-I268`: Player was defeated." }
+  - { constant: VOX_YOU_ARE_VICTORIOUS, value: 67, input: "67", meaning: "`00-I284`: You are victorious." }
+  - { constant: VOX_YOU_HAVE_LOST, value: 68, input: "68", meaning: "`00-I286`: You have lost." }
+  - { constant: VOX_YOU_HAVE_RESIGNED, value: 69, input: "69", meaning: "`00-I288`: You have resigned." }
+  - { constant: VOX_MUTANT_COMMANDOS_AVAILABLE, value: 70, input: "70", meaning: "`00-I290`: Mutant commandos available." }
+  - { constant: VOX_ALLIANCE_FORMED, value: 71, input: "71", meaning: "`00-I304`: Alliance formed." }
+  - { constant: VOX_ALLIANCE_BROKEN, value: 72, input: "72", meaning: "`00-I306`: Alliance broken." }
+  - { constant: VOX_ALLY_ATTACK, value: 73, input: "73", meaning: "`00-I308`: Our ally is under attack." }
+  - { constant: VOX_TUTORIAL_POWER, value: 74, input: "74", meaning: "`00-I310`: Build more power plants to restore full power." }
+  - { constant: VOX_TUTORIAL_BARRACKS, value: 75, input: "75", meaning: "`00-I312`: Build barracks to train additional troops." }
+  - { constant: VOX_TUTORIAL_HAND_OF_NOD, value: 76, input: "76", meaning: "`00-I314`: Build Hand of Nod to train additional troops." }
+  - { constant: VOX_TUTORIAL_REFINERY, value: 77, input: "77", meaning: "`00-I316`: Build a Tiberium refinery to harvest Tiberium." }
+  - { constant: VOX_TUTORIAL_SILOS, value: 78, input: "78", meaning: "`00-I318`: Build Tiberium silos to store excess Tiberium." }
+  - { constant: VOX_GDI_TAUNT_01, value: 79, input: "79", meaning: "`00-I344`: a taunt for testing the volume." }
+  - { constant: VOX_GDI_TAUNT_02, value: 80, input: "80", meaning: "`00-I346`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_03, value: 81, input: "81", meaning: "`00-I348`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_04, value: 82, input: "82", meaning: "`00-I352`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_05, value: 83, input: "83", meaning: "`00-I356`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_06, value: 84, input: "84", meaning: "`00-I360`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_07, value: 85, input: "85", meaning: "`00-I370`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_08, value: 86, input: "86", meaning: "`00-I372`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_09, value: 87, input: "87", meaning: "`00-I374`: a taunt for the test of the volume." }
+  - { constant: VOX_GDI_TAUNT_10, value: 88, input: "88", meaning: "`00-I376`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_01, value: 89, input: "89", meaning: "`01-I342`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_02, value: 90, input: "90", meaning: "`01-I350`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_03, value: 91, input: "91", meaning: "`01-I352`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_04, value: 92, input: "92", meaning: "`01-I356`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_05, value: 93, input: "93", meaning: "`01-I360`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_06, value: 94, input: "94", meaning: "`01-I362`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_07, value: 95, input: "95", meaning: "`01-I364`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_08, value: 96, input: "96", meaning: "`01-I366`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_09, value: 97, input: "97", meaning: "`01-I368`: a taunt for the test of the volume." }
+  - { constant: VOX_NOD_TAUNT_10, value: 98, input: "98", meaning: "`01-I378`: a taunt for the test of the volume." }
+  - { constant: VOX_33_N000, value: 99, input: "99", meaning: "`33-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N002, value: 100, input: "100", meaning: "`33-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N004, value: 101, input: "101", meaning: "`33-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N008, value: 102, input: "102", meaning: "`33-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N010, value: 103, input: "103", meaning: "`33-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N012, value: 104, input: "104", meaning: "`33-N012`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N014, value: 105, input: "105", meaning: "`33-N014`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N020, value: 106, input: "106", meaning: "`33-N020`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N022, value: 107, input: "107", meaning: "`33-N022`: from a mission. Only GDI has it." }
+  - { constant: VOX_33_N024, value: 108, input: "108", meaning: "`33-N024`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N000, value: 109, input: "109", meaning: "`35-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N002, value: 110, input: "110", meaning: "`35-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N004, value: 111, input: "111", meaning: "`35-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N008, value: 112, input: "112", meaning: "`35-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N010, value: 113, input: "113", meaning: "`35-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N012, value: 114, input: "114", meaning: "`35-N012`: from a mission. Only GDI has it." }
+  - { constant: VOX_35_N014, value: 115, input: "115", meaning: "`35-N014`: from a mission. Only GDI has it." }
+  - { constant: VOX_40_N000_1, value: 116, input: "116", meaning: "`40-N000`: from a mission." }
+  - { constant: VOX_00_N000, value: 117, input: "117", meaning: "`00-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N002, value: 118, input: "118", meaning: "`00-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N004, value: 119, input: "119", meaning: "`00-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N006, value: 120, input: "120", meaning: "`00-N006`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N018, value: 121, input: "121", meaning: "`00-N018`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N020, value: 122, input: "122", meaning: "`00-N020`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N022, value: 123, input: "123", meaning: "`00-N022`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N024, value: 124, input: "124", meaning: "`00-N024`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N032, value: 125, input: "125", meaning: "`00-N032`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N034, value: 126, input: "126", meaning: "`00-N034`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N040, value: 127, input: "127", meaning: "`00-N040`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N042, value: 128, input: "128", meaning: "`00-N042`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N044, value: 129, input: "129", meaning: "`00-N044`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N052, value: 130, input: "130", meaning: "`00-N052`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N054, value: 131, input: "131", meaning: "`00-N054`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N055, value: 132, input: "132", meaning: "`00-N055`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N056, value: 133, input: "133", meaning: "`00-N056`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N058, value: 134, input: "134", meaning: "`00-N058`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N059, value: 135, input: "135", meaning: "`00-N059`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N320, value: 136, input: "136", meaning: "`01-N320`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N322, value: 137, input: "137", meaning: "`01-N322`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N324, value: 138, input: "138", meaning: "`01-N324`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N326, value: 139, input: "139", meaning: "`01-N326`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N068, value: 140, input: "140", meaning: "`00-N068`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N070, value: 141, input: "141", meaning: "`00-N070`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N072, value: 142, input: "142", meaning: "`00-N072`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N074, value: 143, input: "143", meaning: "`00-N074`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N075, value: 144, input: "144", meaning: "`00-N075`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N900, value: 145, input: "145", meaning: "`01-N900`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N901, value: 146, input: "146", meaning: "`01-N901`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N084, value: 147, input: "147", meaning: "`00-N084`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N086, value: 148, input: "148", meaning: "`00-N086`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N088, value: 149, input: "149", meaning: "`00-N088`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N090, value: 150, input: "150", meaning: "`00-N090`. The file doesn't exist, so you can add your own." }
+  - { constant: VOX_00_N092, value: 151, input: "151", meaning: "`00-N092`. The file doesn't exist, so you can add your own." }
+  - { constant: VOX_00_N094, value: 152, input: "152", meaning: "`00-N094`. The file doesn't exist, so you can add your own." }
+  - { constant: VOX_00_N096, value: 153, input: "153", meaning: "`00-N096`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N098, value: 154, input: "154", meaning: "`00-N098`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N328, value: 155, input: "155", meaning: "`01-N328`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N330, value: 156, input: "156", meaning: "`01-N330`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N112, value: 157, input: "157", meaning: "`00-N112`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N114, value: 158, input: "158", meaning: "`00-N114`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N128, value: 159, input: "159", meaning: "`00-N128`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N130, value: 160, input: "160", meaning: "`00-N130`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N132, value: 161, input: "161", meaning: "`00-N132`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N134, value: 162, input: "162", meaning: "`00-N134`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N136, value: 163, input: "163", meaning: "`00-N136`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N138, value: 164, input: "164", meaning: "`00-N138`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N140, value: 165, input: "165", meaning: "`00-N140`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N142, value: 166, input: "166", meaning: "`00-N142`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N156, value: 167, input: "167", meaning: "`00-N156`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N158, value: 168, input: "168", meaning: "`00-N158`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N160, value: 169, input: "169", meaning: "`00-N160`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N162, value: 170, input: "170", meaning: "`00-N162`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N166, value: 171, input: "171", meaning: "`00-N166`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N168, value: 172, input: "172", meaning: "`00-N168`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N180, value: 173, input: "173", meaning: "`00-N180`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N182, value: 174, input: "174", meaning: "`00-N182`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N188, value: 175, input: "175", meaning: "`00-N188`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N190, value: 176, input: "176", meaning: "`00-N190`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N192, value: 177, input: "177", meaning: "`00-N192`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N206, value: 178, input: "178", meaning: "`00-N206`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N208, value: 179, input: "179", meaning: "`00-N208`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N210, value: 180, input: "180", meaning: "`00-N210`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N224, value: 181, input: "181", meaning: "`00-N224`. The file doesn't exist, so you can add your own." }
+  - { constant: VOX_00_N226, value: 182, input: "182", meaning: "`00-N226`. The file doesn't exist, so you can add your own." }
+  - { constant: VOX_00_N228, value: 183, input: "183", meaning: "`00-N228`. The file doesn't exist, so you can add your own." }
+  - { constant: VOX_00_N236, value: 184, input: "184", meaning: "`00-N236`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N238, value: 185, input: "185", meaning: "`00-N238`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N240, value: 186, input: "186", meaning: "`00-N240`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N239, value: 187, input: "187", meaning: "`00-N239`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N241, value: 188, input: "188", meaning: "`00-N241`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N243, value: 189, input: "189", meaning: "`00-N243`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N245, value: 190, input: "190", meaning: "`00-N245`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N247, value: 191, input: "191", meaning: "`00-N247`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N248, value: 192, input: "192", meaning: "`00-N248`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N249, value: 193, input: "193", meaning: "`00-N249`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N250, value: 194, input: "194", meaning: "`00-N250`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N251, value: 195, input: "195", meaning: "`00-N251`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N252, value: 196, input: "196", meaning: "`00-N252`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N254, value: 197, input: "197", meaning: "`00-N254`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N255, value: 198, input: "198", meaning: "`00-N255`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N000, value: 199, input: "199", meaning: "`38-N000`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N002, value: 200, input: "200", meaning: "`38-N002`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N006, value: 201, input: "201", meaning: "`38-N006`: from a mission. Only Nod has it." }
+  - { constant: VOX_40_N000, value: 202, input: "202", meaning: "`40-N000`: from a mission." }
+  - { constant: VOX_41_N000, value: 203, input: "203", meaning: "`41-N000`: from a mission. Only Nod has it." }
+  - { constant: VOX_41_N002, value: 204, input: "204", meaning: "`41-N002`: from a mission. Only Nod has it." }
+  - { constant: VOX_41_N004, value: 205, input: "205", meaning: "`41-N004`: from a mission. Only Nod has it." }
+  - { constant: VOX_41_N006, value: 206, input: "206", meaning: "`41-N006`: from a mission. Only Nod has it." }
+  - { constant: VOX_43_N000, value: 207, input: "207", meaning: "`43-N000`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N000, value: 208, input: "208", meaning: "`01-N000`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N002, value: 209, input: "209", meaning: "`01-N002`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N004, value: 210, input: "210", meaning: "`01-N004`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N006, value: 211, input: "211", meaning: "`01-N006`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N008, value: 212, input: "212", meaning: "`01-N008`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N010, value: 213, input: "213", meaning: "`01-N010`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N005, value: 214, input: "214", meaning: "`01-N005`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N007, value: 215, input: "215", meaning: "`01-N007`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N009, value: 216, input: "216", meaning: "`01-N009`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N011, value: 217, input: "217", meaning: "`01-N011`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N020, value: 218, input: "218", meaning: "`01-N020`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N022, value: 219, input: "219", meaning: "`01-N022`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N024, value: 220, input: "220", meaning: "`01-N024`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N026, value: 221, input: "221", meaning: "`01-N026`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N027, value: 222, input: "222", meaning: "`01-N027`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N032, value: 223, input: "223", meaning: "`01-N032`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N034, value: 224, input: "224", meaning: "`01-N034`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N036, value: 225, input: "225", meaning: "`01-N036`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N038, value: 226, input: "226", meaning: "`01-N038`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N040, value: 227, input: "227", meaning: "`01-N040`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N054, value: 228, input: "228", meaning: "`01-N054`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N055, value: 229, input: "229", meaning: "`01-N055`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N064, value: 230, input: "230", meaning: "`01-N064`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N066, value: 231, input: "231", meaning: "`01-N066`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N068, value: 232, input: "232", meaning: "`01-N068`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N070, value: 233, input: "233", meaning: "`01-N070`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N072, value: 234, input: "234", meaning: "`01-N072`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N074, value: 235, input: "235", meaning: "`01-N074`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N076, value: 236, input: "236", meaning: "`01-N076`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N086, value: 237, input: "237", meaning: "`01-N086`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N088, value: 238, input: "238", meaning: "`01-N088`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N090, value: 239, input: "239", meaning: "`01-N090`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N100, value: 240, input: "240", meaning: "`01-N100`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N102, value: 241, input: "241", meaning: "`01-N102`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N114, value: 242, input: "242", meaning: "`01-N114`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N116, value: 243, input: "243", meaning: "`01-N116`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N128, value: 244, input: "244", meaning: "`01-N128`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N130, value: 245, input: "245", meaning: "`01-N130`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N132, value: 246, input: "246", meaning: "`01-N132`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N134, value: 247, input: "247", meaning: "`01-N134`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N136, value: 248, input: "248", meaning: "`01-N136`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N144, value: 249, input: "249", meaning: "`01-N144`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N156, value: 250, input: "250", meaning: "`01-N156`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N158, value: 251, input: "251", meaning: "`01-N158`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N160, value: 252, input: "252", meaning: "`01-N160`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N162, value: 253, input: "253", meaning: "`01-N162`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N164, value: 254, input: "254", meaning: "`01-N164`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N174, value: 255, input: "255", meaning: "`01-N174`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N176, value: 256, input: "256", meaning: "`01-N176`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N178, value: 257, input: "257", meaning: "`01-N178`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N180, value: 258, input: "258", meaning: "`01-N180`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N192, value: 259, input: "259", meaning: "`01-N192`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N194, value: 260, input: "260", meaning: "`01-N194`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N196, value: 261, input: "261", meaning: "`01-N196`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N208, value: 262, input: "262", meaning: "`01-N208`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N210, value: 263, input: "263", meaning: "`01-N210`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N212, value: 264, input: "264", meaning: "`01-N212`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N228, value: 265, input: "265", meaning: "`01-N228`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N230, value: 266, input: "266", meaning: "`01-N230`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N232, value: 267, input: "267", meaning: "`01-N232`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N233, value: 268, input: "268", meaning: "`01-N233`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N227, value: 269, input: "269", meaning: "`01-N227`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N229, value: 270, input: "270", meaning: "`01-N229`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N231, value: 271, input: "271", meaning: "`01-N231`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N234, value: 272, input: "272", meaning: "`01-N234`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N256, value: 273, input: "273", meaning: "`01-N256`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N258, value: 274, input: "274", meaning: "`01-N258`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N260, value: 275, input: "275", meaning: "`01-N260`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N262, value: 276, input: "276", meaning: "`01-N262`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N264, value: 277, input: "277", meaning: "`01-N264`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N266, value: 278, input: "278", meaning: "`01-N266`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N268, value: 279, input: "279", meaning: "`01-N268`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N270, value: 280, input: "280", meaning: "`01-N270`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N284, value: 281, input: "281", meaning: "`01-N284`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N286, value: 282, input: "282", meaning: "`01-N286`: from a mission. Only Nod has it." }
+  - { constant: VOX_10_N032, value: 283, input: "283", meaning: "`10-N032`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N034, value: 284, input: "284", meaning: "`10-N034`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N036, value: 285, input: "285", meaning: "`10-N036`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N038, value: 286, input: "286", meaning: "`10-N038`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N040, value: 287, input: "287", meaning: "`10-N040`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N042, value: 288, input: "288", meaning: "`10-N042`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N044, value: 289, input: "289", meaning: "`10-N044`: from a mission. Only GDI has it." }
+  - { constant: VOX_10_N046, value: 290, input: "290", meaning: "`10-N046`: from a mission. Only GDI has it." }
+  - { constant: VOX_44_N000, value: 291, input: "291", meaning: "`44-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_36_N000, value: 292, input: "292", meaning: "`36-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_36_N002, value: 293, input: "293", meaning: "`36-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_36_N004, value: 294, input: "294", meaning: "`36-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_36_N008, value: 295, input: "295", meaning: "`36-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_37_N000, value: 296, input: "296", meaning: "`37-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_37_N002, value: 297, input: "297", meaning: "`37-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N004, value: 298, input: "298", meaning: "`38-N004`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N008, value: 299, input: "299", meaning: "`38-N008`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N010, value: 300, input: "300", meaning: "`38-N010`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N012, value: 301, input: "301", meaning: "`38-N012`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N014, value: 302, input: "302", meaning: "`38-N014`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N016, value: 303, input: "303", meaning: "`38-N016`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N018, value: 304, input: "304", meaning: "`38-N018`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N020, value: 305, input: "305", meaning: "`38-N020`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N022, value: 306, input: "306", meaning: "`38-N022`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N024, value: 307, input: "307", meaning: "`38-N024`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N026, value: 308, input: "308", meaning: "`38-N026`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N028, value: 309, input: "309", meaning: "`38-N028`: from a mission. Only Nod has it." }
+  - { constant: VOX_39_N000, value: 310, input: "310", meaning: "`39-N000`: from a mission. Only Nod has it." }
+  - { constant: VOX_47_N000, value: 311, input: "311", meaning: "`47-N000`: from a mission. Only Nod has it." }
+  - { constant: VOX_INCOMING_TRANSMISSION, value: 312, input: "312", meaning: "`00-I020`: Incoming transmission." }
+  - { constant: VOX_OBJECTIVE_COMPLETE, value: 313, input: "313", meaning: "`00-I500`: Objective complete." }
+  - { constant: VOX_FINAL_OBJECTIVE_COMPLETE, value: 314, input: "314", meaning: "`00-I502`: Final objective complete." }
+  - { constant: VOX_MOBILE_WAR_FACTORY_DEPLOYED, value: 315, input: "315", meaning: "`00-I504`: Unable to comply, Fist of Nod deployed." }
+  - { constant: VOX_00_N400, value: 316, input: "316", meaning: "`00-N400`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N402, value: 317, input: "317", meaning: "`00-N402`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N404, value: 318, input: "318", meaning: "`00-N404`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N406, value: 319, input: "319", meaning: "`00-N406`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N408, value: 320, input: "320", meaning: "`00-N408`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N410, value: 321, input: "321", meaning: "`00-N410`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N412, value: 322, input: "322", meaning: "`00-N412`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N414, value: 323, input: "323", meaning: "`00-N414`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N416, value: 324, input: "324", meaning: "`00-N416`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N418, value: 325, input: "325", meaning: "`00-N418`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N420, value: 326, input: "326", meaning: "`00-N420`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N422, value: 327, input: "327", meaning: "`00-N422`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N424, value: 328, input: "328", meaning: "`00-N424`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N426, value: 329, input: "329", meaning: "`00-N426`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N428, value: 330, input: "330", meaning: "`00-N428`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N430, value: 331, input: "331", meaning: "`00-N430`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N432, value: 332, input: "332", meaning: "`00-N432`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N434, value: 333, input: "333", meaning: "`00-N434`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N436, value: 334, input: "334", meaning: "`00-N436`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N438, value: 335, input: "335", meaning: "`00-N438`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N440, value: 336, input: "336", meaning: "`00-N440`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N442, value: 337, input: "337", meaning: "`00-N442`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N444, value: 338, input: "338", meaning: "`00-N444`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N446, value: 339, input: "339", meaning: "`00-N446`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N448, value: 340, input: "340", meaning: "`00-N448`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N450, value: 341, input: "341", meaning: "`00-N450`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N452, value: 342, input: "342", meaning: "`00-N452`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N454, value: 343, input: "343", meaning: "`00-N454`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N456, value: 344, input: "344", meaning: "`00-N456`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N458, value: 345, input: "345", meaning: "`00-N458`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N460, value: 346, input: "346", meaning: "`00-N460`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N462, value: 347, input: "347", meaning: "`00-N462`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N464, value: 348, input: "348", meaning: "`00-N464`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N466, value: 349, input: "349", meaning: "`00-N466`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N468, value: 350, input: "350", meaning: "`00-N468`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N470, value: 351, input: "351", meaning: "`00-N470`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N472, value: 352, input: "352", meaning: "`00-N472`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N474, value: 353, input: "353", meaning: "`00-N474`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N478, value: 354, input: "354", meaning: "`00-N478`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N479, value: 355, input: "355", meaning: "`00-N479`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N480, value: 356, input: "356", meaning: "`00-N480`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N482, value: 357, input: "357", meaning: "`00-N482`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N484, value: 358, input: "358", meaning: "`00-N484`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N486, value: 359, input: "359", meaning: "`00-N486`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N488, value: 360, input: "360", meaning: "`00-N488`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N490, value: 361, input: "361", meaning: "`00-N490`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N492, value: 362, input: "362", meaning: "`00-N492`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N494, value: 363, input: "363", meaning: "`00-N494`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N496, value: 364, input: "364", meaning: "`00-N496`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N498, value: 365, input: "365", meaning: "`00-N498`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N500, value: 366, input: "366", meaning: "`00-N500`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N502, value: 367, input: "367", meaning: "`00-N502`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N504, value: 368, input: "368", meaning: "`00-N504`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N506, value: 369, input: "369", meaning: "`00-N506`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N508, value: 370, input: "370", meaning: "`00-N508`: from a mission. Only GDI has it." }
+  - { constant: VOX_00_N510, value: 371, input: "371", meaning: "`00-N510`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N400, value: 372, input: "372", meaning: "`01-N400`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N402, value: 373, input: "373", meaning: "`01-N402`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N404, value: 374, input: "374", meaning: "`01-N404`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N406, value: 375, input: "375", meaning: "`01-N406`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N408, value: 376, input: "376", meaning: "`01-N408`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N410, value: 377, input: "377", meaning: "`01-N410`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N412, value: 378, input: "378", meaning: "`01-N412`: from a mission. Only GDI has it." }
+  - { constant: VOX_01_N414, value: 379, input: "379", meaning: "`01-N414`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N416, value: 380, input: "380", meaning: "`01-N416`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N418, value: 381, input: "381", meaning: "`01-N418`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N420, value: 382, input: "382", meaning: "`01-N420`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N422, value: 383, input: "383", meaning: "`01-N422`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N424, value: 384, input: "384", meaning: "`01-N424`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N426, value: 385, input: "385", meaning: "`01-N426`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N428, value: 386, input: "386", meaning: "`01-N428`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N430, value: 387, input: "387", meaning: "`01-N430`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N432, value: 388, input: "388", meaning: "`01-N432`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N434, value: 389, input: "389", meaning: "`01-N434`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N436, value: 390, input: "390", meaning: "`01-N436`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N438, value: 391, input: "391", meaning: "`01-N438`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N440, value: 392, input: "392", meaning: "`01-N440`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N442, value: 393, input: "393", meaning: "`01-N442`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N444, value: 394, input: "394", meaning: "`01-N444`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N446, value: 395, input: "395", meaning: "`01-N446`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N448, value: 396, input: "396", meaning: "`01-N448`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N450, value: 397, input: "397", meaning: "`01-N450`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N452, value: 398, input: "398", meaning: "`01-N452`: from a mission. Only Nod has it." }
+  - { constant: VOX_99_N454, value: 399, input: "399", meaning: "`99-N454`: from a mission." }
+  - { constant: VOX_99_N456, value: 400, input: "400", meaning: "`99-N456`: from a mission." }
+  - { constant: VOX_99_N458, value: 401, input: "401", meaning: "`99-N458`: from a mission." }
+  - { constant: VOX_99_N460, value: 402, input: "402", meaning: "`99-N460`: from a mission." }
+  - { constant: VOX_01_N462, value: 403, input: "403", meaning: "`01-N462`: from a mission. Only Nod has it." }
+  - { constant: VOX_99_N464, value: 404, input: "404", meaning: "`99-N464`: from a mission." }
+  - { constant: VOX_99_N466, value: 405, input: "405", meaning: "`99-N466`: from a mission." }
+  - { constant: VOX_01_N468, value: 406, input: "406", meaning: "`01-N468`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N470, value: 407, input: "407", meaning: "`01-N470`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N472, value: 408, input: "408", meaning: "`01-N472`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N474, value: 409, input: "409", meaning: "`01-N474`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N476, value: 410, input: "410", meaning: "`01-N476`: from a mission. Only Nod has it." }
+  - { constant: VOX_01_N478, value: 411, input: "411", meaning: "`01-N478`: from a mission. Only Nod has it." }
+  - { constant: VOX_19_N100, value: 412, input: "412", meaning: "`19-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_19_N102, value: 413, input: "413", meaning: "`19-N102`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N100, value: 414, input: "414", meaning: "`38-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N102, value: 415, input: "415", meaning: "`38-N102`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N104, value: 416, input: "416", meaning: "`38-N104`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N106, value: 417, input: "417", meaning: "`38-N106`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N108, value: 418, input: "418", meaning: "`38-N108`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N110, value: 419, input: "419", meaning: "`38-N110`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N112, value: 420, input: "420", meaning: "`38-N112`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N114, value: 421, input: "421", meaning: "`38-N114`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N116, value: 422, input: "422", meaning: "`38-N116`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N118, value: 423, input: "423", meaning: "`38-N118`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N120, value: 424, input: "424", meaning: "`38-N120`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N122, value: 425, input: "425", meaning: "`38-N122`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N124, value: 426, input: "426", meaning: "`38-N124`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N126, value: 427, input: "427", meaning: "`38-N126`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N128, value: 428, input: "428", meaning: "`38-N128`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N130, value: 429, input: "429", meaning: "`38-N130`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N132, value: 430, input: "430", meaning: "`38-N132`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N134, value: 431, input: "431", meaning: "`38-N134`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N136, value: 432, input: "432", meaning: "`38-N136`: from a mission. Only Nod has it." }
+  - { constant: VOX_38_N138, value: 433, input: "433", meaning: "`38-N138`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N140, value: 434, input: "434", meaning: "`38-N140`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N142, value: 435, input: "435", meaning: "`38-N142`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N144, value: 436, input: "436", meaning: "`38-N144`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N146, value: 437, input: "437", meaning: "`38-N146`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N148, value: 438, input: "438", meaning: "`38-N148`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N150, value: 439, input: "439", meaning: "`38-N150`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N152, value: 440, input: "440", meaning: "`38-N152`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N154, value: 441, input: "441", meaning: "`38-N154`: from a mission. Only GDI has it." }
+  - { constant: VOX_38_N156, value: 442, input: "442", meaning: "`38-N156`: from a mission. Only GDI has it." }
+  - { constant: VOX_52_N000, value: 443, input: "443", meaning: "`52-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_52_N002, value: 444, input: "444", meaning: "`52-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_52_N004, value: 445, input: "445", meaning: "`52-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N000, value: 446, input: "446", meaning: "`54-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N002, value: 447, input: "447", meaning: "`54-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N004, value: 448, input: "448", meaning: "`54-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N006, value: 449, input: "449", meaning: "`54-N006`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N008, value: 450, input: "450", meaning: "`54-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N010, value: 451, input: "451", meaning: "`54-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N012, value: 452, input: "452", meaning: "`54-N012`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N014, value: 453, input: "453", meaning: "`54-N014`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N016, value: 454, input: "454", meaning: "`54-N016`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N018, value: 455, input: "455", meaning: "`54-N018`: from a mission. Only GDI has it." }
+  - { constant: VOX_54_N020, value: 456, input: "456", meaning: "`54-N020`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N000, value: 457, input: "457", meaning: "`55-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N002, value: 458, input: "458", meaning: "`55-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N004, value: 459, input: "459", meaning: "`55-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N006, value: 460, input: "460", meaning: "`55-N006`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N008, value: 461, input: "461", meaning: "`55-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N010, value: 462, input: "462", meaning: "`55-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N012, value: 463, input: "463", meaning: "`55-N012`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N014, value: 464, input: "464", meaning: "`55-N014`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N016, value: 465, input: "465", meaning: "`55-N016`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N018, value: 466, input: "466", meaning: "`55-N018`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N020, value: 467, input: "467", meaning: "`55-N020`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N022, value: 468, input: "468", meaning: "`55-N022`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N024, value: 469, input: "469", meaning: "`55-N024`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N026, value: 470, input: "470", meaning: "`55-N026`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N028, value: 471, input: "471", meaning: "`55-N028`: from a mission. Only Nod has it." }
+  - { constant: VOX_55_N030, value: 472, input: "472", meaning: "`55-N030`: from a mission. Only Nod has it." }
+  - { constant: VOX_55_N032, value: 473, input: "473", meaning: "`55-N032`: from a mission. Only Nod has it." }
+  - { constant: VOX_55_N034, value: 474, input: "474", meaning: "`55-N034`: from a mission. Only Nod has it." }
+  - { constant: VOX_55_N036, value: 475, input: "475", meaning: "`55-N036`: from a mission. Only Nod has it." }
+  - { constant: VOX_55_N038, value: 476, input: "476", meaning: "`55-N038`: from a mission. Only Nod has it." }
+  - { constant: VOX_55_N040, value: 477, input: "477", meaning: "`55-N040`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N042, value: 478, input: "478", meaning: "`55-N042`: from a mission. Only GDI has it." }
+  - { constant: VOX_55_N044, value: 479, input: "479", meaning: "`55-N044`: from a mission. Only Nod has it." }
+  - { constant: VOX_56_N000, value: 480, input: "480", meaning: "`56-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N002, value: 481, input: "481", meaning: "`56-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N004, value: 482, input: "482", meaning: "`56-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N006, value: 483, input: "483", meaning: "`56-N006`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N008, value: 484, input: "484", meaning: "`56-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N010, value: 485, input: "485", meaning: "`56-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N012, value: 486, input: "486", meaning: "`56-N012`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N014, value: 487, input: "487", meaning: "`56-N014`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N016, value: 488, input: "488", meaning: "`56-N016`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N018, value: 489, input: "489", meaning: "`56-N018`: from a mission. Only GDI has it." }
+  - { constant: VOX_56_N020, value: 490, input: "490", meaning: "`56-N020`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N100, value: 491, input: "491", meaning: "`57-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N102, value: 492, input: "492", meaning: "`57-N102`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N104, value: 493, input: "493", meaning: "`57-N104`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N106, value: 494, input: "494", meaning: "`57-N106`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N108, value: 495, input: "495", meaning: "`57-N108`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N110, value: 496, input: "496", meaning: "`57-N110`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N112, value: 497, input: "497", meaning: "`57-N112`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N114, value: 498, input: "498", meaning: "`57-N114`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N116, value: 499, input: "499", meaning: "`57-N116`: from a mission. Only GDI has it." }
+  - { constant: VOX_57_N118, value: 500, input: "500", meaning: "`57-N118`: from a mission. Only Nod has it." }
+  - { constant: VOX_57_N120, value: 501, input: "501", meaning: "`57-N120`: from a mission. Only Nod has it." }
+  - { constant: VOX_57_N122, value: 502, input: "502", meaning: "`57-N122`: from a mission. Only Nod has it." }
+  - { constant: VOX_57_N124, value: 503, input: "503", meaning: "`57-N124`: from a mission. Only Nod has it." }
+  - { constant: VOX_58_N100, value: 504, input: "504", meaning: "`58-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N102, value: 505, input: "505", meaning: "`58-N102`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N104, value: 506, input: "506", meaning: "`58-N104`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N106, value: 507, input: "507", meaning: "`58-N106`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N108, value: 508, input: "508", meaning: "`58-N108`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N110, value: 509, input: "509", meaning: "`58-N110`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N112, value: 510, input: "510", meaning: "`58-N112`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N114, value: 511, input: "511", meaning: "`58-N114`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N116, value: 512, input: "512", meaning: "`58-N116`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N118, value: 513, input: "513", meaning: "`58-N118`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N120, value: 514, input: "514", meaning: "`58-N120`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N122, value: 515, input: "515", meaning: "`58-N122`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N124, value: 516, input: "516", meaning: "`58-N124`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N126, value: 517, input: "517", meaning: "`58-N126`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N128, value: 518, input: "518", meaning: "`58-N128`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N130, value: 519, input: "519", meaning: "`58-N130`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N132, value: 520, input: "520", meaning: "`58-N132`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N134, value: 521, input: "521", meaning: "`58-N134`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N136, value: 522, input: "522", meaning: "`58-N136`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N138, value: 523, input: "523", meaning: "`58-N138`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N140, value: 524, input: "524", meaning: "`58-N140`: from a mission. Only GDI has it." }
+  - { constant: VOX_58_N142, value: 525, input: "525", meaning: "`58-N142`: from a mission. Only GDI has it." }
+  - { constant: VOX_59_N100, value: 526, input: "526", meaning: "`59-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_59_N102, value: 527, input: "527", meaning: "`59-N102`: from a mission. Only GDI has it." }
+  - { constant: VOX_59_N104, value: 528, input: "528", meaning: "`59-N104`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N000, value: 529, input: "529", meaning: "`61-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N002, value: 530, input: "530", meaning: "`61-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N004, value: 531, input: "531", meaning: "`61-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N006, value: 532, input: "532", meaning: "`61-N006`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N008, value: 533, input: "533", meaning: "`61-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N010, value: 534, input: "534", meaning: "`61-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_61_N012, value: 535, input: "535", meaning: "`61-N012`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N100, value: 536, input: "536", meaning: "`22-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N102, value: 537, input: "537", meaning: "`22-N102`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N104, value: 538, input: "538", meaning: "`22-N104`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N106, value: 539, input: "539", meaning: "`22-N106`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N108, value: 540, input: "540", meaning: "`22-N108`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N110, value: 541, input: "541", meaning: "`22-N110`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N112, value: 542, input: "542", meaning: "`22-N112`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N114, value: 543, input: "543", meaning: "`22-N114`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N116, value: 544, input: "544", meaning: "`22-N116`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N118, value: 545, input: "545", meaning: "`22-N118`: from a mission. Only GDI has it." }
+  - { constant: VOX_22_N120, value: 546, input: "546", meaning: "`22-N120`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N000, value: 547, input: "547", meaning: "`71-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N100, value: 548, input: "548", meaning: "`71-N100`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N102, value: 549, input: "549", meaning: "`71-N102`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N104, value: 550, input: "550", meaning: "`71-N104`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N106, value: 551, input: "551", meaning: "`71-N106`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N108, value: 552, input: "552", meaning: "`71-N108`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N110, value: 553, input: "553", meaning: "`71-N110`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N112, value: 554, input: "554", meaning: "`71-N112`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N114, value: 555, input: "555", meaning: "`71-N114`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N116, value: 556, input: "556", meaning: "`71-N116`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N118, value: 557, input: "557", meaning: "`71-N118`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N120, value: 558, input: "558", meaning: "`71-N120`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N122, value: 559, input: "559", meaning: "`71-N122`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N124, value: 560, input: "560", meaning: "`71-N124`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N126, value: 561, input: "561", meaning: "`71-N126`: from a mission. Only Nod has it." }
+  - { constant: VOX_71_N128, value: 562, input: "562", meaning: "`71-N128`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N130, value: 563, input: "563", meaning: "`71-N130`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N132, value: 564, input: "564", meaning: "`71-N132`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N134, value: 565, input: "565", meaning: "`71-N134`: from a mission. Only GDI has it." }
+  - { constant: VOX_71_N136, value: 566, input: "566", meaning: "`71-N136`: from a mission. Only Nod has it." }
+  - { constant: VOX_DROP_PODS_READY, value: 567, input: "567", meaning: "`00-I506`: Drop pods available. Only GDI has it." }
+  - { constant: VOX_62_N000, value: 568, input: "568", meaning: "`62-N000`: from a mission. Only GDI has it." }
+  - { constant: VOX_62_N002, value: 569, input: "569", meaning: "`62-N002`: from a mission. Only GDI has it." }
+  - { constant: VOX_62_N004, value: 570, input: "570", meaning: "`62-N004`: from a mission. Only GDI has it." }
+  - { constant: VOX_62_N006, value: 571, input: "571", meaning: "`62-N006`: from a mission. Only GDI has it." }
+  - { constant: VOX_62_N008, value: 572, input: "572", meaning: "`62-N008`: from a mission. Only GDI has it." }
+  - { constant: VOX_62_N010, value: 573, input: "573", meaning: "`62-N010`: from a mission. Only GDI has it." }
+  - { constant: VOX_62_N012, value: 574, input: "574", meaning: "`62-N012`: from a mission. Only GDI has it." }
+---
+
+Enter the number in the trigger action [Play speech...](/mapping/actions/taction-play-speech/) or the team mission [Play speech...](/mapping/missions/tmission-play-speech/). Settings such as [`RechargeVoice`](/keys/rechargevoice/) need the filename instead, such as `00-I156`.
+
+"GDI" and "Nod" say whose speech archive of the original game contains the file. A player of the other side hears nothing. To play such a message for everyone, copy the file into the game folder or an archive for all sides.
+
+You can't add numbers, but you can replace a message with a file of the same name. For new ones, use the six numbers whose files don't exist: `150` to `152` and `181` to `183`. [Voices](/systems/eva-speech/) lists the messages that the game plays by itself.

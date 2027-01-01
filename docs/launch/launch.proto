@@ -5,15 +5,15 @@
 //
 // Versions. `version` is 1. A launcher raises it only when an older engine
 // must not run the request. A field that an older engine may skip is added
-// without raising it. The engine refuses a request whose version it does not
+// without raising it. The engine rejects a request whose version it does not
 // know, 0 included, a request with no verb or with a verb it does not know,
-// and a request with a string that is not valid UTF-8. A refused request
+// and a request with a string that is not valid UTF-8. A rejected request
 // applies nothing. Fields 1, 7, and 9 of Request and fields 1 to 3 of Result
-// keep their meaning in every version, so that a refusal can be reported.
+// keep their meaning in every version, so that a rejection can be reported.
 //
 // Paths. Paths are UTF-8 and use '/' or '\'. A relative path is relative to
 // the game's folder. The files the engine writes for the launcher
-// (result_path, Recording.file_out, Verify.out_path, Capture.out_path) are
+// (result_path, Recording.file_out, Verify.out_path, Picture.out_path) are
 // the exception: when -USERDIR= is set, a relative path is relative to that
 // folder, as it is for stats.dmp. An absolute path is used as given. Paths
 // in a Result are absolute.
@@ -32,7 +32,7 @@ message Request {
     Load    load    = 3;
     Replay  replay  = 4;
     Verify  verify  = 5;
-    Capture capture = 6;
+    Picture picture = 6;
   }
   string result_path = 7;        // where the engine writes a Result; empty for none
   string channel     = 8;        // name of a live channel to the launcher; not used yet
@@ -113,7 +113,7 @@ message FileHash {
 // from what it applied, adding what it assigns. Machines in a network game
 // compare a hash of `game` at the start, and the game ends when it differs.
 //
-// Rules for the request form. The engine refuses a request that breaks one.
+// Rules for the request form. The engine rejects a request that breaks one.
 //
 // - kind is GAME_KIND_MULTIPLAYER exactly when more than one player is
 //   human, observers included.
@@ -326,7 +326,7 @@ message Replay {
                                  // player, or a free view when the file names none
   bool   free_view    = 3;       // show the whole map and every player. The view
                                  // starts where watch_player's would
-  uint32 start_frame  = 4;       // refused until the engine can seek
+  uint32 start_frame  = 4;       // rejected until the engine can seek
   string map_path     = 5;       // the map the game was played on, for a
                                  // replay that does not embed it
   LoadScreen load_screen = 6;
@@ -346,17 +346,38 @@ message Verify {
   reserved 100 to 199;
 }
 
-// ---- capture ----
+// ---- picture ----
 
-// Renders a map to an image, as -CAPTUREMAP=, -CAPTUREOUT=, and -CAPTURE= do.
-// Set map_path and out_path, or description_path alone. The engine refuses a
-// request that sets description_path with either of the others.
-message Capture {
-  string map_path         = 1;
-  string out_path         = 2;
-  string description_path = 3;   // a capture description file
+// Renders a map to a PNG picture, as -PICTUREMAP=, -PICTUREOUT=, and -PICTURE= do. Every
+// player plays on this machine and no network opens. The engine rejects a request without
+// map_path or out_path.
+//
+// A campaign map plays its mission with one human player, and `game` and `view_player` are ignored.
+// On another map, `game` lists the players. It follows the rules of Play.game, except that it must
+// be a skirmish or a multiplayer game, and that a game without a seed uses seed 1. Without `game`,
+// one observer watches a skirmish with no bases, crates, fog of war, or starting units.
+message Picture {
+  string map_path = 1;           // the map to draw, searched for like a scenario
+  string out_path = 2;           // the PNG file to write
+  Game   game     = 3;
+  optional uint32 view_player = 4; // position in game.players of the human player the
+                                 // picture is drawn for; absent: 0
+  PictureShroud shroud = 5;
+  PictureArea   area   = 6;
+  uint32 frames = 7;             // game frames to run before the picture is drawn
 
   reserved 100 to 199;
+}
+
+enum PictureShroud {
+  PICTURE_SHROUD_NONE   = 0;     // reveal the whole map and draw no fog
+  PICTURE_SHROUD_PLAYER = 1;     // the view player's shroud after the frames have run.
+                                 // Rejected for an observer, except on a campaign map
+}
+
+enum PictureArea {
+  PICTURE_AREA_LOCAL = 0;        // the map's LocalSize area
+  PICTURE_AREA_FULL  = 1;        // the area used when a map has no LocalSize
 }
 
 // ---- result ----
@@ -371,14 +392,15 @@ message Capture {
 // killed, that it stopped without reaching its crash handler, or that it
 // could not read the request or write the path.
 //
-// When result_path is set, the engine reports a refusal here and exits
+// When result_path is set, the engine reports a rejection here and exits
 // without showing a message. A game started through SPAWN.INI or a shorthand
 // switch gives no result path, and none is written.
 message Result {
   string request_id   = 1;       // Request.request_id
   ResultCode code     = 2;
-  string message      = 3;       // English, for a person, when code is not
-                                 // RESULT_CODE_OK. A launcher does not parse it
+  string message      = 3;       // English, for a person. Launchers do not parse it.
+                                 // Says why when code is not RESULT_CODE_OK, and what
+                                 // was checked when a verify ends with RESULT_CODE_OK
 
   // play, load
   repeated ScenarioResult scenarios = 4; // every scenario this launch started, in order.
@@ -392,9 +414,10 @@ message Result {
                                  // from the file, and playback went on
   optional uint32 mismatch_frame = 8; // the first frame whose hash differed. For a seal
                                  // mismatch, `through` of the first seal that
-                                 // differed
+                                 // differed. For an order mismatch, the frame of the
+                                 // first such order
 
-  // capture
+  // picture
   string output_path  = 9;
 
   string crash_path   = 10;      // the crash report folder, when the engine crashed
@@ -410,6 +433,15 @@ message ScenarioResult {
   optional uint32 last_frame = 4; // the last frame the simulation ran; absent: none
   string replay_path  = 5;       // the recording; empty when none was written
   NotRecorded not_recorded = 6;  // why replay_path is empty
+  optional uint32 house = 7;     // the local player's house number
+  optional uint64 elapsed_micros = 8; // play time in real microseconds, pauses
+                                 // excluded. The same clock as
+                                 // RecordingSummary.elapsed_micros in a replay
+  Statistics statistics = 9;     // as this machine saw the end of the scenario.
+                                 // house, elapsed_micros, and statistics are absent
+                                 // when the scenario ended before its first frame,
+                                 // for the scenario a crash ended, and after a save
+                                 // failed to load during the game
 
   reserved 100 to 199;
 }
@@ -417,13 +449,14 @@ message ScenarioResult {
 enum ResultCode {
   RESULT_CODE_UNKNOWN        = 0;
   RESULT_CODE_OK             = 1;
-  RESULT_CODE_REFUSED        = 2; // the request was not accepted and nothing ran. This
+  RESULT_CODE_REJECTED       = 2; // the request was not accepted and nothing ran. This
                                   // includes a replay from another engine or data
                                   // version
   RESULT_CODE_FAILED         = 3; // the request was accepted and could not be completed
   RESULT_CODE_CRASHED        = 4;
   RESULT_CODE_UNREADABLE     = 5; // replay, verify: the file is missing or is not a
-                                  // readable replay
+                                  // readable replay. verify: also when its seals do not
+                                  // match its own frames
   RESULT_CODE_MAP_MISSING    = 6; // replay, verify: no map was found for a file that
                                   // does not embed one
   RESULT_CODE_START_MISMATCH = 7; // play, load: the machines' start states differed,
@@ -431,14 +464,18 @@ enum ResultCode {
                                   // verify: the start state differed from the file
   RESULT_CODE_HASH_MISMATCH  = 8; // verify: a frame hash differed
   RESULT_CODE_SEAL_MISMATCH  = 9; // verify: the hashes matched and a seal did not
+  RESULT_CODE_ORDER_MISMATCH = 10; // verify: the hashes matched, and an order was rejected
+                                  // in the recording and carried out here, or the other
+                                  // way round
 }
 
 enum GameOutcome {
   GAME_OUTCOME_UNKNOWN         = 0; // an observer's win, loss, or departure, and the
-                                    // scenario a crash ended
+                                    // scenario a crash ended. For a house also when
+                                    // the game was not decided
   GAME_OUTCOME_WON             = 1;
-  GAME_OUTCOME_LOST            = 2; // the local house was defeated, a surrender included
-  GAME_OUTCOME_DRAW            = 3; // OpenTS does not report it
+  GAME_OUTCOME_LOST            = 2; // the house was defeated, a surrender included
+  GAME_OUTCOME_DRAW            = 3; // OpenTS reports it only in HouseStatistics
   GAME_OUTCOME_ABORTED         = 4; // the local player left a game that went on or was
                                     // never decided
   GAME_OUTCOME_DESYNC          = 5; // the game ended because the machines' games
@@ -457,4 +494,142 @@ enum NotRecorded {
   NOT_RECORDED_CHEATS       = 3;
   NOT_RECORDED_TIME_LIMIT   = 4; // a -TIME= game
   NOT_RECORDED_WRITE_FAILED = 5;
+}
+
+// ---- statistics ----
+
+// Also the STAT section of a replay. REPLAY-FORMAT.md sections 6 and 9 define
+// every field below.
+message Statistics {
+  repeated ObjectType types   = 1; // STAT: every type. A Result: the types that
+                                 // HouseStatistics.counts names
+  repeated HouseStatistics houses = 2; // every house, neutral ones included
+
+  reserved 100 to 199;
+}
+
+enum ObjectCategory {
+  OBJECT_CATEGORY_UNKNOWN  = 0;
+  OBJECT_CATEGORY_BUILDING = 1;
+  OBJECT_CATEGORY_INFANTRY = 2;
+  OBJECT_CATEGORY_VEHICLE  = 3;
+  OBJECT_CATEGORY_AIRCRAFT = 4;
+}
+
+message ObjectType {
+  ObjectCategory category = 1;
+  uint32 index         = 2;
+  string id            = 3;
+  string name          = 4;
+  sint32 cost          = 5;
+  string icon          = 6;
+  bool   naval         = 7;
+  bool   unscored      = 8;      // left out of the engine's score
+  bool   insignificant = 9;      // never counted by the engine's tallies
+
+  reserved 100 to 199;
+}
+
+message HouseStatistics {
+  uint32 house           = 1;
+  string name            = 2;
+  string country_name    = 3;
+  sint32 color           = 4;    // in the numbering of Player.color
+  sint32 start           = 5;    // -1 when the house was never placed
+  repeated uint32 allies = 6;
+  GameOutcome outcome    = 7;    // UNKNOWN, WON, LOST, or DRAW
+  LeaveReason leave      = 8;
+  HouseSample final      = 9;
+  repeated TypeCount counts = 10;
+  repeated HouseKills kills = 11;
+  repeated CrateCount crates = 12;
+  HouseRole role         = 13;
+  optional ScoreLine score_line = 14; // only for a game with a score screen that was
+                                 // decided, and for the houses on that screen
+
+  reserved 100 to 199;
+}
+
+// At the start of the game. It stays HUMAN when the computer takes over for a
+// player who left.
+enum HouseRole {
+  HOUSE_ROLE_UNKNOWN  = 0;
+  HOUSE_ROLE_HUMAN    = 1;
+  HOUSE_ROLE_COMPUTER = 2;
+  HOUSE_ROLE_OBSERVER = 3;
+  HOUSE_ROLE_NEUTRAL  = 4;       // takes no part in the game
+}
+
+// The numbers of the engine's score screen, even if the screen was skipped. They
+// can differ from HouseStatistics.final.
+message ScoreLine {
+  sint64 score   = 1;
+  uint32 kills   = 2;
+  uint32 losses  = 3;
+  uint32 economy = 4;            // money spent, in percent of the house that spent
+                                 // the most
+
+  reserved 100 to 199;
+}
+
+enum LeaveReason {
+  LEAVE_REASON_NONE         = 0;
+  LEAVE_REASON_RESIGNED     = 1;
+  LEAVE_REASON_DISCONNECTED = 2; // also a player who is missing when a saved game is
+                                 // continued
+}
+
+message TypeCount {
+  CountKind kind    = 1;
+  ObjectCategory category = 2;
+  uint32 index      = 3;
+  uint32 count      = 4;
+}
+
+message CrateCount {
+  string id    = 1;
+  uint32 count = 2;
+}
+
+enum CountKind {
+  COUNT_KIND_UNKNOWN   = 0;
+  COUNT_KIND_BUILT     = 1;
+  COUNT_KIND_KILLED    = 2;
+  COUNT_KIND_LOST      = 3;
+  COUNT_KIND_CAPTURED  = 4;
+  COUNT_KIND_REMAINING = 5;
+}
+
+message HouseKills {
+  uint32 house     = 1;
+  uint32 units     = 2;
+  uint32 buildings = 3;
+}
+
+// A metric the engine tracks is set in every sample, zero included. A metric
+// it does not track is left out.
+message HouseSample {
+  uint32 house                     = 1;
+  optional sint64 credits          = 2;
+  optional sint64 stored_value     = 3;
+  optional sint64 spent            = 4;
+  optional sint64 earned           = 5;
+  optional sint32 power_output     = 6;
+  optional sint32 power_drain      = 7;
+  optional uint32 vehicles         = 8;
+  optional uint32 infantry         = 9;
+  optional uint32 aircraft         = 10;
+  optional uint32 buildings        = 11;
+  optional sint64 army_value       = 12;
+  optional sint64 building_value   = 13;
+  optional uint32 units_killed     = 14;
+  optional uint32 buildings_killed = 15;
+  optional uint32 units_lost       = 16;
+  optional uint32 buildings_lost   = 17;
+  optional uint32 units_built      = 18;
+  optional uint32 buildings_built  = 19;
+  optional sint64 score            = 20;
+  bool   defeated                  = 21;
+
+  reserved 100 to 199;
 }

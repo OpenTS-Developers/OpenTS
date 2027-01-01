@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -45,7 +43,6 @@ class XSurface : public Surface
 
 	public:
 		XSurface(int width=0, int height=0) : BASECLASS(width, height), LockCount(0) {}
-		///virtual ~XSurface(void) {}
 
 		/*
 		**	Copies regions from one surface to another.
@@ -114,15 +111,7 @@ class XSurface : public Surface
 		*/
 		virtual bool Is_GDI_Backed(void) const override {return(false);}
 
-		/*
-		 * Bounds-checked pixel store: writes 'color' at 'point' only if it lies within
-		 * 'rect' (clipped variant of Put_Pixel). Returns false if outside.
-		 */
 		virtual bool Put_Pixel_Clip(Point2D const & point, int color, Rect const & rect);
-		/*
-		 * Bounds-checked pixel fetch: reads the pixel at 'point' only if it lies within
-		 * 'rect' (clipped variant of Get_Pixel). Returns 0 if outside.
-		 */
 		virtual int Get_Pixel_Clip(Point2D const & point, Rect const & rect) const;
 
 		/*

@@ -20,7 +20,7 @@
 namespace Replay
 {
 
-Writer::Writer(FileClass & file) :
+FileWriter::FileWriter(FileClass & file) :
 	Output(file),
 	State(StateType::IDLE),
 	Offset(0),
@@ -32,7 +32,7 @@ Writer::Writer(FileClass & file) :
 }
 
 
-WriteResult Writer::Fail(void)
+WriteResult FileWriter::Fail(void)
 {
 	State = StateType::FAILED;
 	Checkpoints.clear();
@@ -40,76 +40,66 @@ WriteResult Writer::Fail(void)
 }
 
 
-// A closed file is refused, because a FileClass write to one opens the file and closes it again.
-bool Writer::Put(ByteSpan data)
+// Writing to a closed FileClass would open it, write and close it again.
+bool FileWriter::Write_Bytes(void const * data, std::size_t size)
 {
-	if (!Output.Is_Open() || data.size() > std::uint64_t(INT_MAX) - Offset) {
+	if (!Output.Is_Open() || size > std::uint64_t(INT_MAX) - Offset) {
 		return(false);
 	}
-	if (!data.empty() && Output.Write(data.data(), int(data.size())) != int(data.size())) {
+	if (size > 0 && Output.Write(data, int(size)) != int(size)) {
 		return(false);
 	}
-	Offset += data.size();
+	Offset += size;
 	return(true);
 }
 
 
-// Overwrites bytes already written and moves back to the end, where the next Put appends.
-bool Writer::Put_At(std::uint64_t offset, ByteSpan data)
+// Goes back to the end of the file afterwards.
+bool FileWriter::Write_Bytes_At(std::uint64_t offset, void const * data, std::size_t size)
 {
-	if (!Output.Is_Open() || offset > Offset || data.size() > Offset - offset) {
+	if (!Output.Is_Open() || offset > Offset || size > Offset - offset) {
 		return(false);
 	}
 	bool const placed = Output.Seek(int(offset), SEEK_SET) == int(offset);
-	bool const written = placed && Output.Write(data.data(), int(data.size())) == int(data.size());
+	bool const written = placed && Output.Write(data, int(size)) == int(size);
 	bool const returned = Output.Seek(int(Offset), SEEK_SET) == int(Offset);
 	return(written && returned);
 }
 
 
-bool Writer::Put_Section_Header(std::uint32_t tag, Codec codec, std::uint64_t stored, std::uint64_t raw)
+bool FileWriter::Write_Section_Header(std::uint32_t tag, Codec codec, std::uint64_t stored, std::uint64_t raw)
 {
-	Bytes header;
-	Put_Fixed32(header, tag);
-	Put_Fixed32(header, std::uint32_t(codec));
-	Put_Fixed64(header, stored);
-	Put_Fixed64(header, raw);
-	return(Put(header));
+	SectionHeader const header = { tag, std::uint32_t(codec), stored, raw };
+	return(Write_Bytes(&header, sizeof(header)));
 }
 
 
-bool Writer::Put_Section(std::uint32_t tag, Codec codec, ByteSpan body)
+bool FileWriter::Write_Section(std::uint32_t tag, Codec codec, ByteSpan body)
 {
 	if (codec == Codec::STORED) {
-		return(Put_Section_Header(tag, codec, body.size(), body.size()) && Put(body));
+		return(Write_Section_Header(tag, codec, body.size(), body.size()) && Write_Bytes(body.data(), body.size()));
 	}
 
 	Bytes packed;
 	if (!Deflate_All(body, packed)) {
 		return(false);
 	}
-	return(Put_Section_Header(tag, codec, packed.size(), body.size()) && Put(packed));
+	return(Write_Section_Header(tag, codec, packed.size(), body.size()) && Write_Bytes(packed.data(), packed.size()));
 }
 
 
-// Writes everything that was held and opens the frame stream.
-bool Writer::Start_File(void)
+// Writes the sections that Begin has stored.
+bool FileWriter::Start_File(void)
 {
-	Bytes preamble;
-	Put_Fixed32(preamble, MAGIC);
-	Put_Fixed32(preamble, CONTAINER_VERSION);
+	FileHeader const header;
 
-	bool written = Put(preamble)
-		&& Put_Section(TAG_INFO, Codec::STORED, InfoBody)
-		&& Put_Section(TAG_LNCH, Codec::STORED, LaunchBody)
-		&& (!MapBody || Put_Section(TAG_MAP, Codec::DEFLATE, *MapBody))
-		&& Put_Section(TAG_INIT, Codec::DEFLATE, InitBody);
+	bool written = Write_Bytes(&header, sizeof(header)) && Write_Section(TAG_INFO, Codec::STORED, InfoBody) && Write_Section(TAG_LNCH, Codec::STORED, LaunchBody) && (!MapBody || Write_Section(TAG_MAP, Codec::DEFLATE, *MapBody)) && Write_Section(TAG_INIT, Codec::DEFLATE, InitBody);
 	if (!written) {
 		return(false);
 	}
 
 	FramesOffset = Offset;
-	if (!Put_Section_Header(TAG_FRMS, Codec::DEFLATE, OPEN_SIZE, OPEN_SIZE) || !Output.Flush()) {
+	if (!Write_Section_Header(TAG_FRMS, Codec::DEFLATE, OPEN_SIZE, OPEN_SIZE) || !Output.Flush()) {
 		return(false);
 	}
 
@@ -122,12 +112,12 @@ bool Writer::Start_File(void)
 }
 
 
-bool Writer::Drain(void)
+bool FileWriter::Drain(void)
 {
 	if (Pending.empty()) {
 		return(true);
 	}
-	if (!Put(Pending)) {
+	if (!Write_Bytes(Pending.data(), Pending.size())) {
 		return(false);
 	}
 	FramesStored += Pending.size();
@@ -136,14 +126,14 @@ bool Writer::Drain(void)
 }
 
 
-bool Writer::Put_Frame_Bytes(ByteSpan data)
+bool FileWriter::Write_Frame_Bytes(ByteSpan data)
 {
 	FramesRaw += data.size();
 	return(Stream.Write(data, Pending) && Drain());
 }
 
 
-bool Writer::Sync(void)
+bool FileWriter::Sync(void)
 {
 	RecordsSinceFlush = 0;
 	return(Stream.Sync_Flush(Pending) && Drain() && Output.Flush());
@@ -151,11 +141,9 @@ bool Writer::Sync(void)
 
 
 /// <summary>
-/// Holds the first sections until the first frame record or Close writes them. The writer sets
-/// the file's SealVersion to the version of the seals it computes and ignores the value in info.
+/// Nothing is written until the first Put_Frame. The SealVersion in info is ignored.
 /// </summary>
-WriteResult Writer::Begin(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init,
-	std::optional<ByteSpan> map)
+WriteResult FileWriter::Begin(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init, std::optional<ByteSpan> map)
 {
 	if (State == StateType::FAILED) {
 		return(WriteResult::FAILED);
@@ -171,19 +159,16 @@ WriteResult Writer::Begin(Message::RecordingInfo const & info, Launch::Message::
 }
 
 
-WriteResult Writer::Begin_Body(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init,
-	std::optional<ByteSpan> map)
+WriteResult FileWriter::Begin_Body(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init, std::optional<ByteSpan> map)
 {
 	Message::RecordingInfo sealed_info = info;
 	sealed_info.SealVersion = SEAL_VERSION;
 
-	if (Check_Limits(sealed_info, Limits) != RuleError::NONE || Check_Order(sealed_info) != RuleError::NONE
-		|| Check_Income_Kinds(sealed_info) != RuleError::NONE
-		|| Check_Limits(launch, Limits) != RuleError::NONE || Check_Order(launch) != RuleError::NONE) {
-		return(WriteResult::REFUSED);
+	if (Check_Limits(sealed_info, Limits) != RuleError::NONE || Check_Order(sealed_info) != RuleError::NONE || Check_Income_Kinds(sealed_info) != RuleError::NONE || Check_Limits(launch, Limits) != RuleError::NONE || Check_Order(launch) != RuleError::NONE) {
+		return(WriteResult::REJECTED);
 	}
 	if (init.size() > Limits.LargeSection || (map && map->size() > Limits.LargeSection)) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	Bytes info_body;
@@ -191,7 +176,7 @@ WriteResult Writer::Begin_Body(Message::RecordingInfo const & info, Launch::Mess
 	Encode(sealed_info, info_body);
 	Encode(launch, launch_body);
 	if (info_body.size() > Limits.SmallSection || launch_body.size() > Limits.SmallSection) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	InfoBody = std::move(info_body);
@@ -208,10 +193,10 @@ WriteResult Writer::Begin_Body(Message::RecordingInfo const & info, Launch::Mess
 
 
 /// <summary>
-/// Writes the record for frame, which must follow the last record's frame, with Skipped and
-/// Seals set by the writer. An empty record is not written.
+/// Call this in the order of the frames. The writer sets Skipped and Seals itself and ignores empty
+/// records.
 /// </summary>
-WriteResult Writer::Add_Frame(std::uint32_t frame, Message::Frame record)
+WriteResult FileWriter::Put_Frame(std::uint32_t frame, Message::Frame record)
 {
 	if (State == StateType::FAILED) {
 		return(WriteResult::FAILED);
@@ -220,14 +205,14 @@ WriteResult Writer::Add_Frame(std::uint32_t frame, Message::Frame record)
 		return(WriteResult::STATE);
 	}
 	try {
-		return(Add_Frame_Body(frame, record));
+		return(Put_Frame_Body(frame, record));
 	} catch (std::exception const &) {
 		return(Fail());
 	}
 }
 
 
-WriteResult Writer::Add_Frame_Body(std::uint32_t frame, Message::Frame & record)
+WriteResult FileWriter::Put_Frame_Body(std::uint32_t frame, Message::Frame & record)
 {
 	if (LastRecord && frame <= *LastRecord) {
 		return(WriteResult::STATE);
@@ -235,16 +220,14 @@ WriteResult Writer::Add_Frame_Body(std::uint32_t frame, Message::Frame & record)
 
 	record.Skipped = 0;
 	record.Seals.clear();
-	if (Check_Limits(record, Limits) != RuleError::NONE || Check_Order(record) != RuleError::NONE
-		|| Kinds.Check(record) != RuleError::NONE) {
-		return(WriteResult::REFUSED);
+	if (Check_Limits(record, Limits) != RuleError::NONE || Check_Order(record) != RuleError::NONE || Kinds.Check(record) != RuleError::NONE) {
+		return(WriteResult::REJECTED);
 	}
 
 	SealChain chain = *Chain;
 	chain.Add(frame, record, record.Seals);
 
-	// Skipped is field 1 and is written first, so the rest of the record is encoded separately
-	// to tell whether it is empty.
+	// Encode the record without Skipped first, to see if it is empty.
 	Bytes rest;
 	Encode(record, rest);
 	if (rest.empty()) {
@@ -256,7 +239,7 @@ WriteResult Writer::Add_Frame_Body(std::uint32_t frame, Message::Frame & record)
 	WireWriter(body).Uint(Field::Frame::SKIPPED, skipped);
 	body.insert(body.end(), rest.begin(), rest.end());
 	if (body.size() > Limits.FrameRecord) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	if (State == StateType::HOLDING && !Start_File()) {
@@ -266,7 +249,7 @@ WriteResult Writer::Add_Frame_Body(std::uint32_t frame, Message::Frame & record)
 	Bytes framed;
 	Put_Varint(framed, body.size());
 	framed.insert(framed.end(), body.begin(), body.end());
-	if (!Put_Frame_Bytes(framed)) {
+	if (!Write_Frame_Bytes(framed)) {
 		return(Fail());
 	}
 
@@ -281,7 +264,10 @@ WriteResult Writer::Add_Frame_Body(std::uint32_t frame, Message::Frame & record)
 }
 
 
-WriteResult Writer::Add_Checkpoint(Message::Checkpoint const & checkpoint)
+/// <summary>
+/// The checkpoint is only written in Close. Call this in the order of the frames.
+/// </summary>
+WriteResult FileWriter::Put_Checkpoint(Message::Checkpoint const & checkpoint)
 {
 	if (State == StateType::FAILED) {
 		return(WriteResult::FAILED);
@@ -290,23 +276,23 @@ WriteResult Writer::Add_Checkpoint(Message::Checkpoint const & checkpoint)
 		return(WriteResult::STATE);
 	}
 	try {
-		return(Add_Checkpoint_Body(checkpoint));
+		return(Put_Checkpoint_Body(checkpoint));
 	} catch (std::exception const &) {
 		return(Fail());
 	}
 }
 
 
-WriteResult Writer::Add_Checkpoint_Body(Message::Checkpoint const & checkpoint)
+WriteResult FileWriter::Put_Checkpoint_Body(Message::Checkpoint const & checkpoint)
 {
 	if (!Checkpoints.empty() && checkpoint.Frame <= Checkpoints.back().Frame) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	Bytes raw;
 	Encode(checkpoint, raw);
 	if (raw.size() > Limits.Checkpoint) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	HeldCheckpoint held;
@@ -320,7 +306,7 @@ WriteResult Writer::Add_Checkpoint_Body(Message::Checkpoint const & checkpoint)
 }
 
 
-WriteResult Writer::Flush(void)
+WriteResult FileWriter::Flush(void)
 {
 	if (State == StateType::FAILED) {
 		return(WriteResult::FAILED);
@@ -340,11 +326,9 @@ WriteResult Writer::Flush(void)
 
 
 /// <summary>
-/// Ends the frame stream and writes the checkpoints, statistics if given, and the summary, whose
-/// Seals the writer fills. Set summary.LastFrame when any record was written, no earlier than
-/// the last record's frame; otherwise the call is refused.
+/// Set summary.LastFrame if there were any records. The writer sets the seals itself.
 /// </summary>
-WriteResult Writer::Close(Message::RecordingSummary summary, Message::Statistics const * statistics)
+WriteResult FileWriter::Close(Message::RecordingSummary summary, Launch::Message::Statistics const * statistics)
 {
 	if (State == StateType::FAILED) {
 		return(WriteResult::FAILED);
@@ -360,20 +344,20 @@ WriteResult Writer::Close(Message::RecordingSummary summary, Message::Statistics
 }
 
 
-WriteResult Writer::Close_Body(Message::RecordingSummary & summary, Message::Statistics const * statistics)
+WriteResult FileWriter::Close_Body(Message::RecordingSummary & summary, Launch::Message::Statistics const * statistics)
 {
 	if (LastRecord && (!summary.LastFrame || *summary.LastFrame < *LastRecord)) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	Bytes statistics_body;
 	if (statistics != nullptr) {
 		if (Check_Limits(*statistics, Limits) != RuleError::NONE || Check_Order(*statistics) != RuleError::NONE) {
-			return(WriteResult::REFUSED);
+			return(WriteResult::REJECTED);
 		}
 		Encode(*statistics, statistics_body);
 		if (statistics_body.size() > Limits.LargeSection) {
-			return(WriteResult::REFUSED);
+			return(WriteResult::REJECTED);
 		}
 	}
 
@@ -385,41 +369,33 @@ WriteResult Writer::Close_Body(Message::RecordingSummary & summary, Message::Sta
 	Bytes summary_body;
 	Encode(summary, summary_body);
 	if (summary_body.size() > Limits.SmallSection) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	if (State == StateType::HOLDING && !Start_File()) {
 		return(Fail());
 	}
 
-	// The stream reaches the OS before the header names its sizes, and the raw size is patched
-	// first, so a header with a real stored size always has a real raw size.
+	// Write the raw size before the stored size. If we crash in between, the section still counts
+	// as unfinished.
 	Bytes const terminator = { 0 };
-	Bytes raw_size;
-	Bytes stored_size;
-	bool closed = Put_Frame_Bytes(terminator) && Stream.Finish(Pending) && Drain() && Output.Flush();
-	Put_Fixed64(raw_size, FramesRaw);
-	Put_Fixed64(stored_size, FramesStored);
-	closed = closed
-		&& Put_At(FramesOffset + 16, raw_size)
-		&& Put_At(FramesOffset + 8, stored_size)
-		&& Output.Flush();
+	bool closed = Write_Frame_Bytes(terminator) && Stream.Finish(Pending) && Drain() && Output.Flush();
+	closed = closed && Write_Bytes_At(FramesOffset + offsetof(SectionHeader, Raw), &FramesRaw, sizeof(FramesRaw)) && Write_Bytes_At(FramesOffset + offsetof(SectionHeader, Stored), &FramesStored, sizeof(FramesStored)) && Output.Flush();
 	if (!closed) {
 		return(Fail());
 	}
 
 	for (HeldCheckpoint const & checkpoint : Checkpoints) {
-		if (!Put_Section_Header(TAG_CKPT, Codec::DEFLATE, checkpoint.Body.size(), checkpoint.RawSize)
-			|| !Put(checkpoint.Body)) {
+		if (!Write_Section_Header(TAG_CKPT, Codec::DEFLATE, checkpoint.Body.size(), checkpoint.RawSize) || !Write_Bytes(checkpoint.Body.data(), checkpoint.Body.size())) {
 			return(Fail());
 		}
 	}
 	Checkpoints.clear();
 
-	if (statistics != nullptr && !Put_Section(TAG_STAT, Codec::DEFLATE, statistics_body)) {
+	if (statistics != nullptr && !Write_Section(TAG_STAT, Codec::DEFLATE, statistics_body)) {
 		return(Fail());
 	}
-	if (!Put_Section(TAG_END, Codec::STORED, summary_body) || !Output.Flush()) {
+	if (!Write_Section(TAG_END, Codec::STORED, summary_body) || !Output.Flush()) {
 		return(Fail());
 	}
 

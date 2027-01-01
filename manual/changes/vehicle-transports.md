@@ -1,5 +1,5 @@
 ---
-title: Let transports carry vehicles
+title: Allow vehicles to carry other vehicles, and large passengers to take up more room
 category: feature
 release: 0.2.0
 targets:
@@ -25,10 +25,10 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-`IsVehicleTransport=yes` in a transport's section of `rules.ini` lets the transport carry vehicles as well as infantry.
+With [`IsVehicleTransport=yes`](/keys/isvehicletransport/), a [transport](/systems/transports/) can carry vehicles as well as infantry.
 
-A transport's `Passengers=` is now its total room, and each passenger takes up as much of it as its own `Size=`. A transport also refuses any passenger whose `Size=` is larger than the transport's `SizeLimit=`. A ruleset that sets neither key keeps the passenger counts it had.
+[`Passengers`](/keys/passengers/) now sets the transport's capacity, and each passenger takes up as many spaces as its [`Size`](/keys/size/#scope-aircrafttype) specifies. Passengers with a `Size` above the [`SizeLimit`](/keys/sizelimit/) of the transport can't enter. If a mod sets neither of these two keys, its transports have room for as many passengers as before.
 
-A vehicle unloaded from a transport now stops at the center of its cell. It used to stop on one of the infantry positions within the cell, where it was drawn in the wrong place and could not dock at a repair bay.
+A vehicle that is unloaded now stops in the middle of its cell. It used to stop in one of the positions for infantry, where it was drawn in the wrong place and couldn't enter a service depot.
 
-When a transport vehicle is destroyed, a vehicle passenger can now escape as infantry can, if it can enter the cell the transport stood on. Only infantry could escape before.
+Vehicles can now also get out when their transport is destroyed, if they can stand in its cell. Before, only infantry could.

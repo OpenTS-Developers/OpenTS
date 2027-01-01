@@ -11,9 +11,8 @@
 
 #include <cstdint>
 
-// The field numbers of docs/launch/launch.proto, one namespace per message. Each number must
-// match the schema, since the numbers are the wire format.
 
+// The field numbers of docs/launch/launch.proto. A test compares them.
 namespace Launch::Field
 {
 	namespace Game
@@ -64,7 +63,7 @@ namespace Launch::Field
 		constexpr std::uint32_t LOAD = 3;
 		constexpr std::uint32_t REPLAY = 4;
 		constexpr std::uint32_t VERIFY = 5;
-		constexpr std::uint32_t CAPTURE = 6;
+		constexpr std::uint32_t PICTURE = 6;
 		constexpr std::uint32_t RESULT_PATH = 7;
 		constexpr std::uint32_t CHANNEL = 8;
 		constexpr std::uint32_t REQUEST_ID = 9;
@@ -180,11 +179,15 @@ namespace Launch::Field
 		constexpr std::uint32_t MAP_PATH = 3;
 	}
 
-	namespace Capture
+	namespace Picture
 	{
 		constexpr std::uint32_t MAP_PATH = 1;
 		constexpr std::uint32_t OUT_PATH = 2;
-		constexpr std::uint32_t DESCRIPTION_PATH = 3;
+		constexpr std::uint32_t GAME = 3;
+		constexpr std::uint32_t VIEW_PLAYER = 4;
+		constexpr std::uint32_t SHROUD = 5;
+		constexpr std::uint32_t AREA = 6;
+		constexpr std::uint32_t FRAMES = 7;
 	}
 
 	namespace Result
@@ -209,5 +212,99 @@ namespace Launch::Field
 		constexpr std::uint32_t LAST_FRAME = 4;
 		constexpr std::uint32_t REPLAY_PATH = 5;
 		constexpr std::uint32_t NOT_RECORDED = 6;
+		constexpr std::uint32_t HOUSE = 7;
+		constexpr std::uint32_t ELAPSED_MICROS = 8;
+		constexpr std::uint32_t STATISTICS = 9;
+	}
+
+	namespace Statistics
+	{
+		constexpr std::uint32_t TYPES = 1;
+		constexpr std::uint32_t HOUSES = 2;
+	}
+
+	namespace ObjectType
+	{
+		constexpr std::uint32_t CATEGORY = 1;
+		constexpr std::uint32_t INDEX = 2;
+		constexpr std::uint32_t ID = 3;
+		constexpr std::uint32_t NAME = 4;
+		constexpr std::uint32_t COST = 5;
+		constexpr std::uint32_t ICON = 6;
+		constexpr std::uint32_t NAVAL = 7;
+		constexpr std::uint32_t UNSCORED = 8;
+		constexpr std::uint32_t INSIGNIFICANT = 9;
+	}
+
+	namespace HouseStatistics
+	{
+		constexpr std::uint32_t HOUSE = 1;
+		constexpr std::uint32_t NAME = 2;
+		constexpr std::uint32_t COUNTRY_NAME = 3;
+		constexpr std::uint32_t COLOR = 4;
+		constexpr std::uint32_t START = 5;
+		constexpr std::uint32_t ALLIES = 6;
+		constexpr std::uint32_t OUTCOME = 7;
+		constexpr std::uint32_t LEAVE = 8;
+		constexpr std::uint32_t FINAL = 9;
+		constexpr std::uint32_t COUNTS = 10;
+		constexpr std::uint32_t KILLS = 11;
+		constexpr std::uint32_t CRATES = 12;
+		constexpr std::uint32_t ROLE = 13;
+		constexpr std::uint32_t SCORE_LINE = 14;
+	}
+
+	namespace ScoreLine
+	{
+		constexpr std::uint32_t SCORE = 1;
+		constexpr std::uint32_t KILLS = 2;
+		constexpr std::uint32_t LOSSES = 3;
+		constexpr std::uint32_t ECONOMY = 4;
+	}
+
+	namespace TypeCount
+	{
+		constexpr std::uint32_t KIND = 1;
+		constexpr std::uint32_t CATEGORY = 2;
+		constexpr std::uint32_t INDEX = 3;
+		constexpr std::uint32_t COUNT = 4;
+	}
+
+	namespace CrateCount
+	{
+		constexpr std::uint32_t ID = 1;
+		constexpr std::uint32_t COUNT = 2;
+	}
+
+	namespace HouseKills
+	{
+		constexpr std::uint32_t HOUSE = 1;
+		constexpr std::uint32_t UNITS = 2;
+		constexpr std::uint32_t BUILDINGS = 3;
+	}
+
+	namespace HouseSample
+	{
+		constexpr std::uint32_t HOUSE = 1;
+		constexpr std::uint32_t CREDITS = 2;
+		constexpr std::uint32_t STORED_VALUE = 3;
+		constexpr std::uint32_t SPENT = 4;
+		constexpr std::uint32_t EARNED = 5;
+		constexpr std::uint32_t POWER_OUTPUT = 6;
+		constexpr std::uint32_t POWER_DRAIN = 7;
+		constexpr std::uint32_t VEHICLES = 8;
+		constexpr std::uint32_t INFANTRY = 9;
+		constexpr std::uint32_t AIRCRAFT = 10;
+		constexpr std::uint32_t BUILDINGS = 11;
+		constexpr std::uint32_t ARMY_VALUE = 12;
+		constexpr std::uint32_t BUILDING_VALUE = 13;
+		constexpr std::uint32_t UNITS_KILLED = 14;
+		constexpr std::uint32_t BUILDINGS_KILLED = 15;
+		constexpr std::uint32_t UNITS_LOST = 16;
+		constexpr std::uint32_t BUILDINGS_LOST = 17;
+		constexpr std::uint32_t UNITS_BUILT = 18;
+		constexpr std::uint32_t BUILDINGS_BUILT = 19;
+		constexpr std::uint32_t SCORE = 20;
+		constexpr std::uint32_t DEFEATED = 21;
 	}
 }

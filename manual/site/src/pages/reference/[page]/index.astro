@@ -38,7 +38,7 @@ const otherFiles = page === 'other'
 				<section class="ots-file-reference">
 					<h2 id={file.id}><code>{file.label}</code>{' \u2014 '}{file.title}</h2>
 					<p class="ots-lede ots-compact">{file.purpose}</p>
-					<p class="ots-file-loading"><strong>Load behavior:</strong> {file.loadBehavior}</p>
+					<p class="ots-file-loading"><strong>Loading:</strong> {file.loadBehavior}</p>
 					<CompactIndexList items={file.groups.map((group) => ({
 						label: group.navTitle ?? group.title,
 						href: withBase(`/reference/${page}/${group.slug}/`),
@@ -62,7 +62,7 @@ const otherFiles = page === 'other'
 			{behaviorGroups.length > 0 && (
 				<section class="ots-hub-section">
 					<h2 id="behavior">{UI.navigation.behaviorSettings}</h2>
-					<p class="ots-compact">Settings grouped by difficulty level, mission behavior, and global rules rather than by object type.</p>
+					<p class="ots-compact">The sections of the difficulty levels, missions and general rules.</p>
 					<CompactIndexList items={behaviorGroups.map((group) => ({
 						label: group.navTitle ?? group.title,
 						href: withBase(`/reference/${page}/${group.slug}/`),

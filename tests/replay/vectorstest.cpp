@@ -14,6 +14,7 @@
 #include "replay/replayseal.h"
 #include "replaytest.h"
 #include "sha256.h"
+#include "utf8.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -375,7 +376,7 @@ Judgement Judge(ByteVector const & file)
 {
 	Judgement verdict;
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	FileReport const report = Verify_File(reader);
 	verdict.Verdict = Status_Verdict(report.Status);
 	verdict.Reason = Read_Name(report.Error);
@@ -383,20 +384,18 @@ Judgement Judge(ByteVector const & file)
 		verdict.Reason = "MISMATCH through " + std::to_string(*report.Seals->FirstMismatch);
 	}
 
-	if (reader.Open() != ReadResult::OK
-		|| reader.Read_Info(verdict.Info) != ReadResult::OK
-		|| reader.Read_Launch(verdict.Start) != ReadResult::OK) {
+	if (reader.Open() != ReadResult::OK || reader.Get_Info(verdict.Info) != ReadResult::OK || reader.Get_Launch(verdict.Start) != ReadResult::OK) {
 		return(verdict);
 	}
 
 	Bytes launch;
 	Bytes init;
-	if (reader.Read_Body(*reader.Find(TAG_LNCH), launch) != ReadResult::OK) {
+	if (reader.Get_Body(*reader.Find(TAG_LNCH), launch) != ReadResult::OK) {
 		return(verdict);
 	}
 	// Open requires INIT, so it is missing here only when its codec is unknown.
 	SectionInfo const * init_section = reader.Find(TAG_INIT);
-	if (init_section != nullptr && reader.Read_Body(*init_section, init) != ReadResult::OK) {
+	if (init_section != nullptr && reader.Get_Body(*init_section, init) != ReadResult::OK) {
 		return(verdict);
 	}
 	std::optional<SealChain> chain;
@@ -405,11 +404,10 @@ Judgement Judge(ByteVector const & file)
 		chain.emplace(*verdict.S0);
 	}
 
-	FrameReader frames(reader);
 	std::uint32_t frame = 0;
 	Message::Frame record;
 	FrameStep step;
-	while ((step = frames.Next(frame, record)) == FrameStep::RECORD) {
+	while ((step = reader.Get_Frame(frame, record)) == FrameStep::RECORD) {
 		// A record with fewer seals than the intervals that end before it is malformed, and a
 		// forged frame number could make the chain millions of seals long, so it stops there.
 		if (chain && chain->Intervals_Before(frame) > record.Seals.size()) {
@@ -428,7 +426,7 @@ Judgement Judge(ByteVector const & file)
 	}
 
 	if (reader.Complete()) {
-		if (reader.Read_Summary(verdict.Summary) != ReadResult::OK) {
+		if (reader.Get_Summary(verdict.Summary) != ReadResult::OK) {
 			return(verdict);
 		}
 		verdict.HasSummary = true;
@@ -438,13 +436,13 @@ Judgement Judge(ByteVector const & file)
 		}
 	}
 	if (SectionInfo const * stat_section = reader.Find(TAG_STAT); stat_section != nullptr) {
-		if (reader.Read_Body(*stat_section, verdict.StatBody) != ReadResult::OK) {
+		if (reader.Get_Body(*stat_section, verdict.StatBody) != ReadResult::OK) {
 			return(verdict);
 		}
 	}
 	for (SectionInfo const * section : reader.Checkpoints()) {
 		Bytes body;
-		if (reader.Read_Body(*section, body) != ReadResult::OK) {
+		if (reader.Get_Body(*section, body) != ReadResult::OK) {
 			return(verdict);
 		}
 		verdict.CheckpointBodies.push_back(body);
@@ -537,7 +535,7 @@ TEST_CASE("the Python vector computations match the layer")
 			computed++;
 		} else if (name == "utf8_replacement") {
 			ByteVector const input = From_Hex(entry["input"].Text);
-			std::string const cleaned = Clean_Text(std::string_view(reinterpret_cast<char const *>(input.data()), input.size()), 1024);
+			std::string const cleaned = UTF8::Clean(std::string_view(reinterpret_cast<char const *>(input.data()), input.size()), 1024);
 			CHECK(Hex_Text(cleaned) == entry["output"].Text);
 			computed++;
 		} else if (name == "launch_request") {
@@ -594,12 +592,12 @@ TEST_CASE("every Python vector file gets the manifest's verdict")
 namespace {
 
 // The records of a file's frame stream as they are stored, with their frame numbers. Only
-// the record encoding is checked, so a record the reader refuses for its contents is listed.
+// the record encoding is checked, so a record the reader rejects for its contents is listed.
 std::vector<std::pair<std::uint32_t, Bytes>> Stored_Records(ByteVector const & file)
 {
 	std::vector<std::pair<std::uint32_t, Bytes>> records;
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	if (reader.Open() != ReadResult::OK || reader.Find(TAG_FRMS) == nullptr) {
 		return(records);
 	}
@@ -727,7 +725,7 @@ void Check_File(Json const & entry)
 
 	if (entry.Has("stat_body")) {
 		CHECK(Hex(verdict.StatBody) == entry["stat_body"].Text);
-		Message::Statistics statistics;
+		Launch::Message::Statistics statistics;
 		CHECK_OR_STOP(Decode(verdict.StatBody, statistics));
 		CHECK_MESSAGE(Hex(Encoded(statistics)) == entry["stat_body"].Text, "the statistics encoded again");
 	}

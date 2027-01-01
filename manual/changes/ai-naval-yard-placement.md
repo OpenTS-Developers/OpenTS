@@ -1,5 +1,5 @@
 ---
-title: Let a computer house build and place shipyards
+title: Allow the AI to build naval yards and ships
 category: feature
 release: 0.3.0
 targets:
@@ -15,4 +15,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A computer house placed a `WaterBound=yes` structure with its ordinary placement search, which looks for land. It now searches for a site with water on one side, within `AINavalYardAdjacency=` cells of a structure it owns and opening onto at least `AINavalYardMinimumWater=` water cells, both under `[AI]`. When no site qualifies, the house builds the rest of its base and searches again after `PlacementDelay=`. A ship the house builds now waits on the water it is in, instead of being sent toward a cell on land.
+The AI now looks for a place on the coast for buildings with `WaterBound=yes`. Before, it looked for one on land, as for any other building. One side of the [naval yard](/systems/ai-base-building/#naval-yards) has to be open to the water. [`AINavalYardAdjacency`](/keys/ainavalyardadjacency/) sets how far it can be from the AI's other buildings, and [`AINavalYardMinimumWater`](/keys/ainavalyardminimumwater/) how many cells of connected water it needs. Without a suitable place, the AI goes on with its base and looks again after the time in [`PlacementDelay`](/keys/placementdelay/).
+
+The AI's new ships now go to a reachable cell in the water near the base. Before, they were sent to a cell on land.

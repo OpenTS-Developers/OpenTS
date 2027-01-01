@@ -29,11 +29,6 @@
 #include <cassert>
 
 
-/// <summary>
-/// Creates a mech locomotor.
-/// This is the locomotor given to the units that walk from cell to cell rather than roll,
-/// and it starts out with no destination and standing still.
-/// </summary>
 MechLocomotionClass::MechLocomotionClass(void) :
 	BASECLASS(),
 	DestinationCoord(COORD_NONE),
@@ -43,30 +38,18 @@ MechLocomotionClass::MechLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the mech locomotor.
-/// </summary>
 MechLocomotionClass::~MechLocomotionClass(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Has the mech been given somewhere to walk to?
-/// </summary>
-/// <returns>bool; Is the mech under movement orders?</returns>
 bool MechLocomotionClass::Is_Moving(void)
 {
 	return(IsMoving);
 }
 
 
-/// <summary>
-/// Fetches the destination the mech is ultimately walking to.
-/// </summary>
-/// <returns>Returns with the destination assigned, or COORD_NONE if the unit has not been
-/// given one.</returns>
 Coord MechLocomotionClass::Destination(void)
 {
 	if (Is_Moving()) {
@@ -76,11 +59,6 @@ Coord MechLocomotionClass::Destination(void)
 }
 
 
-/// <summary>
-/// Fetches the location the mech is stepping toward.
-/// </summary>
-/// <returns>Returns with the location being stepped into, or the unit's own location if it
-/// is not part way between cells.</returns>
 Coord MechLocomotionClass::Head_To_Coord(void)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -90,11 +68,6 @@ Coord MechLocomotionClass::Head_To_Coord(void)
 }
 
 
-/// <summary>
-/// Performs one game frame's worth of movement for the mech.
-/// This is the locomotor's entry point from the owning unit's AI.
-/// </summary>
-/// <returns>bool; Does the mech still have somewhere to walk to?</returns>
 bool MechLocomotionClass::Process(void)
 {
 	Movement_AI(true);
@@ -102,12 +75,6 @@ bool MechLocomotionClass::Process(void)
 }
 
 
-/// <summary>
-/// Assigns a destination for the mech to walk to.
-/// A stunned unit will ignore the order outright. A destination that lies under a bridge is
-/// raised to the deck above it, since that is where a walking unit can actually get to.
-/// </summary>
-/// <param name="to">The location to walk to.</param>
 void MechLocomotionClass::Move_To(Coord to)
 {
 	if (LinkedTo->StunDuration <= 0) {
@@ -121,11 +88,6 @@ void MechLocomotionClass::Move_To(Coord to)
 }
 
 
-/// <summary>
-/// Cancels the destination the mech was walking to.
-/// A unit caught part way between cells is left in motion so that it finishes the step it
-/// is taking before coming to rest.
-/// </summary>
 void MechLocomotionClass::Stop_Moving(void)
 {
 	DestinationCoord = COORD_NONE;
@@ -135,12 +97,6 @@ void MechLocomotionClass::Stop_Moving(void)
 }
 
 
-/// <summary>
-/// Starts the mech turning toward the direction specified.
-/// This merely sets the desired facing. The rotation itself is performed over the game
-/// frames that follow by the unit's facing tracker.
-/// </summary>
-/// <param name="coord">The direction the mech should come to face.</param>
 void MechLocomotionClass::Do_Turn(DirType coord)
 {
 	assert(LinkedTo->IsActive);
@@ -149,27 +105,12 @@ void MechLocomotionClass::Do_Turn(DirType coord)
 }
 
 
-/// <summary>
-/// Overrides the location the mech is currently stepping toward.
-/// Use this routine to shove a unit into a particular spot without disturbing its overall
-/// destination -- it will walk there and then pick its path up again.
-/// </summary>
-/// <param name="coord">The location to step into immediately.</param>
 void MechLocomotionClass::Force_Immediate_Destination(Coord coord)
 {
 	HeadToCoord = coord;
 }
 
 
-/// <summary>
-/// Handles the movement logic for a walking unit.
-/// This routine is the heart of the mech locomotor. It builds a path toward the assigned
-/// destination, dispatches the next leg of that path, copes with blocked, destroyable and
-/// tunnel cells encountered along the way, and carries the unit between cells until it
-/// arrives.
-/// </summary>
-/// <param name="continue_moving">Should the routine pick a fresh step immediately when the
-/// one it chose turns out to be unusable?</param>
 void MechLocomotionClass::Movement_AI(bool continue_moving)
 {
 	if (LinkedTo->PrimaryFacing.Is_Rotating()) {
@@ -178,10 +119,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 	if (HeadToCoord == COORD_NONE) {
 		if (DestinationCoord != COORD_NONE) {
-			/*
-			 * A destination exists. If there is no current path then try to build
-			 * one. If a path already exists, fall through to dispatch the next leg.
-			 */
+			// Look for a path.
 			if (LinkedTo->Path[0] == FACING_NONE) {
 
 				if (LinkedTo->PathDelay != 0) {
@@ -243,11 +181,8 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 				LinkedTo->TryTryAgain = FootClass::PATH_RETRY;
 			}
 
-			/*
-			 * Dispatch the next leg of the path. A path entry of FACING_COUNT is
-			 * a special tunnel transition.
-			 */
 			FacingType dir = LinkedTo->Path[0];
+			// FACING_COUNT in the path is the entrance of a tunnel.
 			if (dir == FACING_COUNT) {
 
 				int tube = Map[LinkedTo->Get_Coord()].Tube;
@@ -262,7 +197,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 					LinkedTo->Advance_Path(1);
 
-					LinkedTo->CurrentTube = tube;
+					LinkedTo->Set_Tube(tube);
 					LinkedTo->CurrentTubeDir = FACING_FIRST;
 
 					cell = tubeptr->Enter;
@@ -294,10 +229,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 			MoveType can_enter = LinkedTo->Can_Enter_Cell(&Map[what], dir, LinkedTo->Get_Cell_Height(), 0, true);
 
-			/*
-			 * A crusher driving into an occupied destroyable cell that has crushable
-			 * overlay just crushes through it -- treat as a normal (clear) move.
-			 */
+			// OVERLAY_FIRST is the sandbag wall, which crushers walk over.
 			if (((can_enter != MOVE_DESTROYABLE && can_enter != MOVE_FRIENDLY_DESTROYABLE) || !LinkedTo->TClass->IsCrusher || what_cell->Overlay != OVERLAY_FIRST) && can_enter != MOVE_OK) {
 
 				LinkedTo->Stop_Movement_Animation();
@@ -306,6 +238,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 					CellClass * cellptr = &Map[what];
 
+					// On the first pass, look for another path and try again.
 					if (continue_moving) {
 						LinkedTo->Path[0] = FACING_NONE;
 						HeadToCoord = COORD_NONE;
@@ -426,6 +359,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 			if (Mark_Head_To(head_coord)) {
 
+				// Tilt the unit when it is about to crush a sandbag wall.
 				FacingType next_dir = LinkedTo->Path[0];
 				if (next_dir != FACING_NONE && next_dir != FACING_COUNT) {
 					Cell cell = Adjacent_Cell(LinkedTo->Get_Cell(), next_dir);
@@ -459,10 +393,6 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 		} else {
 
-			/*
-			 * With no immediate destination and no overall destination, just stop
-			 * moving (if the unit is still rolling) and bail out.
-			 */
 			if (LinkedTo->Speed > 0.0) {
 				LinkedTo->Set_Speed(0.0);
 				LinkedTo->IsNewNavCom = false;
@@ -473,6 +403,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 		}
 	} else {
 
+		// Closer than 16 leptons counts as arrived.
 		if (Distance(Point2D(LinkedTo->Center_Coord()), Point2D(HeadToCoord)) < 16) {
 
 			LinkedTo->Mark(MARK_UP);
@@ -497,10 +428,6 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 			LinkedTo->IsToPathAroundBlockage = false;
 
-			/*
-			 * The walk is over when there is no destination left to reach, or when
-			 * this cell is the destination cell and the two are close in height.
-			 */
 			if (DestinationCoord == COORD_NONE
 				|| (LinkedTo->Get_Cell() == DestinationCoord.As_Cell()
 					&& abs(LinkedTo->Destination_Coord().Z - DestinationCoord.Z) < 2 * LEVEL_LEPTON_H)) {
@@ -588,6 +515,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 			LinkedTo->IsNewNavCom = false;
 			return;
 		} else {
+			// The unit is in the same cell, so don't mark it again.
 			bool was_down = LinkedTo->IsDown;
 			LinkedTo->IsDown = false;
 			LinkedTo->Set_Coord(new_coord);
@@ -600,15 +528,6 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 }
 
 
-/// <summary>
-/// Moves the mech's cell reservation to the cell it is about to step into.
-/// The reservation on the previous location is released and one is claimed on the new
-/// location. Any crate lying in the destination is collected on the way, and that can
-/// destroy or otherwise remove the unit -- hence the return value.
-/// </summary>
-/// <param name="coord">The location the mech intends to step into. Pass COORD_NONE to
-/// merely release the reservation it holds.</param>
-/// <returns>bool; Is the mech still able to proceed to the location specified?</returns>
 bool MechLocomotionClass::Mark_Head_To(Coord const & coord)
 {
 	Coord crd = coord;
@@ -649,10 +568,6 @@ ClassID MechLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this mech locomotor carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void MechLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -663,22 +578,12 @@ void MechLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the display layer that the mech is rendered in.
-/// </summary>
-/// <returns>Returns with the layer appropriate to a unit that walks on the ground.</returns>
 LayerType MechLocomotionClass::In_Which_Layer(void)
 {
 	return(LAYER_GROUND);
 }
 
 
-/// <summary>
-/// Is the mech in visible motion at this instant?
-/// This differs from Is_Moving in that a unit which has been given a destination but is
-/// standing still -- blocked, or waiting on a path -- is not moving now.
-/// </summary>
-/// <returns>bool; Is the mech turning or walking right now?</returns>
 bool MechLocomotionClass::Is_Moving_Now(void)
 {
 	if (LinkedTo->PrimaryFacing.Is_Rotating()) {
@@ -691,12 +596,6 @@ bool MechLocomotionClass::Is_Moving_Now(void)
 }
 
 
-/// <summary>
-/// Marks or clears the occupation bit for the cell the mech is stepping into.
-/// This routine is called when the unit is marked up or down on the map so that the cell
-/// it is walking toward stays reserved for it.
-/// </summary>
-/// <param name="mark">The marking operation to perform; MARK_UP releases the cell.</param>
 void MechLocomotionClass::Mark_All_Occupation_Bits(int mark)
 {
 	if (mark == MARK_UP) {
@@ -707,13 +606,6 @@ void MechLocomotionClass::Mark_All_Occupation_Bits(int mark)
 }
 
 
-/// <summary>
-/// Is the mech already walking into the location specified?
-/// This routine is used by the cell reservation logic to tell whether this unit has
-/// already claimed the spot it is being asked about.
-/// </summary>
-/// <param name="to">The location to test against.</param>
-/// <returns>bool; Is the mech heading into that location?</returns>
 bool MechLocomotionClass::Is_Moving_Here(Coord to)
 {
 	Coord coord = Head_To_Coord();

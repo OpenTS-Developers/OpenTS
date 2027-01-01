@@ -30,7 +30,6 @@
 
 namespace
 {
-
 class UIScenarioEngineServiceClass : public UIScenarioServiceClass
 {
 	public:
@@ -39,6 +38,7 @@ class UIScenarioEngineServiceClass : public UIScenarioServiceClass
 			int original = Session.Options.ScenarioIndex;
 
 			if (index >= 0 && index < Session.Scenarios.Count()) {
+				// The preview is made from the current scenario, so select this one for a moment.
 				Set_Scenario_Info_From_Index(index);
 
 				if (stricmp(Session.Scenarios[index]->Get_Filename(), RANDOM_MAP_FILE_NAME) == 0) {
@@ -111,6 +111,10 @@ void UI_Scenario_State(UIScenarioState & state)
 }
 
 
+/// <summary>
+/// Only sets Session.Options.ScenarioIndex. If the player accepts, call
+/// Set_Scenario_Info_From_Index for the rest.
+/// </summary>
 bool UI_Scenario_Dialog(void)
 {
 	UIScenarioState state;

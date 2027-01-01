@@ -1,5 +1,5 @@
 ---
-title: Damage a unit at the laser fence cell it enters
+title: Fix laser fences destroying units in other cells
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-A vehicle, aircraft or infantryman that finishes a move in a cell whose laser fence segment is live is destroyed there. Before, an object that was not fully cloaked and finished a move in a row with a horizontal trigger line could be destroyed by a segment at the row's far end. It could also escape the live segment in its own cell.
+If a tag for [Crosses Horizontal Line](/mapping/events/tevent-cross-horizontal/) was in the same row of cells, a unit that wasn't fully cloaked could be destroyed by a [laser fence](/systems/walls-and-gates/#laser-fences) at the far end of the row. It could also survive in a cell with a fence that was switched on. Now a fence destroys the units that move into its own cell.

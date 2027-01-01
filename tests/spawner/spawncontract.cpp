@@ -13,8 +13,8 @@
 #include "doctest/doctest.h"
 #include "ini.h"
 #include "launch/gamelaunch.h"
+#include "launch/launchini.h"
 #include "launch/launchmessages.h"
-#include "spawnerconfig.h"
 #include "xstraw.h"
 
 #include <cstring>
@@ -23,8 +23,8 @@
 
 namespace {
 
-using LaunchType = Spawner::Config::LaunchType;
-using OccupancyType = Spawner::Config::OccupancyType;
+using LaunchType = Launch::INIConfig::LaunchType;
+using OccupancyType = Launch::INIConfig::OccupancyType;
 
 
 // What the client writes to resume a saved campaign. It names almost nothing: the saved game
@@ -122,20 +122,19 @@ char const _Network[] =
 	"HouseAllyOne=0\n";
 
 
-Spawner::Config Read(char const * text, int length)
+Launch::INIConfig Read(char const * text, int length)
 {
 	INIClass ini;
 	BufferStraw straw(text, length);
 	ini.Load(straw);
 
-	Spawner::Config config;
+	Launch::INIConfig config;
 	config.Read_INI(ini);
 	return(config);
 }
 
 
-// The play request a file gives; every file except a resume gives one.
-Launch::Message::Play Play_Of(Spawner::Config const & config)
+Launch::Message::Play Play_Of(Launch::INIConfig const & config)
 {
 	Launch::Message::Request request;
 	config.To_Request(request);
@@ -144,8 +143,8 @@ Launch::Message::Play Play_Of(Spawner::Config const & config)
 }
 
 
-// The load request a resume gives, after it is encoded and decoded.
-Launch::Message::Load Load_Of(Spawner::Config const & config)
+// After encoding and decoding it.
+Launch::Message::Load Load_Of(Launch::INIConfig const & config)
 {
 	Launch::Message::Request request;
 	config.To_Request(request);
@@ -167,11 +166,8 @@ Launch::Bytes Game_Bytes(Launch::Message::Play const & play)
 }
 
 
-/// <summary>
-/// Is the play request a file gives accepted after it is encoded and decoded? fault describes
-/// the first refusal.
-/// </summary>
-bool Request_Is_Taken(Spawner::Config const & config, int countries, int colors, int campaigns, std::string & fault)
+// Encodes and decodes the request first.
+bool Request_Is_Taken(Launch::INIConfig const & config, int countries, int colors, int campaigns, std::string & fault)
 {
 	Launch::Message::Request request;
 	config.To_Request(request);
@@ -206,10 +202,10 @@ bool Request_Is_Taken(Spawner::Config const & config, int countries, int colors,
 
 /// <summary>
 /// Does the game accept what a file describes? The file's checks come first, then the rules of
-/// the request it gives; a resume with more than one human player is judged as a save from a
-/// game against other machines. fault describes the first refusal in the file's terms.
+/// the request it gives; a resume with more than one human player is checked as a save from a
+/// game against other machines. fault describes the first rejection in the file's terms.
 /// </summary>
-bool File_Is_Taken(Spawner::Config const & config, int countries, int colors, int campaigns, std::string & fault)
+bool File_Is_Taken(Launch::INIConfig const & config, int countries, int colors, int campaigns, std::string & fault)
 {
 	fault.clear();
 	if (!config.Is_Launchable(fault)) {
@@ -239,7 +235,7 @@ bool File_Is_Taken(Spawner::Config const & config, int countries, int colors, in
 }
 
 
-bool Judge(char const * text, int length, int countries, int colors, std::string & fault)
+bool Is_Playable(char const * text, int length, int countries, int colors, std::string & fault)
 {
 	return(File_Is_Taken(Read(text, length), countries, colors, 1, fault));
 }
@@ -252,7 +248,7 @@ bool Judge(char const * text, int length, int countries, int colors, std::string
 TEST_CASE("a file naming nothing at all still describes a playable game")
 {
 	char const empty[] = "[Settings]\n";
-	Spawner::Config config = Read(empty, sizeof(empty) - 1);
+	Launch::INIConfig config = Read(empty, sizeof(empty) - 1);
 
 	CHECK_MESSAGE(config.Bases, "the unwritten keys keep the meaning clients expect");
 	CHECK_MESSAGE(config.Credits == 10000, "the unwritten keys keep the meaning clients expect");
@@ -286,7 +282,7 @@ TEST_CASE("a client writes the interval only when it wants automatic saves, in f
 		"[Settings]\n"
 		"AutoSaveGame=0\n"
 		"NextSPAutoSaveId=-1\n";
-	Spawner::Config config = Read(off, sizeof(off) - 1);
+	Launch::INIConfig config = Read(off, sizeof(off) - 1);
 
 	CHECK_MESSAGE(config.AutoSaveInterval == 0, "an interval of zero saves nothing automatically");
 	CHECK_MESSAGE(config.NextCampaignAutoSave == -2, "a loaded save that was no autosave is handed on as read");
@@ -301,14 +297,14 @@ TEST_CASE("a client writes the interval only when it wants automatic saves, in f
 
 
 // The waits are written in ticks, and a value the game cannot wait for is brought within the
-// bounds rather than refusing a match that is otherwise playable.
+// bounds rather than rejecting a match that is otherwise playable.
 TEST_CASE("the waits are written in ticks")
 {
 	char const written[] =
 		"[Settings]\n"
 		"ConnTimeout=1800\n"
 		"ReconnectTimeout=1400\n";
-	Spawner::Config config = Read(written, sizeof(written) - 1);
+	Launch::INIConfig config = Read(written, sizeof(written) - 1);
 
 	CHECK_MESSAGE(config.ConnTimeout == 1800, "a wait within the bounds is taken in ticks as written");
 	CHECK_MESSAGE(config.ReconnectTimeout == 1400, "a wait within the bounds is taken in ticks as written");
@@ -319,8 +315,8 @@ TEST_CASE("the waits are written in ticks")
 		"ReconnectTimeout=-5\n";
 	config = Read(low, sizeof(low) - 1);
 
-	CHECK_MESSAGE(config.ConnTimeout == Spawner::Config::TIMEOUT_MIN, "a wait shorter than the game can honor is raised to the floor");
-	CHECK_MESSAGE(config.ReconnectTimeout == Spawner::Config::TIMEOUT_MIN, "a wait shorter than the game can honor is raised to the floor");
+	CHECK_MESSAGE(config.ConnTimeout == Launch::INIConfig::TIMEOUT_MIN, "a wait shorter than the game can honor is raised to the floor");
+	CHECK_MESSAGE(config.ReconnectTimeout == Launch::INIConfig::TIMEOUT_MIN, "a wait shorter than the game can honor is raised to the floor");
 
 	char const high[] =
 		"[Settings]\n"
@@ -328,8 +324,8 @@ TEST_CASE("the waits are written in ticks")
 		"ReconnectTimeout=999999\n";
 	config = Read(high, sizeof(high) - 1);
 
-	CHECK_MESSAGE(config.ConnTimeout == Spawner::Config::TIMEOUT_MAX, "a wait longer than the game will hold is lowered to the ceiling");
-	CHECK_MESSAGE(config.ReconnectTimeout == Spawner::Config::TIMEOUT_MAX, "a wait longer than the game will hold is lowered to the ceiling");
+	CHECK_MESSAGE(config.ConnTimeout == Launch::INIConfig::TIMEOUT_MAX, "a wait longer than the game will hold is lowered to the ceiling");
+	CHECK_MESSAGE(config.ReconnectTimeout == Launch::INIConfig::TIMEOUT_MAX, "a wait longer than the game will hold is lowered to the ceiling");
 }
 
 
@@ -338,7 +334,7 @@ TEST_CASE("a departing player's base is destroyed unless the file asks for the c
 	char const off[] =
 		"[Settings]\n"
 		"AutoSurrender=No\n";
-	Spawner::Config config = Read(off, sizeof(off) - 1);
+	Launch::INIConfig config = Read(off, sizeof(off) - 1);
 
 	CHECK_MESSAGE(!config.AutoSurrender, "the computer takes the seat when the file says so");
 
@@ -356,7 +352,7 @@ TEST_CASE("building next to an ally's base is asked for by the file alone")
 	char const on[] =
 		"[Settings]\n"
 		"BuildOffAlly=Yes\n";
-	Spawner::Config config = Read(on, sizeof(on) - 1);
+	Launch::INIConfig config = Read(on, sizeof(on) - 1);
 
 	CHECK_MESSAGE(config.BuildOffAlly, "an ally's base anchors a placement when the file says so");
 
@@ -374,7 +370,7 @@ TEST_CASE("deploying the starting base unit is asked for by the file alone")
 	char const on[] =
 		"[Settings]\n"
 		"AutoDeployMCV=Yes\n";
-	Spawner::Config config = Read(on, sizeof(on) - 1);
+	Launch::INIConfig config = Read(on, sizeof(on) - 1);
 
 	CHECK_MESSAGE(config.AutoDeployMCV, "the base unit deploys itself when the file says so");
 
@@ -392,7 +388,7 @@ TEST_CASE("acquiring a neutral house's objects is asked for by the file alone")
 	char const on[] =
 		"[Settings]\n"
 		"AttackNeutralUnits=Yes\n";
-	Spawner::Config config = Read(on, sizeof(on) - 1);
+	Launch::INIConfig config = Read(on, sizeof(on) - 1);
 
 	CHECK_MESSAGE(config.AttackNeutralUnits, "a neutral house is scanned when the file says so");
 
@@ -409,7 +405,7 @@ TEST_CASE("acquiring a neutral house's objects is asked for by the file alone")
 // alone decides the kind of launch.
 TEST_CASE("resuming a saved game asks for almost nothing")
 {
-	Spawner::Config config = Read(_Resume, sizeof(_Resume) - 1);
+	Launch::INIConfig config = Read(_Resume, sizeof(_Resume) - 1);
 
 	CHECK_MESSAGE(config.Launch_Type() == LaunchType::Resume, "resuming a save is what the file asks for");
 	CHECK_MESSAGE(config.SaveGameName == "SAVEGAME.001", "the saved game is named");
@@ -425,7 +421,7 @@ TEST_CASE("a saved game is opened by name in the game's own folder")
 		"[Settings]\n"
 		"LoadSaveGame=Yes\n"
 		"SaveGameName=..\\..\\Windows\\SAVEGAME.001\n";
-	Spawner::Config config = Read(traversal, sizeof(traversal) - 1);
+	Launch::INIConfig config = Read(traversal, sizeof(traversal) - 1);
 
 	CHECK_MESSAGE(config.SaveGameName == "SAVEGAME.001", "only the name of the saved game is read");
 
@@ -448,7 +444,7 @@ TEST_CASE("a saved game is opened by name in the game's own folder")
 // A campaign takes its houses from the map, so a file naming no player is complete.
 TEST_CASE("a campaign takes its houses from the map")
 {
-	Spawner::Config config = Read(_Campaign, sizeof(_Campaign) - 1);
+	Launch::INIConfig config = Read(_Campaign, sizeof(_Campaign) - 1);
 
 	CHECK_MESSAGE(config.Launch_Type() == LaunchType::Campaign, "a single player game is a campaign");
 	CHECK_MESSAGE(config.CampaignDifficulty == 0, "the two difficulties are read apart");
@@ -461,7 +457,7 @@ TEST_CASE("a campaign takes its houses from the map")
 // seat by position afterwards means.
 TEST_CASE("the seats end up in the order the houses are created in")
 {
-	Spawner::Config config = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig config = Read(_Skirmish, sizeof(_Skirmish) - 1);
 
 	CHECK_MESSAGE(config.Launch_Type() == LaunchType::Skirmish, "one player and computers is a skirmish");
 	CHECK_MESSAGE(config.HumanCount == 1, "the only player holds the first seat");
@@ -489,7 +485,7 @@ TEST_CASE("the seats end up in the order the houses are created in")
 // seat is his once the sorting is done.
 TEST_CASE("the player who wrote the file is not always the first house")
 {
-	Spawner::Config config = Read(_Network, sizeof(_Network) - 1);
+	Launch::INIConfig config = Read(_Network, sizeof(_Network) - 1);
 
 	CHECK_MESSAGE(config.HumanCount == 2, "a written section is what makes a seat a player");
 	CHECK_MESSAGE(config.Slots[0].Name == "First", "the players are sorted into the order their houses are created in");
@@ -537,8 +533,8 @@ TEST_CASE("every machine writes its own file with itself first")
 		"Ip=10.0.0.8\n"
 		"Port=50001\n";
 
-	Spawner::Config a = Read(view_a, sizeof(view_a) - 1);
-	Spawner::Config b = Read(view_b, sizeof(view_b) - 1);
+	Launch::INIConfig a = Read(view_a, sizeof(view_a) - 1);
+	Launch::INIConfig b = Read(view_b, sizeof(view_b) - 1);
 	CHECK_MESSAGE(a.Slots[0].Name == "Alpha", "a color tie seats the match identically on every machine");
 	CHECK_MESSAGE(b.Slots[0].Name == "Alpha", "a color tie seats the match identically on every machine");
 	CHECK_MESSAGE(a.LocalSlot == 0, "each machine still knows which of the tied seats is its own");
@@ -554,8 +550,8 @@ TEST_CASE("every machine writes its own file with itself first")
  */
 TEST_CASE("two machines handed the same match give the same game")
 {
-	Spawner::Config one = Read(_Skirmish, sizeof(_Skirmish) - 1);
-	Spawner::Config two = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig one = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig two = Read(_Skirmish, sizeof(_Skirmish) - 1);
 
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) == Game_Bytes(Play_Of(two)), "the same match gives the same game twice");
 
@@ -569,58 +565,55 @@ TEST_CASE("two machines handed the same match give the same game")
 	two.Credits = one.Credits + 1;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(two)), "a value the match is played by changes the game");
 
-	Spawner::Config named = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig named = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	named.Slots[0].Name = "Somebody Else";
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(named)), "a player's name is part of the game");
 
-	Spawner::Config anonymous = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig anonymous = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	anonymous.QuickMatch = !anonymous.QuickMatch;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(anonymous)), "showing players by number is part of the game");
 
-	Spawner::Config three = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig three = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	three.Slots[1].Country = one.Slots[1].Country + 1;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(three)), "a computer player's country changes the game");
 
-	Spawner::Config surrender = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig surrender = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	surrender.AutoSurrender = !surrender.AutoSurrender;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(surrender)), "what becomes of a departing player's base changes the game");
 
-	Spawner::Config ally = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig ally = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	ally.BuildOffAlly = !ally.BuildOffAlly;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(ally)), "building next to an ally changes the game");
 
-	Spawner::Config deploy = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig deploy = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	deploy.AutoDeployMCV = !deploy.AutoDeployMCV;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(deploy)), "deploying the starting base unit changes the game");
 
-	Spawner::Config neutrals = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig neutrals = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	neutrals.AttackNeutralUnits = !neutrals.AttackNeutralUnits;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(neutrals)), "scanning a neutral house changes the game");
 
-	Spawner::Config waits = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig waits = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	waits.ConnTimeout = one.ConnTimeout + 60;
 	waits.ReconnectTimeout = one.ReconnectTimeout + 60;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) == Game_Bytes(Play_Of(waits)), "how long a machine waits is its own, so it is left out of the game");
 
-	Spawner::Config ten = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig ten = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	ten.CoachMode = !ten.CoachMode;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(ten)), "coach mode changes the game");
 
-	Spawner::Config eleven = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig eleven = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	eleven.PlayMoviesInMultiplayer = !eleven.PlayMoviesInMultiplayer;
 	CHECK_MESSAGE(Game_Bytes(Play_Of(one)) != Game_Bytes(Play_Of(eleven)), "whether movies play changes the game");
 
-	Spawner::Config campaign = Read(_Campaign, sizeof(_Campaign) - 1);
-	Spawner::Config flagged = Read(_Campaign, sizeof(_Campaign) - 1);
+	Launch::INIConfig campaign = Read(_Campaign, sizeof(_Campaign) - 1);
+	Launch::INIConfig flagged = Read(_Campaign, sizeof(_Campaign) - 1);
 	flagged.GlobalFlags[49] = !flagged.GlobalFlags[49];
 	CHECK_MESSAGE(Game_Bytes(Play_Of(campaign)) != Game_Bytes(Play_Of(flagged)), "a campaign's scenario flag changes the game");
 
-	/*
-	 * Where the machines reach one another carries the match rather than shaping it, and each
-	 * machine writes its own view, so it is left out as well.
-	 */
-	Spawner::Config eight = Read(_Network, sizeof(_Network) - 1);
-	Spawner::Config nine = Read(_Network, sizeof(_Network) - 1);
+	// The network settings are different on each computer, so don't compare them.
+	Launch::INIConfig eight = Read(_Network, sizeof(_Network) - 1);
+	Launch::INIConfig nine = Read(_Network, sizeof(_Network) - 1);
 	nine.TunnelAddress = "203.0.113.9";
 	nine.TunnelPort = 50010;
 	nine.ListenPort = 60000;
@@ -650,8 +643,8 @@ TEST_CASE("the timing the machines keep is the game's own")
 		"MaxLatencyLevel=2\n"
 		"SomeFutureClientKey=1\n";
 
-	Spawner::Config a = Read(plain, sizeof(plain) - 1);
-	Spawner::Config b = Read(noisy, sizeof(noisy) - 1);
+	Launch::INIConfig a = Read(plain, sizeof(plain) - 1);
+	Launch::INIConfig b = Read(noisy, sizeof(noisy) - 1);
 	CHECK_MESSAGE(Game_Bytes(Play_Of(a)) == Game_Bytes(Play_Of(b)), "timing and unknown keys cannot change the game");
 }
 
@@ -667,7 +660,7 @@ TEST_CASE("the scenario flags are named by their number")
 		"[GlobalFlags]\n"
 		"GlobalFlag0=yes\n"
 		"GlobalFlag49=yes\n";
-	Spawner::Config config = Read(flags, sizeof(flags) - 1);
+	Launch::INIConfig config = Read(flags, sizeof(flags) - 1);
 
 	CHECK_MESSAGE(config.GlobalFlags[0], "a scenario flag is read by its number");
 	CHECK_MESSAGE(config.GlobalFlags[49], "a scenario flag is read by its number");
@@ -708,7 +701,7 @@ TEST_CASE("what a player is shown is taken as the client wrote it")
 		"CustomLoadScreen=Resources/l600s01.pcx\n"
 		"DifficultyName=Gentle\n"
 		"QuickMatch=Yes\n";
-	Spawner::Config config = Read(shown, sizeof(shown) - 1);
+	Launch::INIConfig config = Read(shown, sizeof(shown) - 1);
 
 	CHECK_MESSAGE(config.SkipScoreScreen, "a match may ask that its score screen be passed over");
 	CHECK_MESSAGE(config.CustomLoadScreen == "Resources/l600s01.pcx", "the load screen is named exactly as the client wrote it");
@@ -735,14 +728,14 @@ TEST_CASE("the results file is written only on request")
 		"GameID=-123456789\n"
 		"MapHash=0123456789abcdef0123456789abcdef01234567\n"
 		"UIMapName=Tiny Tunnels\n";
-	Spawner::Config config = Read(results, sizeof(results) - 1);
+	Launch::INIConfig config = Read(results, sizeof(results) - 1);
 
 	CHECK_MESSAGE(config.WriteStatistics, "a client may ask for the results file");
 	CHECK_MESSAGE(config.GameID == -123456789, "the match number is read as the client wrote it");
 	CHECK_MESSAGE(config.MapHash == "0123456789abcdef0123456789abcdef01234567", "the map hash is read as the client wrote it");
 
 	char const silent[] = "[Settings]\n";
-	Spawner::Config plain = Read(silent, sizeof(silent) - 1);
+	Launch::INIConfig plain = Read(silent, sizeof(silent) - 1);
 	CHECK_MESSAGE(!plain.WriteStatistics, "an unwritten key writes no results file");
 	CHECK_MESSAGE(plain.GameID == 0, "and reports no match number or map hash");
 	CHECK_MESSAGE(plain.MapHash.empty(), "and reports no match number or map hash");
@@ -750,18 +743,34 @@ TEST_CASE("the results file is written only on request")
 	plain.WriteStatistics = config.WriteStatistics;
 	plain.GameID = config.GameID;
 	plain.MapHash = config.MapHash;
-	Spawner::Config bare = Read(silent, sizeof(silent) - 1);
+	Launch::INIConfig bare = Read(silent, sizeof(silent) - 1);
 	CHECK_MESSAGE(Game_Bytes(Play_Of(plain)) == Game_Bytes(Play_Of(bare)), "what the results file reports is left out of the game");
 }
 
 
-// Reading a launch file cannot fail, so whether what it describes can be played is judged
+// The players of a match can have different settings here.
+TEST_CASE("a launch file records the game unless it turns recording off")
+{
+	char const off[] = "[Settings]\nEnableReplayRecording=No\n";
+	CHECK(Play_Of(Read(off, sizeof(off) - 1)).Recording.Enabled == std::optional<bool>(false));
+
+	char const silent[] = "[Settings]\n";
+	Launch::Message::Play const recorded = Play_Of(Read(silent, sizeof(silent) - 1));
+	CHECK(recorded.Recording.Enabled == std::optional<bool>(true));
+
+	char const on[] = "[Settings]\nEnableReplayRecording=Yes\n";
+	Launch::Message::Play const unrecorded = Play_Of(Read(off, sizeof(off) - 1));
+	CHECK_MESSAGE(Game_Bytes(Play_Of(Read(on, sizeof(on) - 1))) == Game_Bytes(unrecorded), "the recording setting is not part of the game");
+}
+
+
+// Reading a launch file cannot fail, so whether what it describes can be played is checked
 // separately, against the tables the game has loaded by the time it launches.
 TEST_CASE("reading a launch file cannot fail")
 {
 	std::string fault;
 
-	CHECK_MESSAGE(Judge(_Skirmish, sizeof(_Skirmish) - 1, 2, 8, fault), "a match the loaded rules can hold is played");
+	CHECK_MESSAGE(Is_Playable(_Skirmish, sizeof(_Skirmish) - 1, 2, 8, fault), "a match the loaded rules can hold is played");
 
 	char const crowded[] =
 		"[Settings]\n"
@@ -769,7 +778,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=0\n"
 		"Color=0\n"
 		"AIPlayers=8\n";
-	CHECK_MESSAGE(!Judge(crowded, sizeof(crowded) - 1, 2, 8, fault), "more computer players than seats names both counts");
+	CHECK_MESSAGE(!Is_Playable(crowded, sizeof(crowded) - 1, 2, 8, fault), "more computer players than seats names both counts");
 	CHECK_MESSAGE(fault.find("8") != std::string::npos, "more computer players than seats names both counts");
 	CHECK_MESSAGE(fault.find("7") != std::string::npos, "more computer players than seats names both counts");
 
@@ -779,19 +788,19 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=0\n"
 		"Color=0\n"
 		"AIPlayers=-1\n";
-	CHECK_MESSAGE(!Judge(negative, sizeof(negative) - 1, 2, 8, fault), "fewer than no computer players is refused");
+	CHECK_MESSAGE(!Is_Playable(negative, sizeof(negative) - 1, 2, 8, fault), "fewer than no computer players is rejected");
 
 	char const nameless_country[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Color=0\n";
-	CHECK_MESSAGE(Judge(nameless_country, sizeof(nameless_country) - 1, 2, 8, fault), "a person who names no country is given one");
+	CHECK_MESSAGE(Is_Playable(nameless_country, sizeof(nameless_country) - 1, 2, 8, fault), "a person who names no country is given one");
 
 	char const nameless_color[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Side=0\n";
-	CHECK_MESSAGE(Judge(nameless_color, sizeof(nameless_color) - 1, 2, 8, fault), "a person who names no color is given one");
+	CHECK_MESSAGE(Is_Playable(nameless_color, sizeof(nameless_color) - 1, 2, 8, fault), "a person who names no color is given one");
 
 	char const drawn_computer[] =
 		"[Settings]\n"
@@ -805,15 +814,15 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseCountries]\n"
 		"Multi2=-1\n";
-	CHECK_MESSAGE(Judge(drawn_computer, sizeof(drawn_computer) - 1, 2, 8, fault), "a computer seat may leave its country and color to the game");
+	CHECK_MESSAGE(Is_Playable(drawn_computer, sizeof(drawn_computer) - 1, 2, 8, fault), "a computer seat may leave its country and color to the game");
 
 	char const past_countries[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Side=2\n"
 		"Color=0\n";
-	CHECK_MESSAGE(!Judge(past_countries, sizeof(past_countries) - 1, 2, 8, fault), "a country the rules did not declare is refused under the key that set it");
-	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a country the rules did not declare is refused under the key that set it");
+	CHECK_MESSAGE(!Is_Playable(past_countries, sizeof(past_countries) - 1, 2, 8, fault), "a country the rules did not declare is rejected under the key that set it");
+	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a country the rules did not declare is rejected under the key that set it");
 
 	char const sorted_past_countries[] =
 		"[Settings]\n"
@@ -827,15 +836,15 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=0\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(sorted_past_countries, sizeof(sorted_past_countries) - 1, 2, 8, fault), "a refusal names the person's own section after house order has moved them");
-	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a refusal names the person's own section after house order has moved them");
+	CHECK_MESSAGE(!Is_Playable(sorted_past_countries, sizeof(sorted_past_countries) - 1, 2, 8, fault), "a rejection names the person's own section after house order has moved them");
+	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a rejection names the person's own section after house order has moved them");
 
 	char const past_colors[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Side=0\n"
 		"Color=8\n";
-	CHECK_MESSAGE(!Judge(past_colors, sizeof(past_colors) - 1, 2, 8, fault), "a color the game has no scheme for is refused");
+	CHECK_MESSAGE(!Is_Playable(past_colors, sizeof(past_colors) - 1, 2, 8, fault), "a color the game has no scheme for is rejected");
 
 	char const shared_color[] =
 		"[Settings]\n"
@@ -849,7 +858,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=3\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(shared_color, sizeof(shared_color) - 1, 2, 8, fault), "two people of one color are refused against other machines");
+	CHECK_MESSAGE(!Is_Playable(shared_color, sizeof(shared_color) - 1, 2, 8, fault), "two people of one color are rejected against other machines");
 
 	char const shared_with_computer[] =
 		"[Settings]\n"
@@ -860,7 +869,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseColors]\n"
 		"Multi2=3\n";
-	CHECK_MESSAGE(Judge(shared_with_computer, sizeof(shared_with_computer) - 1, 2, 8, fault), "a computer player may take the color its opponent plays");
+	CHECK_MESSAGE(Is_Playable(shared_with_computer, sizeof(shared_with_computer) - 1, 2, 8, fault), "a computer player may take the color its opponent plays");
 
 	char const past_difficulty[] =
 		"[Settings]\n"
@@ -871,8 +880,8 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseHandicaps]\n"
 		"Multi2=7\n";
-	CHECK_MESSAGE(!Judge(past_difficulty, sizeof(past_difficulty) - 1, 2, 8, fault), "a difficulty naming none is refused under the entry that set it");
-	CHECK_MESSAGE(fault.find("SPAWN.INI [HouseHandicaps] Multi2: 7") != std::string::npos, "a difficulty naming none is refused under the entry that set it");
+	CHECK_MESSAGE(!Is_Playable(past_difficulty, sizeof(past_difficulty) - 1, 2, 8, fault), "a difficulty naming none is rejected under the entry that set it");
+	CHECK_MESSAGE(fault.find("SPAWN.INI [HouseHandicaps] Multi2 is 7") != std::string::npos, "a difficulty naming none is rejected under the entry that set it");
 
 	char const easy_difficulty[] =
 		"[Settings]\n"
@@ -883,13 +892,13 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseHandicaps]\n"
 		"Multi2=6\n";
-	CHECK_MESSAGE(Judge(easy_difficulty, sizeof(easy_difficulty) - 1, 2, 8, fault), "a difficulty easier than the game holds is played, not refused");
+	CHECK_MESSAGE(Is_Playable(easy_difficulty, sizeof(easy_difficulty) - 1, 2, 8, fault), "a difficulty easier than the game holds is played, not rejected");
 
-	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(-1) == -1, "an easier opponent than the game has comes to the easiest opponent it has");
-	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(0) == 0, "an easier opponent than the game has comes to the easiest opponent it has");
-	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(2) == 2, "an easier opponent than the game has comes to the easiest opponent it has");
-	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(3) == 2, "an easier opponent than the game has comes to the easiest opponent it has");
-	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(6) == 2, "an easier opponent than the game has comes to the easiest opponent it has");
+	CHECK_MESSAGE(Launch::INIConfig::Playable_Handicap(-1) == -1, "an easier opponent than the game has comes to the easiest opponent it has");
+	CHECK_MESSAGE(Launch::INIConfig::Playable_Handicap(0) == 0, "an easier opponent than the game has comes to the easiest opponent it has");
+	CHECK_MESSAGE(Launch::INIConfig::Playable_Handicap(2) == 2, "an easier opponent than the game has comes to the easiest opponent it has");
+	CHECK_MESSAGE(Launch::INIConfig::Playable_Handicap(3) == 2, "an easier opponent than the game has comes to the easiest opponent it has");
+	CHECK_MESSAGE(Launch::INIConfig::Playable_Handicap(6) == 2, "an easier opponent than the game has comes to the easiest opponent it has");
 
 	char const two_machines[] =
 		"[Settings]\n"
@@ -903,7 +912,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(Judge(two_machines, sizeof(two_machines) - 1, 2, 8, fault), "a match against another machine with everybody named is played");
+	CHECK_MESSAGE(Is_Playable(two_machines, sizeof(two_machines) - 1, 2, 8, fault), "a match against another machine with everybody named is played");
 
 	char const nameless_machine[] =
 		"[Settings]\n"
@@ -916,7 +925,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(nameless_machine, sizeof(nameless_machine) - 1, 2, 8, fault), "a person the file leaves unnamed is refused against other machines");
+	CHECK_MESSAGE(!Is_Playable(nameless_machine, sizeof(nameless_machine) - 1, 2, 8, fault), "a person the file leaves unnamed is rejected against other machines");
 
 	char const one_name[] =
 		"[Settings]\n"
@@ -930,19 +939,19 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(one_name, sizeof(one_name) - 1, 2, 8, fault), "two people under one name are refused however either is spelled");
+	CHECK_MESSAGE(!Is_Playable(one_name, sizeof(one_name) - 1, 2, 8, fault), "two people under one name are rejected however either is spelled");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Other1] Name: ") == 0, fault);
 
 	char const alone[] =
 		"[Settings]\n"
 		"Side=0\n"
 		"Color=0\n";
-	CHECK_MESSAGE(Judge(alone, sizeof(alone) - 1, 2, 8, fault), "somebody playing alone need not be named");
+	CHECK_MESSAGE(Is_Playable(alone, sizeof(alone) - 1, 2, 8, fault), "somebody playing alone need not be named");
 
 	char const nobody[] =
 		"[GlobalFlags]\n"
 		"GlobalFlag0=yes\n";
-	CHECK_MESSAGE(!Judge(nobody, sizeof(nobody) - 1, 2, 8, fault), "a file seating nobody at this machine is refused");
+	CHECK_MESSAGE(!Is_Playable(nobody, sizeof(nobody) - 1, 2, 8, fault), "a file seating nobody at this machine is rejected");
 
 	char const past_ai_difficulty[] =
 		"[Settings]\n"
@@ -950,7 +959,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=0\n"
 		"Color=0\n"
 		"AIDifficulty=7\n";
-	CHECK_MESSAGE(!Judge(past_ai_difficulty, sizeof(past_ai_difficulty) - 1, 2, 8, fault), "a computer difficulty the game does not have is refused");
+	CHECK_MESSAGE(!Is_Playable(past_ai_difficulty, sizeof(past_ai_difficulty) - 1, 2, 8, fault), "a computer difficulty the game does not have is rejected");
 
 	char const unreachable[] =
 		"[Settings]\n"
@@ -963,7 +972,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=1\n"
 		"Color=5\n"
 		"Ip=10.0.0.9\n";
-	CHECK_MESSAGE(!Judge(unreachable, sizeof(unreachable) - 1, 2, 8, fault), "a machine the file gives no port is refused");
+	CHECK_MESSAGE(!Is_Playable(unreachable, sizeof(unreachable) - 1, 2, 8, fault), "a machine the file gives no port is rejected");
 
 	char const nowhere[] =
 		"[Settings]\n"
@@ -977,7 +986,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(nowhere, sizeof(nowhere) - 1, 2, 8, fault), "an address naming no machine is refused");
+	CHECK_MESSAGE(!Is_Playable(nowhere, sizeof(nowhere) - 1, 2, 8, fault), "an address naming no machine is rejected");
 
 	char const tunnelled[] =
 		"[Settings]\n"
@@ -995,7 +1004,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50010\n";
-	CHECK_MESSAGE(Judge(tunnelled, sizeof(tunnelled) - 1, 2, 8, fault), "a tunnelled machine is named by its number rather than an address");
+	CHECK_MESSAGE(Is_Playable(tunnelled, sizeof(tunnelled) - 1, 2, 8, fault), "a tunnelled machine is named by its number rather than an address");
 
 	char const client_tunnel[] =
 		"[Settings]\n"
@@ -1014,7 +1023,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50000\n";
-	CHECK_MESSAGE(Judge(client_tunnel, sizeof(client_tunnel) - 1, 2, 8, fault), "the client's negative tunnel numbers are accepted");
+	CHECK_MESSAGE(Is_Playable(client_tunnel, sizeof(client_tunnel) - 1, 2, 8, fault), "the client's negative tunnel numbers are accepted");
 
 	char const zero_tunnel_number[] =
 		"[Settings]\n"
@@ -1032,7 +1041,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50000\n";
-	CHECK_MESSAGE(!Judge(zero_tunnel_number, sizeof(zero_tunnel_number) - 1, 2, 8, fault), "a seat the tunnel knows as zero is refused");
+	CHECK_MESSAGE(!Is_Playable(zero_tunnel_number, sizeof(zero_tunnel_number) - 1, 2, 8, fault), "a seat the tunnel knows as zero is rejected");
 
 	char const portless_tunnel[] =
 		"[Settings]\n"
@@ -1049,7 +1058,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50000\n";
-	CHECK_MESSAGE(!Judge(portless_tunnel, sizeof(portless_tunnel) - 1, 2, 8, fault), "a seat the tunnel is given no number for is refused");
+	CHECK_MESSAGE(!Is_Playable(portless_tunnel, sizeof(portless_tunnel) - 1, 2, 8, fault), "a seat the tunnel is given no number for is rejected");
 
 	/*
 	 * A client that runs the tunnel beside the game points the match at the loopback
@@ -1071,7 +1080,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=127.0.0.1\n"
 		"Port=48000\n";
-	CHECK_MESSAGE(Judge(bridged, sizeof(bridged) - 1, 2, 8, fault), "a tunnel beside the game is reached like any other");
+	CHECK_MESSAGE(Is_Playable(bridged, sizeof(bridged) - 1, 2, 8, fault), "a tunnel beside the game is reached like any other");
 
 	char const strange_tunnel[] =
 		"[Settings]\n"
@@ -1089,7 +1098,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11\n"
 		"Port=50010\n";
-	CHECK_MESSAGE(!Judge(strange_tunnel, sizeof(strange_tunnel) - 1, 2, 8, fault), "a tunnel at an address naming no machine is refused");
+	CHECK_MESSAGE(!Is_Playable(strange_tunnel, sizeof(strange_tunnel) - 1, 2, 8, fault), "a tunnel at an address naming no machine is rejected");
 
 	char const wide_tunnel_port[] =
 		"[Settings]\n"
@@ -1107,7 +1116,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=65536\n";
-	CHECK_MESSAGE(!Judge(wide_tunnel_port, sizeof(wide_tunnel_port) - 1, 2, 8, fault), "a tunnel port too wide to carry is refused rather than cut down");
+	CHECK_MESSAGE(!Is_Playable(wide_tunnel_port, sizeof(wide_tunnel_port) - 1, 2, 8, fault), "a tunnel port too wide to carry is rejected rather than cut down");
 
 	char const wide_tunnel_number[] =
 		"[Settings]\n"
@@ -1125,7 +1134,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50010\n";
-	CHECK_MESSAGE(!Judge(wide_tunnel_number, sizeof(wide_tunnel_number) - 1, 2, 8, fault), "a tunnel number too wide to carry is refused rather than cut down");
+	CHECK_MESSAGE(!Is_Playable(wide_tunnel_number, sizeof(wide_tunnel_number) - 1, 2, 8, fault), "a tunnel number too wide to carry is rejected rather than cut down");
 
 	char const wide_listen_port[] =
 		"[Settings]\n"
@@ -1140,7 +1149,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(wide_listen_port, sizeof(wide_listen_port) - 1, 2, 8, fault), "a listening port too wide to bind is refused rather than cut down");
+	CHECK_MESSAGE(!Is_Playable(wide_listen_port, sizeof(wide_listen_port) - 1, 2, 8, fault), "a listening port too wide to bind is rejected rather than cut down");
 
 	char const one_kept_name[] =
 		"[Settings]\n"
@@ -1154,7 +1163,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(one_kept_name, sizeof(one_kept_name) - 1, 2, 8, fault), "two names the game keeps as one are refused");
+	CHECK_MESSAGE(!Is_Playable(one_kept_name, sizeof(one_kept_name) - 1, 2, 8, fault), "two names the game keeps as one are rejected");
 
 	char const unheld_ally[] =
 		"[Settings]\n"
@@ -1164,7 +1173,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[Multi1_Alliances]\n"
 		"HouseAllyOne=5\n";
-	CHECK_MESSAGE(!Judge(unheld_ally, sizeof(unheld_ally) - 1, 2, 8, fault), "an alliance with a seat nobody occupies is refused");
+	CHECK_MESSAGE(!Is_Playable(unheld_ally, sizeof(unheld_ally) - 1, 2, 8, fault), "an alliance with a seat nobody occupies is rejected");
 
 	char const past_seats[] =
 		"[Settings]\n"
@@ -1174,7 +1183,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[Multi1_Alliances]\n"
 		"HouseAllyOne=8\n";
-	CHECK_MESSAGE(!Judge(past_seats, sizeof(past_seats) - 1, 2, 8, fault), "an alliance with a seat the match does not hold is refused");
+	CHECK_MESSAGE(!Is_Playable(past_seats, sizeof(past_seats) - 1, 2, 8, fault), "an alliance with a seat the match does not hold is rejected");
 
 	char const watcher[] =
 		"[Settings]\n"
@@ -1185,9 +1194,9 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[IsSpectator]\n"
 		"Multi1=Yes\n";
-	CHECK_MESSAGE(Judge(watcher, sizeof(watcher) - 1, 2, 8, fault), "a seat that watches a computer match is accepted");
+	CHECK_MESSAGE(Is_Playable(watcher, sizeof(watcher) - 1, 2, 8, fault), "a seat that watches a computer match is accepted");
 
-	CHECK_MESSAGE(Judge(_Network, sizeof(_Network) - 1, 2, 8, fault), "a seat that watches another machine play is accepted");
+	CHECK_MESSAGE(Is_Playable(_Network, sizeof(_Network) - 1, 2, 8, fault), "a seat that watches another machine play is accepted");
 
 	char const watchers_alone[] =
 		"[Settings]\n"
@@ -1197,9 +1206,9 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[IsSpectator]\n"
 		"Multi1=Yes\n";
-	CHECK_MESSAGE(Judge(watchers_alone, sizeof(watchers_alone) - 1, 2, 8, fault), "a match of watchers alone is accepted");
+	CHECK_MESSAGE(Is_Playable(watchers_alone, sizeof(watchers_alone) - 1, 2, 8, fault), "a match of watchers alone is accepted");
 
-	CHECK_MESSAGE(!Judge(_Skirmish, sizeof(_Skirmish) - 1, 0, 8, fault), "a match is refused rather than read against countries the rules never declared");
+	CHECK_MESSAGE(!Is_Playable(_Skirmish, sizeof(_Skirmish) - 1, 0, 8, fault), "a match is rejected rather than read against countries the rules never declared");
 }
 
 
@@ -1296,13 +1305,13 @@ TEST_CASE("every machine's file for one match gives the same launch")
 		"[Multi3_Alliances]\n"
 		"HouseAllyOne=0\n";
 
-	Spawner::Config a = Read(view_a, sizeof(view_a) - 1);
-	Spawner::Config b = Read(view_b, sizeof(view_b) - 1);
+	Launch::INIConfig a = Read(view_a, sizeof(view_a) - 1);
+	Launch::INIConfig b = Read(view_b, sizeof(view_b) - 1);
 	Launch::Message::Play play_a = Play_Of(a);
 	Launch::Message::Play play_b = Play_Of(b);
 
 	CHECK_MESSAGE(Game_Bytes(play_a) == Game_Bytes(play_b), "both machines give the same launch, byte for byte");
-	CHECK_MESSAGE(play_a.Game.Kind == Launch::GameKind::GAME_KIND_MULTIPLAYER, "two people make a network match");
+	CHECK_MESSAGE(play_a.Game.Kind == Launch::GameKind::MULTIPLAYER, "two people make a network match");
 	CHECK_MESSAGE(play_a.Game.Seed == std::optional<std::uint32_t>(77), "the file's seed is the match's");
 
 	REQUIRE(play_a.Game.Players.size() == 3);
@@ -1341,11 +1350,11 @@ TEST_CASE("every machine's file for one match gives the same launch")
 // repairs, and a computer player's difficulty is the one the game plays it at.
 TEST_CASE("a launch lists the players the game plays")
 {
-	Spawner::Config config = Read(_Skirmish, sizeof(_Skirmish) - 1);
+	Launch::INIConfig config = Read(_Skirmish, sizeof(_Skirmish) - 1);
 	Launch::Message::Play play = Play_Of(config);
 	Launch::Message::Game const & launch = play.Game;
 
-	CHECK_MESSAGE(launch.Kind == Launch::GameKind::GAME_KIND_SKIRMISH, "one person and computers is a skirmish");
+	CHECK_MESSAGE(launch.Kind == Launch::GameKind::SKIRMISH, "one person and computers is a skirmish");
 	CHECK_MESSAGE(!play.Network.has_value(), "a skirmish reaches no other machine");
 	CHECK_MESSAGE(play.MapPath == "spawnmap.ini", "the map is the scenario the file names");
 	CHECK_MESSAGE(play.Session.NextSkirmishAutosave == 4, "the save numbering is the game's");
@@ -1479,7 +1488,7 @@ TEST_CASE("a network launch reaches the other machines as the file says")
 
 	CHECK_MESSAGE(network.ConnectTimeout == 1800u * 16, "a wait is given in milliseconds");
 	CHECK_MESSAGE(Launch::Machine::Timeout_Ticks(network.ConnectTimeout, 0) == 1800, "the milliseconds come back to the ticks the file gives");
-	CHECK_MESSAGE(Launch::Machine::Timeout_Ticks(network.ReconnectTimeout, 0) == Spawner::Config::TIMEOUT_MIN, "a wait the reader raised stays raised");
+	CHECK_MESSAGE(Launch::Machine::Timeout_Ticks(network.ReconnectTimeout, 0) == Launch::INIConfig::TIMEOUT_MIN, "a wait the reader raised stays raised");
 	CHECK_MESSAGE(play.Game.Seed == std::optional<std::uint32_t>(0), "a network match starts from seed 0 when the file gives no seed");
 }
 
@@ -1503,7 +1512,7 @@ TEST_CASE("a launch carries the seed the game would start from")
 		"Seed=42\n";
 	CHECK_MESSAGE(Play_Of(Read(seeded, sizeof(seeded) - 1)).Game.Seed == std::optional<std::uint32_t>(42), "a game alone keeps a seed other than 0");
 
-	Spawner::Config negative = Read(_Network, sizeof(_Network) - 1);
+	Launch::INIConfig negative = Read(_Network, sizeof(_Network) - 1);
 	negative.Seed = -1;
 	CHECK_MESSAGE(Play_Of(negative).Game.Seed == std::optional<std::uint32_t>(0xFFFFFFFFu), "a negative seed keeps its bits");
 }
@@ -1513,11 +1522,11 @@ TEST_CASE("a launch carries the seed the game would start from")
 // for this machine go in the session.
 TEST_CASE("a campaign launch lists the person playing and the mission's options")
 {
-	Spawner::Config config = Read(_Campaign, sizeof(_Campaign) - 1);
+	Launch::INIConfig config = Read(_Campaign, sizeof(_Campaign) - 1);
 	Launch::Message::Play play = Play_Of(config);
 	Launch::Message::Game const & launch = play.Game;
 
-	CHECK_MESSAGE(launch.Kind == Launch::GameKind::GAME_KIND_CAMPAIGN, "a single player game is a campaign");
+	CHECK_MESSAGE(launch.Kind == Launch::GameKind::CAMPAIGN, "a single player game is a campaign");
 	REQUIRE(launch.Players.size() == 1);
 	CHECK_MESSAGE(launch.Players[0].Human, "the one player is the person playing");
 	CHECK_MESSAGE(launch.Players[0].Name == "Player", "a person the file leaves unnamed is shown as Player");
@@ -1547,7 +1556,7 @@ TEST_CASE("a campaign launch lists the person playing and the mission's options"
 // machines, so the request lists the file's human players.
 TEST_CASE("a resume gives a load request")
 {
-	Spawner::Config config = Read(_Resume, sizeof(_Resume) - 1);
+	Launch::INIConfig config = Read(_Resume, sizeof(_Resume) - 1);
 	Launch::Message::Load load = Load_Of(config);
 
 	CHECK_MESSAGE(load.Save == "SAVEGAME.001", "the save is the one the file names");
@@ -1596,7 +1605,7 @@ TEST_CASE("a network resume gives the players and the network")
 		"\n"
 		"[IsSpectator]\n"
 		"Multi1=Yes\n";
-	Spawner::Config config = Read(resume, sizeof(resume) - 1);
+	Launch::INIConfig config = Read(resume, sizeof(resume) - 1);
 	std::string fault;
 	REQUIRE_MESSAGE(File_Is_Taken(config, 2, 8, 1, fault), fault);
 
@@ -1633,12 +1642,12 @@ TEST_CASE("a network resume gives the players and the network")
 	// The game matches a player to a saved house by name, so two players cannot share one.
 	Launch::Message::Load twins = load;
 	twins.Players[1 - *load.Session.LocalPlayer].Name = "SECOND";
-	CHECK_MESSAGE(!machine.From_Load(twins, true, fault), "two players with one name are refused");
+	CHECK_MESSAGE(!machine.From_Load(twins, true, fault), "two players with one name are rejected");
 	CHECK_MESSAGE(fault == "Players 0 and 1 have the same name.", fault);
 
 	Launch::Message::Load folder = load;
 	folder.Save = "..\\SVGM_000.NET";
-	CHECK_MESSAGE(!machine.From_Load(folder, false, fault), "a save with a folder part is refused");
+	CHECK_MESSAGE(!machine.From_Load(folder, false, fault), "a save with a folder part is rejected");
 }
 
 
@@ -1702,8 +1711,8 @@ TEST_CASE("a launch's session keeps what the game does with this machine's value
 
 
 // The request gets the speed as the file wrote it, and a speed the options do not offer is
-// refused with the file's section and key in front.
-TEST_CASE("a speed outside the options is refused as the file wrote it")
+// rejected with the file's section and key in front.
+TEST_CASE("a speed outside the options is rejected as the file wrote it")
 {
 	char const fast[] =
 		"[Settings]\n"
@@ -1711,10 +1720,10 @@ TEST_CASE("a speed outside the options is refused as the file wrote it")
 		"Side=0\n"
 		"Color=0\n"
 		"GameSpeed=9\n";
-	Spawner::Config config = Read(fast, sizeof(fast) - 1);
+	Launch::INIConfig config = Read(fast, sizeof(fast) - 1);
 
 	std::string fault;
-	CHECK_MESSAGE(!File_Is_Taken(config, 2, 8, 1, fault), "a speed of 9 is refused");
+	CHECK_MESSAGE(!File_Is_Taken(config, 2, 8, 1, fault), "a speed of 9 is rejected");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] GameSpeed: ") == 0, fault);
 
 	Launch::Message::Play play = Play_Of(config);
@@ -1727,28 +1736,28 @@ TEST_CASE("a speed outside the options is refused as the file wrote it")
 		"LoadSaveGame=Yes\n"
 		"SaveGameName=SAVEGAME.001\n"
 		"GameSpeed=-1\n";
-	CHECK_MESSAGE(!File_Is_Taken(Read(resume, sizeof(resume) - 1), 2, 8, 1, fault), "a resume's speed is judged too");
+	CHECK_MESSAGE(!File_Is_Taken(Read(resume, sizeof(resume) - 1), 2, 8, 1, fault), "a resume's speed is checked too");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] GameSpeed: ") == 0, fault);
 }
 
 
-// A campaign is refused for its difficulty pair and its campaign number, with the file's section
+// A campaign is rejected for its difficulty pair and its campaign number, with the file's section
 // and key in front.
-TEST_CASE("a campaign's numbers are refused as the file wrote them")
+TEST_CASE("a campaign's numbers are rejected as the file wrote them")
 {
 	char const hard[] =
 		"[Settings]\n"
 		"IsSinglePlayer=Yes\n"
 		"DifficultyModeHuman=3\n";
 	std::string fault;
-	CHECK_MESSAGE(!File_Is_Taken(Read(hard, sizeof(hard) - 1), 2, 8, 4, fault), "a difficulty past the hardest is refused");
+	CHECK_MESSAGE(!File_Is_Taken(Read(hard, sizeof(hard) - 1), 2, 8, 4, fault), "a difficulty past the hardest is rejected");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] DifficultyModeHuman: ") == 0, fault);
 
 	char const unknown[] =
 		"[Settings]\n"
 		"IsSinglePlayer=Yes\n"
 		"CampaignID=4\n";
-	CHECK_MESSAGE(!File_Is_Taken(Read(unknown, sizeof(unknown) - 1), 2, 8, 4, fault), "a campaign the list lacks is refused");
+	CHECK_MESSAGE(!File_Is_Taken(Read(unknown, sizeof(unknown) - 1), 2, 8, 4, fault), "a campaign the list lacks is rejected");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] CampaignID: ") == 0, fault);
 
 	CHECK_MESSAGE(File_Is_Taken(Read(_Campaign, sizeof(_Campaign) - 1), 2, 8, 0, fault), fault);
@@ -1767,7 +1776,7 @@ TEST_CASE("a name that is not UTF-8 still launches")
 		"Name=\xC9mile\n"
 		"Side=0\n"
 		"Color=0\n";
-	Spawner::Config config = Read(latin, sizeof(latin) - 1);
+	Launch::INIConfig config = Read(latin, sizeof(latin) - 1);
 	CHECK_MESSAGE(config.Slots[0].Name == "\xC3\x89mile", "the reader turns a Windows-1252 name into UTF-8");
 
 	std::string fault;
@@ -1787,4 +1796,54 @@ TEST_CASE("a name that is not UTF-8 still launches")
 	Launch::Encode(request, bytes);
 	Launch::Message::Request back;
 	CHECK_MESSAGE(Launch::Decode_Request(bytes, back) == Launch::RequestFault::NONE, "the request is valid UTF-8");
+}
+
+
+TEST_CASE("reading SPAWN.INI makes a request even if the settings are wrong")
+{
+	auto const read = [](char const * text, Launch::Message::Request & request, Launch::INIConfig & config) {
+		INIClass ini;
+		BufferStraw straw(text, int(std::strlen(text)));
+		ini.Load(straw);
+		Launch::Read_Spawn_INI(ini, request, config);
+	};
+
+	Launch::Message::Request request;
+	Launch::INIConfig config;
+	std::string fault;
+
+	read(_Skirmish, request, config);
+	CHECK_MESSAGE(config.Is_Launchable(fault), fault);
+	CHECK(std::holds_alternative<Launch::Message::Play>(request.Verb));
+	CHECK(config.AIPlayers == 2);
+
+	read(_Resume, request, config);
+	CHECK_MESSAGE(config.Is_Launchable(fault), fault);
+	CHECK(std::holds_alternative<Launch::Message::Load>(request.Verb));
+	CHECK_MESSAGE(config.AIPlayers == 0, "nothing is kept from the file read before");
+
+	read("[Settings]\nAIPlayers=9\n", request, config);
+	CHECK(std::holds_alternative<Launch::Message::Play>(request.Verb));
+	CHECK_FALSE(config.Is_Launchable(fault));
+	CHECK(fault == "SPAWN.INI [Settings] AIPlayers is 9, but it must be from 0 to 7.");
+	CHECK(config.AIPlayers == 9);
+}
+
+
+TEST_CASE("a launch file that names a replay asks for that replay and nothing else")
+{
+	char const replay[] = "[Settings]\nReplayFile=Replays\\game.cncr\nLoadSaveGame=Yes\nSaveGameName=SAVEGAME.001\n";
+	Launch::INIConfig config = Read(replay, sizeof(replay) - 1);
+	CHECK(config.ReplayFile == "Replays\\game.cncr");
+
+	Launch::Message::Request request;
+	config.To_Request(request);
+	Launch::Message::Replay const * asked = std::get_if<Launch::Message::Replay>(&request.Verb);
+	REQUIRE_MESSAGE(asked != nullptr, "a replay is played even when the file also asks for a saved game");
+	CHECK(asked->File == "Replays\\game.cncr");
+	CHECK(asked->MapPath.empty());
+	CHECK(!asked->WatchPlayer);
+
+	char const silent[] = "[Settings]\n";
+	CHECK(Read(silent, sizeof(silent) - 1).ReplayFile.empty());
 }

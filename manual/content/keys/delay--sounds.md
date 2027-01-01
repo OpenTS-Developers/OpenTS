@@ -1,25 +1,19 @@
 ---
 key: Delay
 scope: sounds
-label: Silence between cycles
+label: Sounds
+summary: Pause between two repeats of a looping sound, in milliseconds.
+section: sound-effects#loops
 see_also: [Loop, Control]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-The silence between the cycles of a looping sound. With `PREDELAY` in the sound's [`Control=`](/keys/control/), the same silence also comes once before the first sample, whether or not the sound loops. Without `LOOP` or `PREDELAY`, the key has no effect.
+It only works with `LOOP` or `PREDELAY` in [`Control`](/keys/control/).
 
-One number gives a fixed silence. Two numbers, in either order, give a range, and each silence draws its own length from it. The numbers are milliseconds. If either number has a decimal point, both are read as seconds: `250 750` and `0.25 0.75` mean the same thing, but `250 0.75` means 0.75 to 250 seconds. Negative numbers are read as `0`.
+With two numbers, each pause has a random length between them: `Delay=500 1500` is half a second to one and a half seconds. The game speed doesn't change it.
 
-```ini title="sound01.ini"
-[CRICKETS]
-Control=LOOP
-Delay=500 1500
-```
+If one of the numbers has a decimal point, both are in seconds. So `Delay=0.5 1.5` is the same, but `Delay=500 1.5` is 1.5 to 500 seconds.
 
-`CRICKETS` repeats with a silence of half a second to a second and a half between cycles.
-
-The silence is measured in real time, so game speed does not change it.
-
-With a delay, each cycle after a silence must win a voice again under [`Limit=`](/keys/limit/) and [`Priority=`](/keys/priority/#scope-sounds), and a cycle that loses ends the play. The attack still plays only before the first cycle, and the decay only after the last. Without a delay, the cycles follow one another with no gap.
+After each pause, the loop only continues if [`Limit`](/keys/limit/) and [`Channels`](/keys/channels/) allow it. Otherwise it ends early, even with [`Loop=0`](/keys/loop/). A higher [`Priority`](/keys/priority/#scope-sounds) helps when all channels are in use.

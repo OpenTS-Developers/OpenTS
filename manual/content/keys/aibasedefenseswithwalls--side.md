@@ -1,18 +1,15 @@
 ---
 key: AIBaseDefensesWithWalls
 scope: side
-label: Side defenses beside walls
-see_also: [AIBaseDefensePlaceholders, AIBuildsWalls, "system:ai-base-building"]
+label: Sides
+summary: Lets the AI of this side build the base defenses at the end of its base plan even if it builds walls.
+section: ai-base-building#base-defenses
+see_also: [AIBaseDefensePlaceholders, AIBuildsWalls]
 when_omitted:
   kind: computed
-  note: yes for the second side and no for every other.
+  note: "`yes` for the second side, `no` for all others."
 ---
 
-```ini title="rules.ini"
-[Nod]
-AIBaseDefensesWithWalls=yes
-```
+The defenses are set with [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/). `yes` has no effect on a side without walls.
 
-Whether a computer house playing for this side adds its [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/) block of extra base defenses even when it also plans a perimeter wall. With `no`, the house adds that block only when it plans no wall.
-
-This key does not control the tower and defense pairs placed along a wall. [`AIWallTowers`](/keys/aiwalltowers/), [`AIWallDefense`](/keys/aiwalldefense/) and [`AIWallDefenseCoefficient`](/keys/aiwalldefensecoefficient/) set those.
+The defenses in the wall itself depend on [`AIWallTowers`](/keys/aiwalltowers/) and [`AIWallDefense`](/keys/aiwalldefense/) instead.

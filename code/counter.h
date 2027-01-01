@@ -26,10 +26,6 @@ public:
 
 	bool Reserve(int index);
 
-	/*
-	 * Carries the counters, which are only the elements of the vector underneath. This
-	 * reaches that past the protected inheritance.
-	 */
 	template<typename S>
 	void Serialize(S & stream)
 	{

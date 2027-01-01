@@ -26,6 +26,8 @@ enum ArmorType {
 	ARMOR_STEEL,    // Vulnerable to AP.
 	ARMOR_CONCRETE, // Vulnerable to HE and AP.
 
+	// Armors from [ArmorTypes] are numbered from here on.
 	ARMOR_COUNT,
-	ARMOR_FIRST=0
+	ARMOR_FIRST=0,
+	ARMOR_INVALID=-1
 };

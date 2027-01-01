@@ -10,6 +10,7 @@ import TombstoneDetail from '../../components/TombstoneDetail.astro';
 import { UI } from '../../i18n/en.mjs';
 import {
 	allKeys,
+	MERGED_SYSTEMS,
 	applicabilitySummary,
 	effectForKey,
 	requireKey,
@@ -48,7 +49,12 @@ export async function getStaticPaths() {
 			params: { id: requireRouteTail(record.route, `System tombstone ${record.id}`) },
 			props: { kind: 'removed' as const, record },
 		}));
-	return [...active, ...removed];
+	// The address of a merged page opens the page that has its text now.
+	const merged = Object.entries(MERGED_SYSTEMS).map(([id, target]) => ({
+		params: { id },
+		props: { kind: 'merged' as const, destination: `/systems/${target}/` },
+	}));
+	return [...active, ...removed, ...merged];
 }
 
 async function prepareSystem(system: CollectionEntry<'systems'>) {
@@ -98,8 +104,10 @@ async function prepareSystem(system: CollectionEntry<'systems'>) {
 
 type Props =
 	| { kind: 'active'; system: CollectionEntry<'systems'> }
-	| { kind: 'removed'; record: TombstoneRecord };
+	| { kind: 'removed'; record: TombstoneRecord }
+	| { kind: 'merged'; destination: string };
 const props = Astro.props as Props;
+if (props.kind === 'merged') return Astro.redirect(withBase(props.destination), 301);
 const page = props.kind === 'active'
 	? { kind: 'active' as const, ...(await prepareSystem(props.system)) }
 	: { kind: 'removed' as const, record: props.record };
@@ -119,6 +127,7 @@ const ActiveContent = page.kind === 'active' ? page.Content : undefined;
 			{ label: systemCategoryTitle(page.system.data.category) },
 		]} />
 		<LifecycleHistory reference={{ type: 'system', id: page.system.id }} showHistory={false} />
+		<p class="ots-lede">{page.system.data.summary}</p>
 		{ActiveContent && <ActiveContent />}
 		{page.rows.length > 0 && (
 			<>

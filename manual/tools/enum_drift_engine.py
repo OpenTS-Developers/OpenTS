@@ -38,8 +38,8 @@ ADAPTERS = {
         adapter("ActionType", "code/action.hh", "token", exclude=("ACTION_COUNT",),
                 token_source=("array", "code/ccini.cpp", "ActionName")),
         adapter("ArmorType", "code/armor.hh", "token",
-                exclude=("ARMOR_COUNT", "ARMOR_FIRST"),
-                token_source=("array", "code/const.cpp", "ArmorName")),
+                exclude=("ARMOR_COUNT", "ARMOR_FIRST", "ARMOR_INVALID"),
+                token_source=("array", "code/armortype.cpp", "ArmorName")),
         adapter("BSizeType", "code/bsize.hh", "token",
                 exclude=("BSIZE_NONE", "BSIZE_COUNT", "BSIZE_FIRST"),
                 token_source=("pairs", "code/ccini.cpp", "_foundations"),
@@ -88,6 +88,9 @@ ADAPTERS = {
         adapter("TargetPropertyType", "code/target.hh", "integer",
                 exclude=("TPROPERTY_COUNT",)),
         adapter("TalkType", "code/talk.hh", "integer"),
+        adapter("VoxType", "code/vox.hh", "integer",
+                exclude=("VOX_NONE", "VOX_COUNT", "VOX_FIRST"),
+                extra_sources=("code/vox.cpp",)),
     )
 }
 

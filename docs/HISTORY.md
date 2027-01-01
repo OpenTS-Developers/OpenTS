@@ -1,93 +1,82 @@
 # History
 
-This document records where the OpenTS source came from and how it was
-reconstructed. The controlling license and additional terms are in
-[LICENSE.md](../LICENSE.md), and
-[ACKNOWLEDGEMENTS.md](../ACKNOWLEDGEMENTS.md) credits the people and projects
-named here.
+OpenTS comes from a reconstruction of the original game, made with the help of the source code that Electronic Arts released for other Command & Conquer games. [ACKNOWLEDGEMENTS.md](../ACKNOWLEDGEMENTS.md) lists the people and projects behind this work.
 
-## The original executable
+## The original game
 
-Westwood Studios released *Command & Conquer: Tiberian Sun* in 1999 and the
-*Firestorm* expansion in 2000. Compiling a large C++ game discards most of what
-makes its source understandable: names, types, comments, file structure, and
-intent. For decades, changing Tiberian Sun therefore meant interpreting
-disassembly or decompiled pseudocode, inferring the intended mechanics, and
-patching the retail executable. This enabled years of community work, but
-changes remained expensive and fragile.
+Westwood Studios released *Command & Conquer: Tiberian Sun* in 1999 and the expansion *Firestorm* in 2000. Their source code hasn't been released. Compiling a program removes the comments and most of the names and file structure of its source code. So for decades, changing the engine meant reading machine code, working out what it does, and patching the finished program. The community did a lot this way, but each change took a lot of work and broke easily.
 
-OpenTS replaces that process with ordinary source development: read the
-implementation, edit it, compile it, and test the result.
-
-The reconstruction's reference target is the latest English (US) executable:
+The reconstruction is based on the last English (US) version of the game:
 
 ```text
 GAME.EXE; v2.03[EN]; Monday 5th June, 2000 (21:26:42)
 MD5: C2C58CBBF83AF0458DC44EF64A3C011F
 ```
 
-## Source foundation
+## Released source code
 
-Westwood shared code and libraries across games. Electronic Arts' source
-releases for related Command & Conquer titles therefore contain much of
-Tiberian Sun's foundation, but not its finished engine. The reconstruction
-began with the GPL-licensed Red Alert source from the
-[2020 Command & Conquer Remastered Collection](https://github.com/electronicarts/CnC_Remastered_Collection),
-then moved to the fuller
-[Red Alert source](https://github.com/electronicarts/CnC_Red_Alert) released
-with The Ultimate Collection in 2025. It also uses applicable shared code from
-the
-[Tiberian Dawn](https://github.com/electronicarts/CnC_Tiberian_Dawn),
-[Renegade](https://github.com/electronicarts/CnC_Renegade), and
-[Generals and Zero Hour](https://github.com/electronicarts/CnC_Generals_Zero_Hour)
-repositories.
+Westwood used the same code in many of its games, and Electronic Arts has released the source code of some of them under the GPL. These releases contain much of the code that Tiberian Sun is built on, but not its finished engine.
 
-Missing Tiberian Sun code and behavior were reverse engineered from those
-public releases and the shipped game. No other Westwood source material was
-used. Applicable Electronic Arts notices remain on derived files, and that
-material is subject to the additional GPL Section 7 terms in
-[LICENSE.md](../LICENSE.md).
+The reconstruction started with the code of Red Alert from the [Remastered Collection](https://github.com/electronicarts/CnC_Remastered_Collection), released in 2020. Later it moved to the more complete [Red Alert source code](https://github.com/electronicarts/CnC_Red_Alert) from 2025. Shared code also comes from [Tiberian Dawn](https://github.com/electronicarts/CnC_Tiberian_Dawn), [Renegade](https://github.com/electronicarts/CnC_Renegade), and [Generals and Zero Hour](https://github.com/electronicarts/CnC_Generals_Zero_Hour).
 
-## Function-level matching
+Everything else was reverse engineered from the finished game with the help of these releases. No other source material from Westwood was used. Files derived from the code of Electronic Arts keep its copyright notices, and the additional terms under section 7 of the GPL, at the end of [LICENSE.md](../LICENSE.md), apply to this material.
 
-The current reconstruction began in 2024. Functions were reconstructed in C++,
-compiled with the historical compiler environment, and compared instruction by
-instruction with the reference executable. The work used disassemblers,
-decompilers, objdiff, custom build and comparison tools, and runtime testing.
-For an individual function, exact machine-code matching is stronger evidence
-than observed feature behavior. Runtime testing still matters for whole-game
-behavior.
+## Matching the original
 
-All roughly 11,150 known functions are implemented. Around 500 produce
-different instruction sequences and have not been proven identical, though no
-user-visible divergence is known. The archived baseline has approximately 98%
-weighted, penalty-adjusted instruction-level matching. This function-level
-score does not measure byte similarity or feature completion, and it is not the
-percentage of exact matches. [Rationale](RATIONALE.md) describes the tools,
-recovered module layout, and causes of the remaining mismatches.
+The current reconstruction began in 2024. Each function was reconstructed in C++, compiled with a compiler from the time of the original game, and compared with the original program, instruction by instruction. For a single function, identical instructions are better evidence than playing the game. The game was also tested, to check that everything works together.
 
-Codex, Claude, and DeepSeek accelerated the final matching work. They proposed
-interpretations and candidate implementations from disassembly, decompiled
-pseudocode, nearby reconstructed source, compiler errors, and binary-diff
-feedback. Developers reviewed and compiled every candidate, then compared it
-against the reference executable.
+These tools were used:
+
+- The original compiler, or the closest version that could be found. Programs made with MSVC 6 or later contain a "Rich header", which shows the versions of the compiler and linker.
+- A disassembler and decompiler with a database for the names and types that were found.
+- A tool that makes object files from the original program.
+- [objdiff](https://github.com/encounter/objdiff), which compares these with the object files of the reconstructed code.
+
+In the last part of this work, AI tools (Codex, Claude and DeepSeek) suggested code for functions that didn't match yet. Developers checked and compiled each suggestion and compared it with the original program.
+
+When OpenTS was first released, some functions didn't match yet. Since then, the whole program file has been matched, and the fixes from this work are being ported to OpenTS. No difference in how the game behaves is known.
+
+### What makes it hard
+
+Small things change what the old compiler makes of a function:
+
+- The compiler isn't consistent. Other code nearby can change the result.
+- One inlined function too many or too few can keep a function from matching.
+- `static` matters even for a `static const` value that the compiler optimizes away. In `Dropship_Screen`, adding the right constants raised the match from 65% to 98%. They can often be found in the program as data that nothing uses.
+- In each object file, global variables without an initial value (the BSS section) are sorted by a hash of their names. To get the same order, you usually need the original names. If the hash is known, another name that gives the same order can be guessed or found by brute force.
+- The compiler sometimes swaps vtables or changes RTTI flags for no visible reason.
+- The order of the includes changes the order of code and data, mostly for inline functions, vtables and other things that the compiler generates.
+
+## Names and files
+
+### File names
+
+Most file names are in the source code of Red Alert and Renegade. Tiberian Sun, Red Alert 2 and Yuri's Revenge also print many of them in debug and error messages.
+
+The other names are guesses, but good ones. Visual Studio sorted the files of a project by name, and the linker kept this order. So the neighbors of a file in the program show which names are possible, and what the code does narrows them down further. Adding a file with a possible name to the project then quickly shows whether it ends up in the right place.
+
+Some of the original headers contained static initializations, so each file that included them has its own copy in the program. Each new set of copies shows where the functions and data of the next file begin.
+
+### Files that start with an underscore
+
+Files such as `_map.cpp`, `_rules.cpp` and `_mixfile.cpp` contain global variables and their initialization. In Red Alert, most of these are in `globals.cpp`. Tiberian Sun has them in more files.
+
+Many of these variables are at the start of the program, so the names of their files probably came before all others in the alphabet. An underscore is the most likely first character, because Westwood used it in other games: Red Alert has `_WSPROTO.CPP` next to `WSPROTO.CPP`, and the folder `wwlib` of Renegade has many such files.
+
+### Files with the extension `.hh`
+
+Red Alert has nearly all of its definitions in one file, `defines.h`. In the reconstruction, each group of definitions has its own file. The extension is `.hh` instead of `.hpp` because comments in the original `rules.ini` mention files with this extension.
+
+### Dialogs, controls and texts
+
+The names of dialogs and controls come from Red Alert 2, whose different dialog system shows what many of them were probably called. Some versions of Tiberian Sun and Red Alert 2 also print them in debug messages.
+
+Red Alert 2 stores its texts together with their names. Comparing these texts with those of Tiberian Sun gave the original names, except for texts that were new in Firestorm and aren't in Red Alert 2.
 
 ## From TibSun to OpenTS
 
-Two repositories preserve the reconstruction for deliberately different
-purposes.
+The [TibSun archive](https://github.com/OpenTS-Developers/TibSun) keeps the reconstructed code as it was before OpenTS, without any files of the game. It is there for reference and for comparing with the original game.
 
-The [TibSun archive](https://github.com/OpenTS-Developers/TibSun) freezes the
-cleaned, code-only matching baseline for historical reference, further
-matching work, and comparison with the original game. OpenTS derives from that
-source baseline; this describes its provenance, not its Git history, and the
-archive is not a Git ancestor of this repository.
+OpenTS started from this code, but its Git history doesn't include that of the archive. OpenTS now uses C++20, CMake and Visual Studio 2022, and gets fixes and new features. Its code doesn't have to match the original program anymore. Comparing with the original is still the best way to find out how something used to work, but the goals of the project and [compatibility](../CONTRIBUTING.md#compatibility-boundaries) decide what a change should do.
 
-OpenTS is the active project. It uses C++20, CMake, and Visual Studio 2022;
-this repository builds releases, accepts contributions, and hosts the manual.
-As OpenTS diverges from the original executable, binary matching changes role.
-It remains the strongest evidence of inherited behavior and establishes the
-starting point for a change, but it is not an acceptance gate. Project goals
-and compatibility determine whether the result is accepted.
-
-OpenTS published its first release, 0.1.0, on 27 August 2026.
+The first release, 0.1.0, came out on August 27, 2026.

@@ -1,15 +1,11 @@
 ---
 key: GDIHunterSeeker
-summary: Seeds the first side's HunterSeeker.
-see_also: [HunterSeeker, "system:superweapons"]
+summary: The hunter-seeker that the superweapon launches for the first side in [Sides].
+section: superweapons#hunter-seekers
+see_also: [HunterSeeker]
 when_omitted:
   kind: value
   value: none
 ---
 
-```ini title="rules.ini"
-[General]
-GDIHunterSeeker=GHUNTER
-```
-
-The value becomes the [`HunterSeeker`](/keys/hunterseeker/#scope-side) of the first side in the rules' [`[Sides]`](/formats/rules-registries/) list, in each rules file that sets this key. A `HunterSeeker=` in that side's own section of the same file overrides it. A file that omits this key leaves the side's value alone. [`NodHunterSeeker`](/keys/nodhunterseeker/) does the same for the second side, and nothing else reads this key.
+This is the older way to set it. [`HunterSeeker`](/keys/hunterseeker/#scope-side) in the section of the side does the same for every side. If the same file sets both, `HunterSeeker` is used.

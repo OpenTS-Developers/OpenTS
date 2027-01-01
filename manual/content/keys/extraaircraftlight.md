@@ -1,22 +1,15 @@
 ---
 key: ExtraAircraftLight
-summary: Extra brightness every aircraft is drawn with, as a fraction of normal brightness.
+summary: Makes all aircraft brighter than the ground, as a fraction of normal brightness.
+section: lighting#unit-brightness
 see_also: [ExtraUnitLight, ExtraInfantryLight]
 when_omitted:
   kind: value
   value: "0"
-  note: "A later file that declares `[AudioVisual]` without this key keeps only the whole part of the current value, so a value below `1` becomes `0`."
 ---
 
-`ExtraAircraftLight` draws every aircraft brighter by a flat amount. The value is a fraction of normal brightness, so `.2` adds a fifth of normal brightness. An aircraft is also drawn brighter the higher it flies; this amount is the same at every altitude, including on the ground.
+A negative value makes them darker.
 
-```ini title="rules.ini"
-[AudioVisual]
-ExtraAircraftLight=.2
-```
+This is a [resetting key](/formats/ini-syntax/#resetting-keys). Repeat it in every rules file or map that has the section `[AudioVisual]`, or it loses its decimals: `.2` becomes `0`.
 
-Only the aircraft's body takes the amount. Its shadow and anything drawn over the body do not.
-
-:::caution[Repeat this key wherever `[AudioVisual]` appears again]
-A later file that declares `[AudioVisual]` without this key resets it, even if that file sets only other keys in the section. Later files include `langrule.ini`, the Firestorm rules file, the multiplayer rules files and the scenario map.
-:::
+If the map has a [`Level`](/keys/level/#scope-scenarios-2), the brightness of aircraft also changes with their height.

@@ -1,33 +1,23 @@
 ---
 key: UseTransitions
-summary: Loads the hour file for a generated map's hour, whose triggers can change the map's lighting during play.
+summary: Changes the light on a random map during the match. Needs Firestorm.
+section: map-generation#time-of-day
 see_also: [Time, UseIonStorms, Biome]
 when_omitted:
   kind: value
   value: "no"
-  note: No hour file is loaded, and each start point gets the number of floodlights its hour gives.
+  note: The light doesn't change.
 ---
 
-With `UseTransitions=yes`, the generator loads the hour file for the hour [`Time`](/keys/time/) names. The flag does not change the map's ambient lighting; the triggers in that file do. [Map seed files](/formats/map-seed/) covers the section it is written in.
+To change how the light behaves, make your own version of the file for the time of day. The game only uses its triggers, tags and `[VariableNames]`. The triggers can change the brightness with [Set ambient light...](/mapping/actions/taction-set-ambient-light/).
 
-| `Time` | Hour file |
-| --- | --- |
-| `0` morning | `MORNING.INI` |
-| `1` afternoon | `DAY.INI` |
-| `2` dusk | `DUSK.INI` |
-| `3` night | `NIGHT.INI` |
+:::danger
+Each of these files needs a tag with the name `Light On/Off`, or the game can crash. The floodlights get this tag, so its trigger can switch them.
+:::
 
-```ini title="map seed file"
-[RandomMap]
-Time=1
-UseTransitions=yes
+```ini title="day.ini"
+[Tags]
+01000002=2,Light On/Off,01000001 ; tag for the floodlights, then its trigger
 ```
 
-The map takes two things from the hour file:
-
-- its trigger types and tag types, which are added to the map;
-- its local variables from `[VariableNames]`, which replace any the map already had.
-
-The flag also sets every start point's floodlight ring to four lights, whatever the hour; [Floodlights](/systems/map-generation/#floodlights) gives the placement conditions. Each light is attached to the tag type named `Light On/Off`, so the hour file's triggers can switch the lights. Define a tag type named `Light On/Off` in each hour file. Without it, each light gets a tag with no type, and the game can crash.
-
-Without the Firestorm addon, the flag is turned off before any map is built, whether it comes from a seed file or the dialog. The dialog shows its check box only with Firestorm, and its randomize button checks the box about half the time.
+Keep IDs unique across this file, `ion.ini` and any map file with [`RandomMap=yes`](/keys/randommap/). In such a map file, the game also replaces the local variables with the ones from the file for the time of day, even if that file has none.

@@ -12,11 +12,7 @@ const readRepositoryFile = (path) => readFileSync(resolve(repository, path), 'ut
 
 test('authored H3 headings use the shared subordinate scale and color', () => {
 	const css = readRepositoryFile('manual/site/src/styles/custom.css');
-	assert.match(css, /:root\s*{[^}]*--sl-text-h3:\s*1\.375rem;/s);
-	assert.match(
-		css,
-		/@media\s*\(min-width:\s*50em\)\s*{\s*:root\s*{[^}]*--sl-text-h3:\s*1\.625rem;/s,
-	);
+	assert.match(css, /:root:root\s*{[^}]*--sl-text-h3:\s*1\.125rem;/s);
 	assert.match(
 		css,
 		/\.sl-markdown-content\s+\.sl-heading-wrapper\.level-h3\s*>\s*h3\s*{[^}]*color:\s*var\(--ots-ink\);/s,

@@ -1,5 +1,5 @@
 ---
-title: Keep Goto Radar Event off the factory a unit leaves
+title: Fix Goto Radar Event jumping to a factory after each finished unit
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, dkeeton, Rampastring]
 ---
 
-Goto Radar Event no longer jumps to the factory that a finished vehicle, infantryman or aircraft has just left. Each one leaving used to move the place the command jumps to, replacing the attack or loss the player wanted to find. In a multiplayer game, another player's finished objects moved it as well, to that player's factory.
+After a unit had left its factory, the [Goto Radar Event](/commands/centeronradarevent/) hotkey moved the view to this factory instead of the last attack or loss. In multiplayer, this even happened with the units and factories of other players. Finished units no longer have an effect on it.
 
-dkeeton is credited for the ts-patches change this follows, and Rampastring for the same change in Vinifera.
+dkeeton is credited for the ts-patches change that this follows, and Rampastring for the same change in Vinifera.

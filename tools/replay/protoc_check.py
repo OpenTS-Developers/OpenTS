@@ -120,7 +120,7 @@ def has_unknown(name, msg):
 def check_body(protoc, name, body, label, failures, expect_text=True):
     code, out, err = protoc.run('decode', name, body)
     if code != 0:
-        failures.append('%s: protoc --decode=%s refused cncreplay bytes: %s' % (label, name, err.strip()))
+        failures.append('%s: protoc --decode=%s rejected cncreplay bytes: %s' % (label, name, err.strip()))
         return
     msg = c.decode_message(name, body)
     if c.encode_message(name, msg) != body:
@@ -138,7 +138,7 @@ def check_body(protoc, name, body, label, failures, expect_text=True):
         return
     code, enc, err = protoc.run('encode', name, text.encode('utf-8'))
     if code != 0:
-        failures.append('%s: protoc --encode refused the text form: %s' % (label, err.strip()))
+        failures.append('%s: protoc --encode rejected the text form: %s' % (label, err.strip()))
     elif enc != body:
         failures.append('%s: protoc --encode gives %s, cncreplay %s' % (label, enc.hex(), body.hex()))
 
@@ -170,7 +170,7 @@ def check_vectors(protoc, vectors, failures):
     return count
 
 
-def check_refusals(protoc, vectors, failures, notes):
+def check_rejections(protoc, vectors, failures, notes):
     """Malformed inputs: say what protoc does with them."""
     r = c.read_replay(_read(os.path.join(vectors, 'malformed_invalid_utf8.cncr')), check=False)
     body = [s for s in r.sections if s.tag == b'LNCH'][0].body
@@ -215,7 +215,7 @@ def check_narrowing(protoc, failures, notes):
         data = c.encode_varint(number << 3) + c.encode_varint(value)
         code, out, err = protoc.run('decode', name, data)
         if code != 0:
-            failures.append('narrowing %s: protoc --decode refused it: %s' % (label, err.strip()))
+            failures.append('narrowing %s: protoc --decode rejected it: %s' % (label, err.strip()))
             continue
         code, theirs, err = protoc.run('encode', name, out)
         mine = c.encode_message(name, c.decode_message(name, data))
@@ -289,7 +289,7 @@ def main(argv=None):
     failures, notes = [], []
     n_vec = check_vectors(protoc, args.vectors, failures)
     n_rand = check_random(protoc, args.samples, args.seed, failures)
-    check_refusals(protoc, args.vectors, failures, notes)
+    check_rejections(protoc, args.vectors, failures, notes)
     n_json = check_json(args.protoc, args.samples * 4, args.seed + 1, failures, notes)
     print('vector bodies: %d, random values: %d, JSON values: %d, protoc runs: %d'
           % (n_vec, n_rand, n_json, protoc.calls))

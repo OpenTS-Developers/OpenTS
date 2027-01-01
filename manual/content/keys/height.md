@@ -1,4 +1,4 @@
 ---
 key: Height
-summary: A structure's vertical extent, the number of cell rows a smudge covers, or a generated map's size index.
+summary: "Sets the height of a building's selection brackets, how many cells a smudge covers, or how large a random map is."
 ---

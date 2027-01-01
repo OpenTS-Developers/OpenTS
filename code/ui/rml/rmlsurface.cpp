@@ -40,6 +40,9 @@ UIRmlSurfaceElementClass::~UIRmlSurfaceElementClass(void)
 }
 
 
+/// <summary>
+/// The pixels are RGBA. If their number doesn't match the size, the element shows nothing.
+/// </summary>
 void UIRmlSurfaceElementClass::Set_Image(int width, int height, std::vector<std::uint8_t> pixels)
 {
 	if (width <= 0 || height <= 0 || pixels.size() != (std::size_t)width * (std::size_t)height * 4) {
@@ -102,6 +105,7 @@ void UIRmlSurfaceElementClass::Generate_Geometry(void)
 		return;
 	}
 
+	// Scale the picture here, because the renderer can blur it.
 	if (!Picture || DrawnWidth != width || DrawnHeight != height) {
 		std::vector<std::uint8_t> drawn;
 		if (!UI_Scale_RGBA_Nearest(std::span<std::uint8_t const>(Pixels.data(), Pixels.size()), Width, Height, width, height, drawn)) {
@@ -126,6 +130,9 @@ void UIRmlSurfaceElementClass::Generate_Geometry(void)
 }
 
 
+/// <summary>
+/// Call this after every Rml::Initialise.
+/// </summary>
 void UI_Register_Surface_Element(void)
 {
 	static Rml::ElementInstancerGeneric<UIRmlSurfaceElementClass> instancer;

@@ -1,5 +1,5 @@
 ---
-title: Ignore hostile aircraft landing reservations
+title: Fix aircraft of enemies blocking each other's landing places
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-An aircraft's landing destination now blocks another aircraft only when both belong to the same house, or their houses consider each other allied. Hostile and one-way-allied aircraft can no longer reserve a cell against one another by repeatedly assigning it as a destination. An aircraft that already occupies the cell remains a blocker.
+The destination of an aircraft now only blocks the cell for other aircraft of the same player, and for allied aircraft if the alliance is mutual. Before, enemies could prevent each other from landing by choosing the same cell again and again. An aircraft that is already in the cell still blocks it for everyone.

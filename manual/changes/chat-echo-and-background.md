@@ -1,5 +1,5 @@
 ---
-title: Show your own chat line and draw a background behind the message list
+title: Players see their own chat messages, and messages have a background
 category: feature
 release: 0.2.0
 targets:
@@ -9,6 +9,8 @@ targets:
 credit: [ZivDero, Iran, dkeeton, CCHyper, tomsons26]
 ---
 
-Each chat line you send now appears in your own message list as you send it, with the same name and tag its recipients see. `TextBackgroundColor` under `[Options]` in `sun.ini` sets the palette color drawn behind the text of the message list and of the line being typed. A line used to read `Name:text` and now reads `Name: text`, with a space after the colon.
+In multiplayer, players now see each [message](/systems/chat/) that they send in the same form as the recipients see it. There is now a space after the name: `Name: text`, not `Name:text`.
 
-Iran wrote the echo, adapted from his Red Alert code; dkeeton wrote the message background; CCHyper and tomsons26 are credited for the Vinifera versions of both.
+The messages at the top of the screen, and the one that the player is typing, now have a background. [`TextBackgroundColor`](/keys/textbackgroundcolor/) in `[Options]` of `sun.ini` sets its color, as a number in the palette.
+
+Iran adapted the code from Red Alert to show players their own messages. dkeeton wrote the background. CCHyper and tomsons26 are credited for the Vinifera versions of both.

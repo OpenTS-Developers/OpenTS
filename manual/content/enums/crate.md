@@ -2,32 +2,34 @@
 enum_id: CrateType
 slug: crate
 title: Crate result
-summary: Random crate outcomes referenced by crate-control settings.
+summary: What a crate can give, such as money, a vehicle or an explosion.
 representation: token
 bindings:
   key_value_types: [cratetype]
   scripting_parameter_types: []
 source_files: [code/crate.hh, code/const.cpp, code/rules.cpp]
 values:
-  - { constant: CRATE_MONEY, value: 0, input: "Money", meaning: "Award money." }
-  - { constant: CRATE_UNIT, value: 1, input: "Unit", meaning: "Create a vehicle." }
-  - { constant: CRATE_HEAL_BASE, value: 2, input: "HealBase", meaning: "Restore every object of the collector's house to maximum strength." }
-  - { constant: CRATE_CLOAK, value: 3, input: "Cloak", meaning: "Let nearby objects cloak." }
-  - { constant: CRATE_EXPLOSION, value: 4, input: "Explosion", meaning: "Damage the collector and scatter explosions around the crate." }
-  - { constant: CRATE_NAPALM, value: 5, input: "Napalm", meaning: "Create a napalm blast." }
-  - { constant: CRATE_SQUAD, value: 6, input: "Squad", meaning: "Always becomes the Money result." }
-  - { constant: CRATE_DARKNESS, value: 7, input: "Darkness", meaning: "Shroud the whole map again for the player of the collector's house. No effect for a computer house." }
-  - { constant: CRATE_REVEAL, value: 8, input: "Reveal", meaning: "Reveal the whole map to the player of the collector's house. No effect for a computer house." }
-  - { constant: CRATE_ARMOR, value: 9, input: "Armor", meaning: "Improve the armor of nearby objects." }
-  - { constant: CRATE_SPEED, value: 10, input: "Speed", meaning: "Improve the speed of nearby objects." }
-  - { constant: CRATE_FIREPOWER, value: 11, input: "Firepower", meaning: "Improve the firepower of nearby objects." }
-  - { constant: CRATE_ICBM, value: 12, input: "ICBM", meaning: "Grant the collector's house a one-time superweapon, unless it already holds that weapon." }
-  - { constant: CRATE_INVULN, value: 13, input: "Invulnerability", meaning: "No effect beyond using up the crate and playing its animation." }
-  - { constant: CRATE_VETERAN, value: 14, input: "Veteran", meaning: "Promote nearby objects." }
-  - { constant: CRATE_ION_STORM, value: 15, input: "IonStorm", meaning: "No effect beyond using up the crate and playing its animation." }
-  - { constant: CRATE_GAS, value: 16, input: "Gas", meaning: "Damage the crate's cell and its neighbors with gas." }
-  - { constant: CRATE_TIBERIUM, value: 17, input: "Tiberium", meaning: "Scatter Tiberium around the crate." }
-  - { constant: CRATE_POD, value: 18, input: "Pod", meaning: "No effect beyond using up the crate and playing its animation." }
+  - { constant: CRATE_MONEY, value: 0, input: "Money", meaning: "Money." }
+  - { constant: CRATE_UNIT, value: 1, input: "Unit", meaning: "A vehicle." }
+  - { constant: CRATE_HEAL_BASE, value: 2, input: "HealBase", meaning: "Full health for all units and buildings of the player." }
+  - { constant: CRATE_CLOAK, value: 3, input: "Cloak", meaning: "Units and buildings near the crate can cloak from now on." }
+  - { constant: CRATE_EXPLOSION, value: 4, input: "Explosion", meaning: "Damages the unit that picks up the crate, and explodes 5 times near the crate." }
+  - { constant: CRATE_NAPALM, value: 5, input: "Napalm", meaning: "Damages the unit that picks up the crate, and explodes once next to it." }
+  - { constant: CRATE_SQUAD, value: 6, input: "Squad", meaning: "The same as `Money`." }
+  - { constant: CRATE_DARKNESS, value: 7, input: "Darkness", meaning: "Covers the whole map with shroud again for the player. Has no effect for the AI." }
+  - { constant: CRATE_REVEAL, value: 8, input: "Reveal", meaning: "Reveals the whole map for the player. Has no effect for the AI." }
+  - { constant: CRATE_ARMOR, value: 9, input: "Armor", meaning: "Units and buildings near the crate take less damage." }
+  - { constant: CRATE_SPEED, value: 10, input: "Speed", meaning: "Infantry and vehicles near the crate move faster." }
+  - { constant: CRATE_FIREPOWER, value: 11, input: "Firepower", meaning: "Units and buildings near the crate do more damage." }
+  - { constant: CRATE_ICBM, value: 12, input: "ICBM", meaning: "A missile superweapon that can be used once." }
+  - { constant: CRATE_INVULN, value: 13, input: "Invulnerability", meaning: "Has no effect." }
+  - { constant: CRATE_VETERAN, value: 14, input: "Veteran", meaning: "Promotes units and buildings near the crate." }
+  - { constant: CRATE_ION_STORM, value: 15, input: "IonStorm", meaning: "Has no effect." }
+  - { constant: CRATE_GAS, value: 16, input: "Gas", meaning: "Gas that does damage in the cell of the crate and the 8 cells around it." }
+  - { constant: CRATE_TIBERIUM, value: 17, input: "Tiberium", meaning: "Tiberium on and around the crate." }
+  - { constant: CRATE_POD, value: 18, input: "Pod", meaning: "Has no effect." }
 ---
 
-These names are the keys of the `[Powerups]` section, which [Crate powerups](/formats/powerups/) covers. The list is fixed, and a mod cannot add a result. [Crates](/systems/crates/) covers how a result is drawn and what each one does.
+You can't add new types. In missions, [`WoodCrate`](/keys/woodcrate/), [`SilverCrate`](/keys/silvercrate/) and [`WaterCrate`](/keys/watercrate/) set one of these types for each crate overlay. In skirmish and multiplayer, [`[Powerups]`](/formats/powerups/) sets how often each type appears.
+
+Some types use a number from `[Powerups]`, such as the damage of an explosion. The table under [Contents](/systems/crates/#contents) explains it for each type.

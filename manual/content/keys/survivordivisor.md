@@ -1,5 +1,5 @@
 ---
 key: SurvivorDivisor
-summary: The divisor applied to a structure's cost when its number of survivors is worked out.
+summary: Sets how many infantry units get out of destroyed or sold buildings. Higher means fewer.
 see_also: ["system:capture", SurvivorRate, Crewed]
 ---

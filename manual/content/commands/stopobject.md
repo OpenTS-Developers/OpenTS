@@ -2,17 +2,15 @@
 command_id: StopObject
 ---
 
-Stops each selected object that the player can move or fire. The object drops its destination, its target and any waypoints still queued. Every object except an aircraft is also put on guard where it stands, whatever order it had. An aircraft keeps its current order. As a result:
+The selected units stop, abandon their target and forget all queued moves. They also leave their [waypoint path](/systems/waypoint-paths/#following-a-path). All except aircraft then switch to the [`Guard`](/systems/target-selection/#guarding) mission, so most of them still fire at enemies in range.
 
-- a unit on area guard no longer walks back to its guard spot;
-- a hunting unit stops looking for targets across the map;
-- a harvester stops working;
-- a transport that is unloading keeps the passengers still aboard.
+This also ends what they were doing before:
 
-A vehicle that has already started turning to deploy still deploys.
+- **Harvesters** stop harvesting. To send them back to work, use the [Guard Object](/commands/guardobject/) hotkey. A harvester that is unloading at a refinery ignores Stop Object.
+- **Vehicles that carry passengers** stop unloading and keep the rest. Aircraft don't stop.
+- **Units on [`Area Guard`](/systems/target-selection/#area-guard)** no longer return to the place that they guarded.
+- **Units waiting for a service depot, hospital or armory** no longer wait.
 
-Three kinds of object ignore the command:
+Armed buildings abandon their target too, but can choose the same one again.
 
-- an object docked at a structure, such as a harvester unloading at a refinery;
-- a structure being built or sold;
-- an object that is not on a bridge or ramp and whose cell is hidden on screen behind higher ground in front of it.
+A vehicle that is already turning to deploy still deploys. A move order can stop it.

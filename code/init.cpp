@@ -24,34 +24,6 @@
  *                                                                                             *
  *                   Start Date : January 20, 1992                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Anim_Init -- Initialize the VQ animation control structure.                               *
- *   Bootstrap -- Perform the initial bootstrap procedure.                                     *
- *   Calculate_CRC -- Calculates a one-way hash from a data block.                             *
- *   Init_Authorization -- Verifies that the player is authorized to play the game.            *
- *   Init_Bootstrap_Mixfiles -- Registers and caches any mixfiles needed for bootstrapping.    *
- *   Init_Bulk_Data -- Initialize the time-consuming mixfile caching.                          *
- *   Init_CDROM_Access -- Initialize the CD-ROM access handler.                                *
- *   Init_Color_Remaps -- Initialize the text remap tables.                                    *
- *   Init_Expansion_Files -- Fetch any override expansion mixfiles.                            *
- *   Init_Fonts -- Initialize all the game font pointers.                                      *
- *   Init_Game -- Main game initialization routine.                                            *
- *   Init_Heaps -- Initialize the game heaps and buffers.                                      *
- *   Init_Keys -- Initialize the cryptographic keys.                                           *
- *   Init_Mouse -- Initialize the mouse system.                                                *
- *   Init_One_Time_Systems -- Initialize internal pointers to the bulk data.                   *
- *   Init_Random -- Initializes the random-number generator                                    *
- *   Init_Secondary_Mixfiles -- Register and cache secondary mixfiles.                         *
- *   Load_Recording_Values -- Loads recording values from recording file                       *
- *   Load_Title_Page -- Load the background art for the title page.                            *
- *   Obfuscate -- Sufficiently transform parameter to thwart casual hackers.                   *
- *   Parse_Command_Line -- Parses the command line parameters.                                 *
- *   Parse_INI_File -- Parses CONQUER.INI for special options                                  *
- *   Play_Intro -- plays the introduction & logo movies                                        *
- *   Save_Recording_Values -- Saves recording values to a recording file                       *
- *   Select_Game -- The game's main menu                                                       *
- *   Load_Prolog_Page -- Loads the special pre-prolog "please wait" page.                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -118,7 +90,7 @@
 #include "gamedlg.h"
 #include "getcpu.h"
 #include "globals.h"
-#include "headless.h"
+#include "goptions.h"
 #include "houstype.h"
 #include "incdec.h"
 #include "infatype.h"
@@ -130,13 +102,14 @@
 #include "keyboard.h"
 #include "language/language.h"
 #include "laser.h"
-#include "launcher.h"
+#include "launch/headless.h"
+#include "launch/launcher.h"
 #include "light.h"
 #include "lightcon.h"
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainopt.h"
-#include "mapcapture.h"
+#include "mapsel.h"
 #include "misc.h"
 #include "mixfile.h"
 #include "mono.h"
@@ -155,10 +128,10 @@
 #include "ownrdraw.h"
 #include "partsys.h"
 #include "png.h"
-#include "queue.h"
 #include "ramfile.h"
 #include "revent.h"
 #include "rndstraw.h"
+#include "replay/replayplayback.h"
 #include "rules.h"
 #include "saveload.h"
 #include "savemgr.h"
@@ -174,6 +147,7 @@
 #include "stimer.h"
 #include "tactical.h"
 #include "tag.h"
+#include "target.h"
 #include "team.h"
 #include "techno.h"
 #include "terrain.h"
@@ -186,6 +160,7 @@
 #include "ui/screens/campaign/uicampaign.h"
 #include "ui/screens/diplomacy/uidiplomacy.h"
 #include "ui/screens/menu/uimenu.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/screens/version/uiversion.h"
 #include "ui/uienginehost.h"
 #include "uicontrol.h"
@@ -261,10 +236,11 @@ static void Init_Threads(void);
 void Draw_Version_Text(Surface * surface);
 void Version_Dialog(void);
 
+// Codes that the player types in the main menu.
 struct CheatEntryStruct {
 	bool * State;
 	char const * CheatString;
-	char const * VersionSuffix;	/// Suffix appended to version string
+	char const * VersionSuffix;
 	bool IsAllowedInMP;
 };
 
@@ -279,15 +255,7 @@ static void Cheat_Version_Suffix(char * string);
 
 
 
-/// <summary>
-/// Reads a base game file and the expansion's counterpart into one database.
-/// The expansion's file is read over the base one, and either file on its own is enough, so a
-/// deployment may ship the content in whichever of the two it belongs in.
-/// </summary>
-/// <param name="ini">The database both files are read into.</param>
-/// <param name="basename">The name of the base game's file.</param>
-/// <param name="expansion">The name of the expansion's file.</param>
-/// <returns>bool; Was either file read?</returns>
+// Returns true if at least one of the two files was loaded.
 static bool Read_INI_And_Expansion(CCINIClass & ini, char const * basename, char const * expansion)
 {
 	char const * const names[] = {basename, expansion};
@@ -344,10 +312,6 @@ int Init_Game(int , char * [])
 		return(-1);
 	}
 
-	/*
-	**	Allocate the benchmark tracking objects in debug builds; no runtime capability check
-	**	is needed since the supported minimum hardware always qualifies.
-	*/
 #ifdef _DEBUG
 	DebugString("Creating benchmarks\n");
 	Benches = new Benchmark [BENCH_COUNT];
@@ -422,7 +386,7 @@ int Init_Game(int , char * [])
 	/*
 	**	Play the startup animation.
 	*/
-	if (!Launch::Replaces_Menu()) {
+	if (!Launcher.Replaces_Menu()) {
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -505,10 +469,8 @@ int Init_Game(int , char * [])
 		return(-1);
 	}
 
-	// A map names its theater before anything else about it is read.
 	Prepare_Theater_Roster();
 
-	// A score's Side= names a side the rules declare, so the roster is built before the scores are read.
 	Prepare_Side_Roster();
 
 	DebugString("Reading %s\n", DeploymentConfig.ThemeFile.c_str());
@@ -559,7 +521,6 @@ int Init_Game(int , char * [])
 	DebugString("Init Commands\n");
 	Init_Commands();
 
-	// The briefing and the credits draw with the owner-draw art, colors and blend masks.
 	OwnerDraw::Prepare_Resources();
 
 	DebugString("Game Init Completed.\n");
@@ -569,9 +530,7 @@ int Init_Game(int , char * [])
 
 
 /// <summary>
-/// Reads the campaign definitions out of the battle control files.
-/// This routine gathers every battle file it can find, along with the expansion's own,
-/// so that added campaigns show up in the list beside the ones that shipped.
+/// You can call this again. Campaigns that already exist are updated.
 /// </summary>
 void Init_Campaigns(void)
 {
@@ -615,11 +574,8 @@ void Init_Campaigns(void)
 
 
 /// <summary>
-/// Reads the theaters the rules declare, once, before anything can mount one.
-/// A theater list replaces the two theaters Tiberian Sun hard-coded rather than adding to
-/// them, so a rules file may drop or reorder them; a list naming none leaves those two.
-/// Firestorm's theaters are read whenever its rules are installed, not only when its addon
-/// is enabled, because a theater's position must not move between games.
+/// Call this before you load a map. The theaters of Firestorm are added even if Firestorm isn't
+/// enabled, so that the numbers of the theaters are always the same.
 /// </summary>
 void Prepare_Theater_Roster(void)
 {
@@ -629,6 +585,7 @@ void Prepare_Theater_Roster(void)
 		declared |= Rule->Do_Theaters(FSRuleINI);
 	}
 
+	// Without a list, there are only the two theaters of the original game.
 	if (!declared) {
 		TheaterClass::One_Time();
 	}
@@ -646,8 +603,8 @@ void Prepare_Theater_Roster(void)
 
 
 /// <summary>
-/// Reads the countries and the sides they belong to from the rules, so a house's side is
-/// known before anything asks for it.
+/// Creates the countries and sides from the rules. Call this before you use the side of a house or
+/// load the music.
 /// </summary>
 void Prepare_Side_Roster(void)
 {
@@ -661,12 +618,19 @@ void Prepare_Side_Roster(void)
 
 
 /// <summary>
-/// Can this campaign be played with the addons that are enabled?
-/// A base game campaign is offered only when no addon is running, and an addon's own
-/// campaign only when that particular addon is running.
+/// Call this before every new game.
 /// </summary>
-/// <param name="campaign">The campaign to be tested.</param>
-/// <returns>bool; Is the campaign available for the player to select?</returns>
+void Reset_Match_State(void)
+{
+	SaveManager.Reset_Multiplayer_Save_State();
+	EventClass::Reset_Announcements();
+	Session.Reset_Departures();
+}
+
+
+/// <summary>
+/// The campaigns of the base game aren't available while an addon is enabled.
+/// </summary>
 bool Campaign_Available(CampaignClass * campaign)
 {
 	if (Addon_Enabled(ADDON_ANY) == true) {
@@ -674,7 +638,6 @@ bool Campaign_Available(CampaignClass * campaign)
 		if (addon == ADDON_BASE_GAME) {
 			return(false);
 		}
-		// Addon_Enabled takes only ADDON_ANY or a real addon, so a campaign with any other number is never listed.
 		if (addon >= ADDON_ANY && addon < ADDON_COUNT && Addon_Enabled((AddonType)addon)) {
 			return(true);
 		}
@@ -689,12 +652,6 @@ bool Campaign_Available(CampaignClass * campaign)
 }
 
 
-/// <summary>
-/// Asks the player which campaign to play.
-/// This routine reads the campaign list first if that has not already happened, and then
-/// runs the campaign dialog until the player either commits or backs out.
-/// </summary>
-/// <returns>Returns with the campaign chosen, or CAMPAIGN_NONE if the player backed out.</returns>
 static CampaignType Choose_Campaign(void)
 {
 	if (Campaigns.Count() == 0) {
@@ -710,13 +667,6 @@ static CampaignType Choose_Campaign(void)
 }
 
 
-/// <summary>
-/// Loads the rules and the art control files.
-/// This routine loads the configured rules file, then the art, expansion, multiplayer, AI and
-/// language override files, and seeds the multiplayer defaults from the rules just read. The
-/// addon is chosen later, so the multiplayer expansion file cannot seed them.
-/// </summary>
-/// <returns>bool; Were the rules loaded successfully?</returns>
 static bool Init_Rules(void)
 {
 	CCINIClass * rules = new CCINIClass;
@@ -748,8 +698,6 @@ static bool Init_Rules(void)
 		}
 	}
 
-	// Unlike the expansion rules above, an unreadable multiplayer file is not fatal; the game
-	// starts without that layer.
 	CCFileClass rules_mp_file(DeploymentConfig.MultiplayerRulesFile.c_str());
 
 	if (rules_mp_file.Is_Available() == true) {
@@ -792,13 +740,12 @@ static bool Init_Rules(void)
 	if (lang_file.Is_Available() == true) {
 		CCINIClass lang_ini;
 
-		if (lang_ini.Load(lang_file, true) > 1) {
-			return(false);
-		}
+		lang_ini.Load(lang_file, false);
 
 		Rule->Addition(lang_ini);
 	}
 
+	// Each scenario starts again from these values.
 	Rule->Set_Baseline();
 
 	CCFileClass ai_file(DeploymentConfig.AIFile.c_str());
@@ -842,13 +789,12 @@ bool Select_Game(bool )
 
 	static int protocol = -1;
 
-	/// RA2 calls this here, bugfix?
 	//Theme.Play_Song(Fetch_Main_Menu_Theme());
 
 	Show_Mouse();
 
 restart:
-	// A scenario that failed to start returns here with its side's archives still searched first.
+	// We come back here if a scenario couldn't be loaded.
 	Prep_For_No_Side();
 
 	gameloaded = false;
@@ -873,14 +819,14 @@ restart:
 	Session.ObiWan = false;
 	Session.AIOnly = false;
 
-	// Game options start from their defaults; only the launch switches are kept for the next game.
 	bool const from_install = Special.IsFromInstall;
 	Special.Init();
 	Special.IsFromInstall = from_install;
 	Special.IsInert = Debug_Inert;
 	Special.IsSpeedBuild = Debug_SpeedBuild;
 
-	// Only a launch file or a save sets these, so a menu game must not keep a loaded save's values.
+	// These options aren't in the menus. The last game can have set them from a launch file or a
+	// saved game.
 	Session.Options.CoachMode = false;
 	Session.Options.AITakeover = true;
 	Session.Options.BuildOffAlly = false;
@@ -890,7 +836,7 @@ restart:
 	Session.Options.SharedControl = false;
 	Session.Options.PlayMovies = false;
 
-	// A new game must not read an earlier game's copy of a scenario file with the same name.
+	// Otherwise, a map with the same name would be loaded from this copy.
 	Scen->SourceFile.Clear();
 #ifdef _DEBUG
 	Debug_Unshroud = false;
@@ -940,22 +886,16 @@ restart:
 	*/
 	if (!Debug_Map) {
 
-		if (Headless::Is_Active()) {
-			Headless::Run();
-			return(false);
-		}
-
 		/*
 		**	Menu selection processing loop
 		*/
-		Theme.Play_Song(Fetch_Main_Menu_Theme());
+		if (!Headless::Is_Active()) {
+			Theme.Play_Song(Fetch_Main_Menu_Theme());
+		}
 
-		/*
-		 * A launch replaces the menu once. An ended match or a refusal answers false, so the
-		 * process exits and the client sees it go.
-		 */
-		if (Launch::Is_Game_Requested()) {
-			if (!Launch::Prepare(gameloaded)) {
+		// Returning false closes the game.
+		if (Launcher.Replaces_Menu()) {
+			if (!Launcher.Start(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -995,9 +935,6 @@ restart:
 					process = false;
 					break;
 
-				/*
-				 * SEL_CAMPAIGN_GAME: Play the game
-				 */
 				case SEL_CAMPAIGN_GAME: {
 					new (&Environment) EnvironmentClass;
 
@@ -1088,9 +1025,6 @@ restart:
 							process = false;
 							break;
 
-						/*
-						**	Network: start a new local network game.
-						*/
 						case GAME_IPX: {
 							Cheat_Disable();
 							Session.Read_MultiPlayer_Settings();
@@ -1195,14 +1129,16 @@ restart:
 	**	Don't carry stray keystrokes into game.
 	*/
 	Keyboard->Clear();
-	SaveManager.Reset_Multiplayer_Save_State();
-	EventClass::Reset_Announcements();
-	Session.Reset_Departures();
+	Reset_Match_State();
 
 	/*
 	**	Initialize the random number generator(s)
 	*/
-	Init_Random();
+	if (gameloaded || Session.LoadGame) {
+		Init_Random();
+	} else {
+		Seed_And_Draw_Players();
+	}
 
 	/*
 	**	Load the scenario.
@@ -1223,26 +1159,19 @@ restart:
 
 		Show_Mouse();
 
-		// The random countries and colors come from the seed Init_Random set.
-		if (Session.Type != GAME_NORMAL) {
-			Draw_Player_Choices();
-			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
-		}
-
-		// The menu sets the difficulty pair on every path but a client launch, which chose it.
-		if (!Launch::Is_Active()) {
+		// A launched game already has its difficulty.
+		if (!Launcher.Has_Started()) {
 			Session.CampaignDifficulty = (DiffType)Options.Difficulty;
 			Session.CampaignCDifficulty = (DiffType)(DIFF_COUNT - 1 - Options.Difficulty);
 		}
 
-		// A campaign from the menu plays at the player's speed setting; every other game was
-		// given its speed when it was set up.
-		if (Session.Type == GAME_NORMAL && !Launch::Is_Active()) {
+		// All other games already have their speed.
+		if (Session.Type == GAME_NORMAL && !Launcher.Has_Started()) {
 			Session.Options.GameSpeed = Options.GameSpeed;
 		}
 
-		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launch::Is_Active()) {
-			if (!Start_Scenario(Scen->ScenarioName, true, Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
+		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launcher.Has_Started()) {
+			if (!Start_Scenario(Scen->ScenarioName, true, Launcher.Has_Started() ? Scen->Campaign : CAMPAIGN_NONE)) {
 				if (Debug_Map) {
 					return(false);
 				} else {
@@ -1259,14 +1188,20 @@ restart:
 			}
 		}
 
-		// The mission read clears these, so a launch file's carried-over flags are set after it.
-		if (Launch::Is_Active() && Session.Type == GAME_NORMAL) {
+		// Loading the mission has reset the global variables, so set those from the launch file
+		// now.
+		if (Launcher.Has_Started() && Session.Type == GAME_NORMAL) {
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
+
+			// A launch file can start any mission of a campaign. Restarting it uses Environment.
+			Scen->Stage = Map_Select_Stage(Scen);
+			Environment.Stage = Scen->Stage;
+			DebugString("[Launch] The campaign continues from stage %d.\n", Scen->Stage);
 		}
 
-		Launch::Scenario_Started();
+		Launcher.On_Scenario_Started();
 
 		if (Special.IsFromInstall == true) {
 			Show_Mouse();
@@ -1278,9 +1213,10 @@ restart:
 	DebugString("IsTGrowth = %d\n", Special.IsTGrowth);
 	DebugString("IsTSpread = %d\n", Special.IsTSpread);
 
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	// A replay has no connections, and this would delete the saves of the last match.
+	if (Session.Is_Connected()) {
 		Session.Create_Connections();
-		Launch::Announce_Master();
+		Launcher.Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
 
 		if (Session.Type == GAME_IPX) {
@@ -1424,7 +1360,6 @@ bool Parse_Command_Line(int argc, char * argv[])
 		char arg_string[512];
 		char * string = arg_string;		// Pointer to argument.
 
-		// Quotes are dropped on the way in so a quoted argument matches like an unquoted one.
 		char * dest = arg_string;
 		for (char * src = argv[index]; *src != '\0' && dest < &arg_string[sizeof(arg_string) - 1]; src++) {
 			if (*src != '"') {
@@ -1433,8 +1368,6 @@ bool Parse_Command_Line(int argc, char * argv[])
 		}
 		*dest = '\0';
 
-		// Matching is done on an upper case copy, so that an option carrying a directory
-		// can still take it in the case it was written.
 		char original[512];
 		strcpy(original, arg_string);
 		strupr(string);
@@ -1514,38 +1447,12 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		// Launch::Read_Request reads the file once every switch is parsed.
-		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
-			Launch::Request_File(&original[strlen("-LAUNCH=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
-			Launch::Note_Switch("-CAPTUREMAP=");
-			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
-			Launch::Note_Switch("-CAPTUREOUT=");
-			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
-			Launch::Note_Switch("-CAPTURE=");
-			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
-			continue;
-		}
-
-		// A client asking the game to launch what SPAWN.INI describes.
-		if (stricmp(string, "-SPAWN") == 0) {
-			Launch::Request_Spawn_File();
+		// This only stores the option. Launcher.Read_Request uses it later.
+		if (Launcher.Parse_Switch(original)) {
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
-			Launch::Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1576,27 +1483,16 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		/*
-		 * Arms a deliberate fault; the mode decides where it is raised later.
-		 */
 		if (strnicmp(string, "-EXCEPTIONTEST=", strlen("-EXCEPTIONTEST=")) == 0) {
 			Exception_Set_Test_Mode(string + strlen("-EXCEPTIONTEST="));
 			continue;
 		}
 
-		/*
-		 * Arms one deliberate checksum mismatch, so that the out-of-sync path can be
-		 * exercised without waiting for a real desynchronization.
-		 */
 		if (strnicmp(string, "-DESYNCTEST=", strlen("-DESYNCTEST=")) == 0) {
 			Session.ForceDesyncFrame = atoi(string + strlen("-DESYNCTEST="));
 			continue;
 		}
 
-		// Seen in every build so that -LAUNCH= can refuse it; only a Debug build takes the seed.
-		if (strstr(string, "-SEED")) {
-			Launch::Note_Switch("-SEED");
-		}
 #ifdef _DEBUG
 		/*
 		**	Specify the random number seed (for debugging)
@@ -1652,11 +1548,8 @@ bool Parse_Command_Line(int argc, char * argv[])
 						break;
 #endif
 
-					/*
-					 * Enable debug output to a console.
-					 */
+					// Debug_Init has already opened the console.
 					case 'C':
-						/* Argument already processed by dbgprint module. */
 						break;
 
 					/*
@@ -1679,98 +1572,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 	}
-	return(Launch::Read_Request());
-}
-
-
-/***************************************************************************
- * Init_Random -- Initializes the random-number generator                  *
- *                                                                         *
- * INPUT:                                                                  *
- *      none.                                                              *
- *                                                                         *
- * OUTPUT:                                                                 *
- *      none.                                                              *
- *                                                                         *
- * WARNINGS:                                                               *
- *      none.                                                              *
- *                                                                         *
- * HISTORY:                                                                *
- *   12/04/1995 BRR : Created.                                             *
- *=========================================================================*/
-void Init_Random(void)
-{
-	DebugString("Init random number\n");
-	/*
-	**	Do nothing if we've loaded a multiplayer game; the random number
-	**	generator is initialized by loading the game.
-	*/
-	if (Session.LoadGame) {
-		return;
-	}
-
-	/*
-	**	Initialize the random number Seed.  For multiplayer, this will have been done
-	**	in the connection dialogs.  For single-player games, init the Seed to a
-	**	random value.
-	*/
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
-
-	#ifdef WIN32
-		/*
-		**	Gather some "random" bits from the system timer. Actually, only the
-		**	low order millisecond bits are secure. The other bits could be
-		**	easily guessed from the system clock (most clocks are fairly accurate
-		**	and thus predictable).
-		*/
-		SYSTEMTIME t;
-		GetSystemTime(&t);
-		CryptRandom.Seed_Byte(t.wMilliseconds);
-		CryptRandom.Seed_Bit(t.wSecond);
-		CryptRandom.Seed_Bit(t.wSecond>>1);
-		CryptRandom.Seed_Bit(t.wSecond>>2);
-		CryptRandom.Seed_Bit(t.wSecond>>3);
-		CryptRandom.Seed_Bit(t.wSecond>>4);
-		CryptRandom.Seed_Bit(t.wMinute);
-		CryptRandom.Seed_Bit(t.wMinute>>1);
-		CryptRandom.Seed_Bit(t.wMinute>>2);
-		CryptRandom.Seed_Bit(t.wMinute>>3);
-		CryptRandom.Seed_Bit(t.wMinute>>4);
-		CryptRandom.Seed_Bit(t.wHour);
-		CryptRandom.Seed_Bit(t.wDay);
-		CryptRandom.Seed_Bit(t.wDayOfWeek);
-		CryptRandom.Seed_Bit(t.wMonth);
-		CryptRandom.Seed_Bit(t.wYear);
-	#else
-
-		/*
-		**	Gather some "random" bits from the DOS mode timer.
-		*/
-		struct timeb t;
-		ftime(&t);
-		CryptRandom.Seed_Byte(t.millitm);
-		CryptRandom.Seed_Byte(t.time);
-	#endif
-
-		/*
-		**	Set the optional user-specified seed
-		*/
-		if (CustomSeed) {
-			Seed = int(*CustomSeed);
-		} else {
-			CryptRandom.Get(&Seed, sizeof(Seed));
-			Seed = GetTickCount();
-			//srand(time(NULL));
-			//Seed = rand();
-		}
-	}
-
-	/*
-	**	Initialize the random-number generators
-	*/
-	DebugString("Seed is %08x\n", Seed);
-	Scen->RandomNumber = Seed;
-	NonCriticalRandomNumber = Seed;
+	return(Launcher.Read_Request());
 }
 
 
@@ -2034,13 +1836,6 @@ static bool Init_Fonts(void)
 }
 
 
-/// <summary>
-/// Mounts a named expansion mixfile straight off the disk.
-/// The archive must be a loose file. Unlike its cached counterpart, this routine will not
-/// find one that is buried inside another mixfile.
-/// </summary>
-/// <param name="name">The filename of the mixfile to mount.</param>
-/// <returns>bool; Was the mixfile found and mounted?</returns>
 static bool Add_Raw_Expansion_Mix(const char *name)
 {
 	if (RawFileClass(name).Is_Available()) {
@@ -2054,13 +1849,6 @@ static bool Add_Raw_Expansion_Mix(const char *name)
 }
 
 
-/// <summary>
-/// Mounts a named expansion mixfile and caches its contents.
-/// The archive is looked for through the game's own file system, so it may itself be
-/// buried inside another mixfile.
-/// </summary>
-/// <param name="name">The filename of the mixfile to mount.</param>
-/// <returns>bool; Was the mixfile found and mounted?</returns>
 static bool Add_CC_Expansion_Mix(const char *name)
 {
 	if (CCFileClass(name).Is_Available()) {
@@ -2075,11 +1863,6 @@ static bool Add_CC_Expansion_Mix(const char *name)
 }
 
 
-/// <summary>
-/// Mounts the numbered expansion mixfiles.
-/// This routine brings in the loose expansion archives and the cached ones, which is how
-/// added content gets to override what the game ships with.
-/// </summary>
 static void Init_Expand_Mixfiles(void)
 {
 	int index;
@@ -2088,8 +1871,7 @@ static void Init_Expand_Mixfiles(void)
 
 	for (index = 99; index >= 0; index--) {
 		sprintf(name, "EXPAND%02d.MIX", index);
-		// Searched for as a loose file wherever the game's files are kept, but never
-		// inside another archive.
+		// Only loose files. The ECACHE files can be inside another archive.
 		if (CDFileClass(name).Is_Available()) {
 			expand = new MFCD(name, &FastKey);
 
@@ -2111,17 +1893,10 @@ static void Init_Expand_Mixfiles(void)
 }
 
 
-/// <summary>
-/// Mounts the patch mixfiles.
-/// This routine brings in the patch archives, which is how a released fix replaces files
-/// that the game already shipped with.
-/// </summary>
 static void Init_Patch_Mixfiles(void)
 {
 	MFCD * expand;
 
-	// As with the expansion archives, found loose in any of the game's folders but never
-	// inside another archive.
 	if (CDFileClass("PATCH.MIX").Is_Available()) {
 		expand = new MFCD("PATCH.MIX", &FastKey);
 
@@ -2141,11 +1916,7 @@ static void Init_Patch_Mixfiles(void)
 }
 
 
-/// <summary>
-/// Reads a palette out of the mounted archives and expands it to the game's color range.
-/// </summary>
-/// <param name="palette">The palette to fill, left unchanged if the file is not there.</param>
-/// <param name="name">The palette file to read.</param>
+// The file has 6 bits per color, the palette 8.
 static void Read_Palette(PaletteClass & palette, char const * name)
 {
 	void const * data = MFCD::Retrieve(name);
@@ -2253,16 +2024,12 @@ static bool Init_Secondary_Mixfiles(void)
 	MFCD * mix;
 
 	{
-		// The map and multiplayer archives are not required. A deployment may keep the maps
-		// and the multiplayer content loose or in archives of its own.
 		std::vector<std::string> const maps = Search_Files("MAPS*.MIX");
 
 		for (unsigned int index = 0; index < maps.size(); index++) {
 			char const * found = maps[index].c_str();
 			DebugStringNoPrefix(" %s", found);
 
-			// The first archive found is the game's own; the rest are whatever else is
-			// installed alongside it.
 			if (index == 0) {
 				MapsMix = new MFCD(found, &FastKey);
 				continue;
@@ -2409,9 +2176,7 @@ static bool Bootstrap(void)
 //	SystemStrings = (char const *)MFCD::Retrieve("CONQUER.ENG");
 //	DebugStrings = (char const *)MFCD::Retrieve("DEBUG.ENG");
 
-	/*
-	 * House specific scheme palette initialization.
-	 */
+	// Load the palettes.
 	Read_Palette(SchemePalette, DeploymentConfig.SchemePaletteFile.c_str());
 
 	/*
@@ -2425,9 +2190,7 @@ static bool Bootstrap(void)
 
 	Read_Palette(WaypointPalette, "WAYPOINT.PAL");
 
-	/*
-	 * Voxel system initialization.
-	 */
+	// Set up the voxels.
 	CCFileClass vplfile("voxels.vpl");
 	int vplres = VoxelDrawSystem::Load_VPL_File(vplfile);
 	assert(vplres == 0);
@@ -2444,9 +2207,7 @@ static bool Bootstrap(void)
 
 	Init_Voxel_Matrices();
 
-	/*
-	 * Drawer system initialization.
-	 */
+	// Create the drawers.
 	TerrainDrawer = new ConvertClass(GamePalette, GamePalette, *VisibleSurface, NUM_INTENSITY_LEVELS);
 
 	PaletteClass pal = BlackPalette;
@@ -2501,8 +2262,6 @@ void Init_Mouse(void)
 	*/
 	//ShowCursor(false);
 
-	/// The menus run on the Windows cursor. The real game cursor is not loaded and assigned
-	/// until play begins -- see MouseClass::One_Time, where these shapes are loaded again.
 	ShapeSet const * temp_mouse_shapes = (ShapeSet const *)MFCD::Retrieve("MOUSE.SHP");
 
 	if (temp_mouse_shapes) {
@@ -2606,13 +2365,6 @@ static void Init_Keys(void)
 }
 
 
-/// <summary>
-/// Appends the code letters of the active cheats to the version string.
-/// This routine is used by the version text so that the corner of the screen betrays
-/// which cheats are switched on.
-/// </summary>
-/// <param name="string">The version string to append the cheat letters to.</param>
-/// <remarks>Be sure that the string has room enough for the extra characters.</remarks>
 void Cheat_Version_Suffix(char * string)
 {
 	for (int c = 0; c < ARRAY_SIZE(CheatEntries); c++) {
@@ -2623,11 +2375,6 @@ void Cheat_Version_Suffix(char * string)
 }
 
 
-/// <summary>
-/// Turns off every cheat that is not allowed in multiplay.
-/// This routine is used before a network game begins, so that nobody can carry a single
-/// player indulgence into a game where it would be noticed.
-/// </summary>
 static void Cheat_Disable(void)
 {
 	for (int c = 0; c < ARRAY_SIZE(CheatEntries); c++) {
@@ -2638,13 +2385,6 @@ static void Cheat_Disable(void)
 }
 
 
-/// <summary>
-/// Feeds a typed character to the cheat code recognizer.
-/// This routine gathers up alphanumeric keystrokes and toggles a cheat the moment its code
-/// appears in what has been typed so far. Anything else the player types wipes the slate.
-/// </summary>
-/// <param name="chr">The character that the player just typed.</param>
-/// <returns>bool; Was a cheat toggled by this character?</returns>
 bool Cheat_Key_Process(char chr)
 {
 	static char _buffer[32] = "";
@@ -2680,9 +2420,6 @@ bool Cheat_Key_Process(char chr)
 }
 
 
-/// <summary>
-/// Shows the version information and returns once the player closes it.
-/// </summary>
 void Version_Dialog(void)
 {
 	UI_Version_Dialog();
@@ -2770,12 +2507,6 @@ int Main_Menu(void)
 }
 
 
-/// <summary>
-/// Redraws the title screen if the display surfaces have been lost.
-/// The menu dialogs call this routine from their message loops, so that the background
-/// comes back after the display has been taken away and handed back to the game.
-/// </summary>
-/// <param name="force">Should the title screen be redrawn even if nothing was lost?</param>
 void Title_Screen_Restore(bool force)
 {
 	if (force == true) {
@@ -2788,12 +2519,6 @@ void Title_Screen_Restore(bool force)
 }
 
 
-/// <summary>
-/// Draws the version and copyright text onto the surface.
-/// This routine is used to stamp the bottom right corner of the title screen. It does
-/// nothing at all until the color schemes have been loaded.
-/// </summary>
-/// <param name="surface">The surface to print the version text upon.</param>
 void Draw_Version_Text(Surface * surface)
 {
 	char version[128];
@@ -2833,8 +2558,7 @@ void Draw_Version_Text(Surface * surface)
 }
 
 
-// A team command builds its names from its number. Each instance keeps its own copies,
-// because one shared buffer cannot answer two of these accessors at once.
+// Each command has its own copy of its names, so that several can be used at the same time.
 static char const * Team_Command_String(std::string & cache, char const * format, int team)
 {
 	if (cache.empty()) {
@@ -2939,7 +2663,8 @@ class SelectTeamCommandClass : public CommandClass
 			AllowVoice = false;
 			TechnoClass::Reset_Action_Line_Timer();
 
-			// A second press within half a second brings a team that was already selected into view.
+			// Pressing the key twice in half a second moves the view to the team if it isn't on the
+			// screen.
 			int now = TickCount;
 			bool repeat = already && LastTeam == Team && LastTick >= 0 && now - LastTick < TIMER_SECOND / 2;
 			LastTeam = Team;
@@ -3025,7 +2750,7 @@ class AddToTeamCommandClass : public CommandClass
 			Map.Repair_Mode_Control(0);
 			Map.Sell_Mode_Control(0);
 
-			// The team joins the selection first, or the assignment would drop its existing members.
+			// Select the old members too, or they would be removed from the team.
 			Select_Team_Members(Team);
 			Assign_Selection_To_Team(Team);
 		}
@@ -3174,7 +2899,11 @@ class DeployCommandClass : public CommandClass
 						TechnoClass * tech = dynamic_cast<TechnoClass *>(obj);
 						if (tech == NULL || (tech->Can_Attack_Now() && tech->Can_Deploy_Now())) {
 							OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::DEPLOY, TargetClass(obj)));
-							done = true;
+
+							// Transports with something on board unload instead of deploying.
+							if (tech == NULL || !tech->Cargo.Is_Something_Attached()) {
+								done = true;
+							}
 							AllowVoice = false;
 						}
 					}
@@ -3208,12 +2937,11 @@ class GuardCommandClass : public CommandClass
 			if (CurrentObject.Count() > 0) {
 				AllowVoice = true;
 				for (int index = 0; index < CurrentObject.Count(); index++) {
-					TechnoClass * tech = dynamic_cast<TechnoClass *>(CurrentObject[index]);/// should be CurrentObject[index]->As_TechnoClass() but causes regswaps
+					TechnoClass * tech = dynamic_cast<TechnoClass *>(CurrentObject[index]);
 					if (tech == NULL || !tech->Can_Player_Move()) {
 						continue;
 					}
 
-					// An unarmed harvester cannot guard, so the key sends it back to work unless it is unloading.
 					UnitClass * unit = (tech->RTTI == RTTI_UNIT) ? static_cast<UnitClass *>(tech) : NULL;
 					if (unit != NULL && (unit->Class->IsToHarvest || unit->Class->IsToVeinHarvest)) {
 						if (unit->Get_Mission() != MISSION_UNLOAD && !unit->IsDumping) {
@@ -3224,7 +2952,6 @@ class GuardCommandClass : public CommandClass
 					}
 
 					if (tech->Can_Player_Fire()) {
-						// Without an anchor cell the object guards where it stands instead of walking to its destination.
 						tech->Player_Assign_Mission(MISSION_GUARD_AREA);
 						AllowVoice = false;
 					}
@@ -3368,10 +3095,8 @@ class CenterBaseCommandClass : public CommandClass
 
 
 /// <summary>
-/// Queues a change of the local player's alliance with the given house when the player may
-/// change it. The change allies an enemy, or ends an alliance on both sides.
+/// Offers an alliance to the house or ends it. True only means that the request was sent.
 /// </summary>
-/// <returns>bool; Was the change queued?</returns>
 bool Request_Alliance_Toggle(HouseClass const * house)
 {
 	if (PlayerPtr == NULL || house == NULL || !PlayerPtr->Can_Change_Alliance(house)) {
@@ -3383,10 +3108,9 @@ bool Request_Alliance_Toggle(HouseClass const * house)
 
 
 /// <summary>
-/// Queues a grant of shared control to the given house, or the withdrawal of one, when the
-/// local player may grant it control.
+/// Lets the house control the units of the player, or stops it. True only means that the request
+/// was sent.
 /// </summary>
-/// <returns>bool; Was the change queued?</returns>
 bool Request_Control_Grant_Toggle(HouseClass const * house)
 {
 	if (PlayerPtr == NULL || house == NULL || !PlayerPtr->Can_Grant_Control(house)) {
@@ -3870,7 +3594,7 @@ class OptionsCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const override {
-			Queue_Options();
+			Request_Options_Menu();
 		}
 };
 
@@ -4059,12 +3783,9 @@ class ScrollNWCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Scrolls the view as far as it goes in one direction.
-/// </summary>
 static void Jump_Camera(FacingType facing)
 {
-	// The tactical position is clamped to the map, so any distance of at least the map size lands on its edge.
+	// Scrolling stops at the edge of the map, so the distance only has to be long enough.
 	int distance = Cell_To_Lepton(std::max(Map.PlayRect.Width, Map.PlayRect.Height));
 	Map.Scroll_Map(facing, distance, true);
 }
@@ -4417,9 +4138,6 @@ class NextObjectCommandClass : public CommandClass
 		}
 };
 
-/*
- * Toggles waypoint mode
- */
 class WaypointCommandClass : public CommandClass
 {
 	public:
@@ -4440,9 +4158,6 @@ class WaypointCommandClass : public CommandClass
 		}
 };
 
-/*
- * Capture the screen to SCRNnnnn.PCX file.
- */
 class ScreenCaptureCommandClass : public CommandClass
 {
 	public:
@@ -4460,14 +4175,12 @@ class ScreenCaptureCommandClass : public CommandClass
 		}
 		virtual void Execute(void) const override {
 			{
-				// The presented frame, at render resolution whatever the window size.
 				DSurface const * surface = (DSurface const *)VisibleSurface;
 				unsigned short const * pixels = (unsigned short const *)surface->Get_Buffer();
 				if (pixels == NULL) {
 					return;
 				}
 
-				// Only the Screenshots folder is searched for a free number.
 				char fname[128];
 				std::string path;
 				int index = -1;
@@ -4488,9 +4201,6 @@ class ScreenCaptureCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Plays the nearest allowed track in the given direction and names it on screen.
-/// </summary>
 static void Step_Theme(int step)
 {
 	int count = Theme.Max_Themes();
@@ -4508,7 +4218,7 @@ static void Step_Theme(int step)
 		if (!Theme.Is_Allowed(theme)) {
 			continue;
 		}
-		// Stopping first keeps the queue from fading the current track out or refusing the request while one is pending.
+		// Without this, Queue_Song would do nothing if another track is already queued.
 		Theme.Stop();
 		Theme.Queue_Song(theme);
 		char buffer[128];
@@ -4580,7 +4290,7 @@ class SelectSameTypeCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const override {
-			// A second press within half a second widens the sweep from the view to the whole map.
+			// Pressing the key twice in half a second selects the units on the whole map.
 			int now = TickCount;
 			bool widen = (LastTick >= 0) && (now - LastTick < TIMER_SECOND / 2);
 			LastTick = now;
@@ -4611,14 +4321,6 @@ class SelectSameTypeCommandClass : public CommandClass
 			}
 
 	private:
-		/// <summary>
-		/// Selects the object if it is one of the types being hunted for.
-		/// This routine is handed to Select_These, and is called directly for the whole-map
-		/// sweep, so that every object of a sought type under the player's control joins the
-		/// selection.
-		/// </summary>
-		/// <param name="obj">The object being considered for selection.</param>
-		/// <remarks>SoughtTypes must hold the desired types before calling this routine.</remarks>
 		static void Select_Callback(ObjectClass * obj)
 		{
 			if (obj != NULL && obj->Is_Techno() && obj->IsDown && !obj->IsSelected && SoughtTypes.contains(obj->TClass) && ((TechnoClass *)obj)->House->Is_Player_Commanded()) {
@@ -4631,10 +4333,8 @@ class SelectSameTypeCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Narrows a mixed selection to one tier at a time. The selection the filter started from is
-/// remembered, so repeated presses cycle through its tiers and the add-lower form grows it back.
-/// </summary>
+// Reduces the selection to its best tier, such as elite units. Pressing the key again goes through
+// the other tiers of the original selection. With add_lower, they are added instead.
 class SelectionFilterClass
 {
 	public:
@@ -4659,7 +4359,6 @@ class SelectionFilterClass
 
 void SelectionFilterClass::Execute(bool add_lower)
 {
-	// Nothing can be selected while a building is being placed.
 	if (Map.PendingObject != NULL) {
 		return;
 	}
@@ -4687,6 +4386,7 @@ void SelectionFilterClass::Execute(bool add_lower)
 		return;
 	}
 
+	// If the player has selected something else since the last time, start again.
 	TechnoList last_full = Resolve_Last_Full();
 	TechnoList last_tiers[3];
 	for (TechnoClass * techno : last_full) {
@@ -4698,7 +4398,6 @@ void SelectionFilterClass::Execute(bool add_lower)
 		|| Is_Union(current, last_tiers[0], last_tiers[1]) || Is_Union(current, last_tiers[0], last_tiers[2]) || Is_Union(current, last_tiers[1], last_tiers[2]));
 
 	if (!continuing) {
-		// A fresh selection starts a filter at its best tier; there is nothing to add back to yet.
 		if (add_lower || best == worst) {
 			return;
 		}
@@ -4719,6 +4418,7 @@ void SelectionFilterClass::Execute(bool add_lower)
 
 	int next = worst;
 	if (best != worst) {
+		// With two of the three tiers selected, this is the third one.
 		next = Same_Set(current, last_full) ? best : ((best + worst) * 2) % 3;
 	} else {
 		for (int tries = 0; tries < 3; tries++) {
@@ -4916,9 +4616,6 @@ class SelectOneLessCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Forgets the selections the veterancy and health filters were started from.
-/// </summary>
 void Reset_Selection_Filters(void)
 {
 	VeterancyFilterCommandClass::Filter.Reset();
@@ -4942,10 +4639,10 @@ class ManualPlaceCommandClass : public CommandClass
 			return(Fetch_String(TXT_MANUAL_PLACE_DESC));
 		}
 
-		// A finished structure is taken before a finished defense, and one already being placed is
-		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const override {
 			TechnoClass * pending = NULL;
+			// Skip the building that is being placed, so that pressing the key again switches to
+			// the next one.
 			for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(RTTI_BUILDINGTYPE)) {
 				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
 				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
@@ -4963,7 +4660,6 @@ class ManualPlaceCommandClass : public CommandClass
 				return;
 			}
 
-			// Drop any superweapon cursor, so that placing the building does not return to it.
 			Map.IsTargettingMode = SUPER_NONE;
 
 			if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
@@ -4977,10 +4673,7 @@ class ManualPlaceCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Queues another of the last completed item of one kind while the sidebar still offers it.
-/// Structures do not queue, so one already under way or waiting to be placed refuses.
-/// </summary>
+// id is the type that the player has produced last.
 static void Repeat_Last_Production(RTTIType type, int id)
 {
 	TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
@@ -5091,13 +4784,9 @@ class RepeatLastAircraftCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Whether a quick save or load may run: a campaign or skirmish game in play that is not
-/// being won or lost, with the player's input unlocked.
-/// </summary>
 static bool Quick_Save_Allowed(void)
 {
-	if (!ScenarioActive || Scen->IsInputLocked) {
+	if (!ScenarioActive || Scen->IsInputLocked || Session.Is_Replay()) {
 		return(false);
 	}
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
@@ -5159,7 +4848,7 @@ class QuickLoadCommandClass : public CommandClass
 				return;
 			}
 
-			// The load has to wait until the frame is over, where the menu dialogs run.
+			// The game is loaded at the end of the frame.
 			SpecialDialog = SDLG_QUICKLOAD;
 		}
 };
@@ -5175,11 +4864,14 @@ class IncreaseGameSpeedCommandClass : public CommandClass
 
 		virtual void Execute(void) const override
 		{
-			// Not allowed in multiplayer games
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Change_Speed(1);
+				return;
+			}
 			if (Session.Is_Network_Game()) return;
 
 			int game_speed = Session.Pending_Game_Speed();
-			game_speed -= 1;
+			game_speed -= 1;	// 0 is the fastest
 
 			Options.Set_Game_Speed(game_speed);
 		}
@@ -5195,13 +4887,67 @@ class DecreaseGameSpeedCommandClass : public CommandClass
 
 		virtual void Execute(void) const override
 		{
-			// Not allowed in multiplayer games
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Change_Speed(-1);
+				return;
+			}
 			if (Session.Is_Network_Game()) return;
 
 			int game_speed = Session.Pending_Game_Speed();
 			game_speed += 1;
 
 			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+
+class ReplayPauseCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayPause"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_PAUSE)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_PAUSE_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Toggle_Pause();
+			}
+		}
+};
+
+
+class ReplayStepCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayStep"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_STEP)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_STEP_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Step_Frame();
+			}
+		}
+};
+
+
+class ReplayBarCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayBar"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_BAR)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_BAR_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				UI_Replay_Bar_Toggle();
+			}
 		}
 };
 
@@ -5245,7 +4991,6 @@ class ChatToAlliesCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const override {
-			// An observer holds no allies; its team is the other observers.
 			Chat_Begin(PlayerPtr->IsObserver ? ChatScopeType::Observers : ChatScopeType::Allies);
 		}
 };
@@ -5268,10 +5013,11 @@ class DeleteWaypointCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const override {
+			// Delete the waypoint that the player is dragging, or the last one of the selected
+			// path.
 			WaypointClass * waypoint = Map.DraggedWaypoint;
 			bool held = (waypoint != NULL);
 
-			// With nothing picked up, the selected path loses its last waypoint.
 			if (!held) {
 				if (PlayerPtr->SelectedPath == PATH_NONE) {
 					return;
@@ -5289,6 +5035,7 @@ class DeleteWaypointCommandClass : public CommandClass
 			PlayerPtr->Ensure_Path(path_type);
 			PlayerPtr->Paths[path_type]->Delete_Waypoint((int)waypoint_id);
 
+			// The waypoints after it have moved up by one.
 			for (int i = Feet.Count() - 1; i >= 0; i--) {
 				FootClass *foot = Feet[i];
 				if (foot->House == PlayerPtr && foot->CurrentPath == path_type && foot->NextWaypoint > waypoint_id) {
@@ -5304,30 +5051,15 @@ class DeleteWaypointCommandClass : public CommandClass
 };
 
 
-/// <summary>
-/// Gives a command a key when the keyboard file bound neither the command nor the key.
-/// </summary>
+// Only assigns the key if both the key and the command are free.
 static void Claim_Free_Key(KeyNumType key, CommandClass const * command)
 {
-	if (HotkeyCommands.Is_Present(key)) {
-		return;
+	if (!HotkeyCommands.Is_Present(key) && !Has_Hotkey(command->Get_Unique_Name())) {
+		HotkeyCommands.Add_Index(key, command);
 	}
-	for (int index = 0; index < HotkeyCommands.Count(); index++) {
-		if (HotkeyCommands.Fetch_By_Position(index) == command) {
-			return;
-		}
-	}
-	HotkeyCommands.Add_Index(key, command);
 }
 
 
-/// <summary>
-/// Builds the list of every command the player may invoke.
-/// This routine is called once during startup to populate the command list, and then binds
-/// the hotkeys to it. The delete and escape keys are claimed afterwards, so that no
-/// keyboard file can take them away from the player; the chat keys are claimed only when
-/// the file left them free.
-/// </summary>
 static void Init_Commands(void)
 {
 	AllCommands.Add(new FollowCommandClass);
@@ -5480,6 +5212,9 @@ static void Init_Commands(void)
 	AllCommands.Add(new QuickLoadCommandClass);
 	AllCommands.Add(new IncreaseGameSpeedCommandClass);
 	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
+	AllCommands.Add(new ReplayPauseCommandClass);
+	AllCommands.Add(new ReplayStepCommandClass);
+	AllCommands.Add(new ReplayBarCommandClass);
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);
@@ -5492,6 +5227,7 @@ static void Init_Commands(void)
 
 	Init_Hotkeys();
 
+	// The player can't change these two keys.
 	if (HotkeyCommands.Is_Present(KN_DELETE)) {
 		HotkeyCommands.Remove_Index(KN_DELETE);
 	}
@@ -5508,14 +5244,8 @@ static void Init_Commands(void)
 
 
 /// <summary>
-/// Binds the game commands to the keys named in KEYBOARD.INI.
-/// This routine throws the current key assignments away and rebuilds them from the
-/// player's keyboard file, matching each entry against a command's unique name. A
-/// ToggleRadar entry, from before the radar's player list was retired, binds Diplomacy. When
-/// the file binds one key more than once, the first entry for it is used.
+/// Call Init_Commands first. If KEYBOARD.INI can't be loaded, the hotkeys don't change.
 /// </summary>
-/// <returns>bool; Was the keyboard file loaded?</returns>
-/// <remarks>The command list must already be built before calling this routine.</remarks>
 bool Init_Hotkeys(void)
 {
 	CCINIClass ini;
@@ -5529,6 +5259,7 @@ bool Init_Hotkeys(void)
 			const char *entry = ini.Get_Entry("Hotkey", index);
 			int id = ini.Get_Int("Hotkey", entry, 0);
 			const CommandClass *command = NULL;
+			// The old name of the command.
 			char const * name = (strcmp(entry, "ToggleRadar") == 0) ? "Diplomacy" : entry;
 
 			for (int cindex = 0; cindex < AllCommands.Count(); cindex++) {
@@ -5539,7 +5270,6 @@ bool Init_Hotkeys(void)
 			}
 
 			if ((command != NULL) && (id != 0)) {
-				// A key bound twice, as when a file keeps ToggleRadar beside Diplomacy, keeps its first binding.
 				if (HotkeyCommands.Is_Present(id)) {
 					DebugString("KEYBOARD.INI binds key %d again, to %s; the earlier binding stands.\n", id, entry);
 					continue;
@@ -5556,12 +5286,6 @@ bool Init_Hotkeys(void)
 }
 
 
-/// <summary>
-/// Executes the command that goes by the specified unique name.
-/// Use this routine where a command must be triggered by name rather than by the key it
-/// happens to be bound to. A name that matches no command is quietly ignored.
-/// </summary>
-/// <param name="name">The unique name of the command to execute.</param>
 void Execute_Command(char const * name)
 {
 	for (int command = 0; command < AllCommands.Count(); command++) {
@@ -5573,19 +5297,21 @@ void Execute_Command(char const * name)
 }
 
 
+bool Has_Hotkey(char const * name)
+{
+	for (int index = 0; index < HotkeyCommands.Count(); index++) {
+		if (strcmp(HotkeyCommands.Fetch_By_Position(index)->Get_Unique_Name(), name) == 0) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
 /// <summary>
-/// Allocates the game's drawing surfaces.
-/// This routine releases whatever surfaces are already in hand and builds a fresh set to
-/// the dimensions given. A rectangle that is not valid means that surface is not wanted.
-/// The composite and tile surfaces must share the same kind of memory as each other, so
-/// both are pushed into system memory if the video card cannot hold the pair.
+/// Deletes the old surfaces, so pointers to them are invalid. A surface isn't created if its
+/// rectangle is empty. Always returns true.
 /// </summary>
-/// <param name="hidden_rect">The dimensions for the hidden and alternate surfaces.</param>
-/// <param name="composite_rect">The dimensions for the composite surface.</param>
-/// <param name="tile_rect">The dimensions for the tile surface.</param>
-/// <param name="sidebar_rect">The dimensions for the sidebar surface.</param>
-/// <param name="hidden_first">Should the hidden surface get first claim on video memory?</param>
-/// <returns>bool; Were the surfaces allocated?</returns>
 bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, const Rect & tile_rect, const Rect & sidebar_rect, bool hidden_first)
 {
 	bool success = true;
@@ -5671,10 +5397,6 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 }
 
 
-/// <summary>
-/// Initializes the game's threading support.
-/// There are no worker threads to start -- the game runs entirely off the main thread.
-/// </summary>
 static void Init_Threads(void)
 {
 	//nothing
@@ -5682,13 +5404,8 @@ static void Init_Threads(void)
 
 
 /// <summary>
-/// Deletes every game object and object type in existence.
-/// This routine is used when tearing a scenario down so that the next one may start from a
-/// clean slate. Everything from bullets through houses to the tactical map itself is
-/// released, and the cell array goes with them.
+/// Deletes the types, the campaigns, the tactical map and the cells too.
 /// </summary>
-/// <remarks>The game logic must not be running -- there is nothing left for it to run
-/// upon.</remarks>
 void Delete_All_Objects(void)
 {
 	ScenarioInit++;
@@ -5808,9 +5525,6 @@ void Delete_All_Objects(void)
 
 	ScenarioInit--;
 
-	/*
-	 * Check if all deletions succeeded before leaving.
-	 */
 	assert(AbstractTypes.Count() == 0);
 	assert(SpotLights.Count() == 0);
 	assert(EMPulseClass::EMPulses.Count() == 0);
@@ -5963,16 +5677,13 @@ void Init_Theater(TheaterType theater)
 }
 
 
-// The side's archives in the order they were mounted, which is also their search order.
+// In the order in which they are searched.
 static std::vector<MFCD *> SideMixfiles;
+// True while they are searched before the archives of the base game.
 static bool SideMixfilesFirst = false;
 
 
-/// <summary>
-/// Mounts a side archive so that it is searched after the patch and expansion archives
-/// mounted at startup and before every other archive, behind the side archives mounted
-/// before it.
-/// </summary>
+// The archive is searched after the expansion archives and the side archives before it.
 static MFCD * Mount_Side_Mixfile(char const * name)
 {
 	MFCD * anchor = NULL;
@@ -5996,13 +5707,8 @@ static MFCD * Mount_Side_Mixfile(char const * name)
 
 
 /// <summary>
-/// Prepares the art and data mixfiles for the specified side.
-/// This routine is called whenever the side being played changes. It releases the previous
-/// side's archives, mounts the cached, uncached and CD archives belonging to the new one,
-/// and then lets the map rebuild whatever it keeps on a per house basis.
+/// Loads the archives and the interface of the side. False means that SIDEC*.MIX wasn't found.
 /// </summary>
-/// <param name="side">The side whose archives should be made available.</param>
-/// <returns>bool; Was the side's SIDEC archive found?</returns>
 bool Prep_For_Side(SideType side)
 {
 	int id;
@@ -6097,7 +5803,6 @@ bool Prep_For_Side(SideType side)
 			}
 		}
 
-		// An installation may keep the expansion's copies in the base archive instead.
 		if (SideCDMix == NULL) {
 			sprintf(name, "SIDECD%02d.MIX", id);
 
@@ -6122,10 +5827,7 @@ bool Prep_For_Side(SideType side)
 
 
 /// <summary>
-/// Clears the player's side when a match ends or a scenario fails to start. The side's archives
-/// stay mounted until the next side is prepared, but move behind every archive mounted so far,
-/// and the interface drops the side's style sheet and reads its files again. Does nothing when
-/// no side's archives are searched first.
+/// Call this at the end of a match. The archives of the side stay open, but they are searched last.
 /// </summary>
 void Prep_For_No_Side(void)
 {
@@ -6143,13 +5845,6 @@ void Prep_For_No_Side(void)
 }
 
 
-/// <summary>
-/// Prepares the speech mixfiles for the specified side.
-/// This routine releases whatever voices are currently mounted and brings in the archive
-/// belonging to the new side, along with any expansion voices that apply to it.
-/// </summary>
-/// <param name="side">The side whose speech should be made available.</param>
-/// <returns>bool; Was the speech archive for the side found and mounted?</returns>
 bool Prep_Speech_For_Side(SideType side)
 {
 	int id;
@@ -6159,7 +5854,6 @@ bool Prep_Speech_For_Side(SideType side)
 		return(false);
 	}
 
-	// A line still streaming from the old archive must be closed before it goes.
 	Stop_Speaking();
 
 	if (SpeechMix != NULL) {
@@ -6175,6 +5869,7 @@ bool Prep_Speech_For_Side(SideType side)
 
 	id = (int)side + 1;
 
+	// The archives of later addons are searched first.
 	for (AddonType addon = ADDON_COUNT; addon > 0; --addon) {
 		if (Addon_Enabled(addon) == true) {
 			sprintf(name, "E%02dVOX%02d.MIX", addon, id);
@@ -6203,9 +5898,8 @@ bool Prep_Speech_For_Side(SideType side)
 
 
 /// <summary>
-/// Prepares a side's art and interface archives, or the first side's when that side has none.
+/// Returns the side whose archives are used, or SIDE_NONE if the first side has none either.
 /// </summary>
-/// <returns>Returns with the side prepared, or SIDE_NONE when neither could be.</returns>
 SideType Prep_For_Side_Or_First(SideType side)
 {
 	if (Prep_For_Side(side)) {
@@ -6218,10 +5912,6 @@ SideType Prep_For_Side_Or_First(SideType side)
 }
 
 
-/// <summary>
-/// Prepares a side's speech archives, or the first side's when that side has none.
-/// </summary>
-/// <returns>Returns with the side prepared, or SIDE_NONE when neither could be.</returns>
 SideType Prep_Speech_For_Side_Or_First(SideType side)
 {
 	if (Prep_Speech_For_Side(side)) {
@@ -6234,11 +5924,6 @@ SideType Prep_Speech_For_Side_Or_First(SideType side)
 }
 
 
-/// <summary>
-/// Fetches the theme to play behind the main menu.
-/// </summary>
-/// <returns>Returns with the theme to play, favoring the expansion's own music while the
-/// expansion is running.</returns>
 ThemeType Fetch_Main_Menu_Theme(void)
 {
 	if (Addon_Enabled(ADDON_FIRESTORM)) {
@@ -6251,11 +5936,6 @@ ThemeType Fetch_Main_Menu_Theme(void)
 }
 
 
-/// <summary>
-/// Fetches the theme to play over the map selection screen.
-/// </summary>
-/// <returns>Returns with the theme to play, favoring the expansion's own music whenever the
-/// expansion is installed.</returns>
 ThemeType Fetch_Map_Select_Theme(void)
 {
 	if (Addon_Installed(ADDON_FIRESTORM)) {
@@ -6269,13 +5949,8 @@ ThemeType Fetch_Map_Select_Theme(void)
 
 
 /// <summary>
-/// Fetches the most interesting object out of the current selection.
-/// This routine is used wherever a single object must stand in for the whole selection.
-/// An armed and mobile combatant outranks a defensive building, and anything that cannot
-/// move under its own power ranks lowest of all.
+/// The object that determines the cursor. Armed units are preferred. NULL if nothing is selected.
 /// </summary>
-/// <returns>Returns with a pointer to the best object selected. Otherwise, NULL is
-/// returned.</returns>
 ObjectClass * Best_Selected_Object(void)
 {
 	ObjectClass *best_obj = NULL;
@@ -6313,13 +5988,6 @@ ObjectClass * Best_Selected_Object(void)
 }
 
 
-/// <summary>
-/// Handles one pass through the new front end menu.
-/// This routine lets NewMenuClass gather the player's choice, sets up the session for
-/// whichever flavor of multiplay was picked, and hands control back to the old menu if
-/// the player asked for it.
-/// </summary>
-/// <returns>Returns with the SEL_ selection that the game loop should act upon.</returns>
 int New_Main_Menu(void)
 {
 	NewMenuClass * newmenu = Get_New_Menu();

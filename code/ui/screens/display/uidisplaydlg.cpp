@@ -24,7 +24,6 @@
 
 namespace
 {
-
 enum {
 	MIN_WIDTH = 640,
 	MIN_HEIGHT = 400,
@@ -70,6 +69,7 @@ void UI_Display_State(UIDisplayState & state)
 		return;
 	}
 
+	// The list has pairs of width and height and ends with a 0.
 	for (int * entry = modes; *entry != 0; entry += 2) {
 		UIDisplayMode mode;
 		mode.Width = entry[0];
@@ -89,6 +89,9 @@ void UI_Display_State(UIDisplayState & state)
 }
 
 
+/// <summary>
+/// Returns nothing if the player cancels or keeps the current mode. Does not change the mode.
+/// </summary>
 std::optional<UIDisplayMode> UI_Display_Dialog(void)
 {
 	UIDisplayState state;
@@ -105,6 +108,9 @@ std::optional<UIDisplayMode> UI_Display_Dialog(void)
 }
 
 
+/// <summary>
+/// Returns false if the player doesn't answer in time, but true if the dialog can't be opened.
+/// </summary>
 bool UI_Confirm_Mode_Dialog(void)
 {
 	UIConfirmModePresenterClass presenter(UIShell.Clock());

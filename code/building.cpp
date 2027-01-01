@@ -26,80 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 27, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BuildingClass::AI -- Handles non-graphic AI processing for buildings.                     *
- *   BuildingClass::Active_Click_With -- Handles cell selection for buildings.                 *
- *   BuildingClass::Animation_AI -- Handles normal building animation processing.              *
- *   BuildingClass::Assign_Target -- Assigns a target to the building.                         *
- *   BuildingClass::Begin_Mode -- Begins an animation mode for the building.                   *
- *   BuildingClass::BuildingClass -- Constructor for buildings.                                *
- *   BuildingClass::Can_Demolish -- Can the player demolish (sell back) the building?          *
- *   BuildingClass::Can_Enter_Cell -- Determines if building can be placed down.               *
- *   BuildingClass::Can_Fire -- Determines if this building can fire.                          *
- *   BuildingClass::Can_Player_Move -- Can this building be moved?                             *
- *   BuildingClass::Captured -- Captures the building.                                         *
- *   BuildingClass::Center_Coord -- Fetches the center coordinate for the building.            *
- *   BuildingClass::Charging_AI -- Handles the special charging logic for Tesla coils.         *
- *   BuildingClass::Check_Point -- Fetches the landing checkpoint for the given flight pattern.*
- *   BuildingClass::Click_With -- Handles clicking on the map while the building is selected.  *
- *   BuildingClass::Crew_Type -- This determines the crew that this object generates.          *
- *   BuildingClass::Death_Announcement -- Announce the death of this building.                 *
- *   BuildingClass::Debug_Dump -- Displays building status to the monochrome screen.           *
- *   BuildingClass::Detach -- Handles target removal from the game system.                     *
- *   BuildingClass::Detach_All -- Possibly abandons production according to factory type.      *
- *   BuildingClass::Docking_Coord -- Fetches the coordinate to use for docking.                *
- *   BuildingClass::Draw_It -- Displays the building at the location specified.                *
- *   BuildingClass::Drop_Debris -- Drops rubble when building is destroyed.                    *
- *   BuildingClass::Enter_Idle_Mode -- The building will enter its idle mode.                  *
- *   BuildingClass::Exit_Coord -- Determines location where object will leave it.              *
- *   BuildingClass::Exit_Object -- Initiates an object to leave the building.                  *
- *   BuildingClass::Factory_AI -- Handle factory production and initiation.                    *
- *   BuildingClass::Find_Exit_Cell -- Find a clear location to exit an object from this buildin*
- *   BuildingClass::Fire_Direction -- Fetches the direction of firing.                         *
- *   BuildingClass::Fire_Out -- Handles when attached animation expires.                       *
- *   BuildingClass::Flush_For_Placement -- Handles clearing a zone for object placement.       *
- *   BuildingClass::Get_Image_Data -- Fetch the image pointer for the building.                *
- *   BuildingClass::Grand_Opening -- Handles construction completed special operations.        *
- *   BuildingClass::Greatest_Threat -- Searches for target that building can fire upon.        *
- *   BuildingClass::How_Many_Survivors -- This determine the maximum number of survivors.      *
- *   BuildingClass::Init -- Initialize the building system to an empty null state.             *
- *   BuildingClass::Limbo -- Handles power adjustment as building goes into limbo.             *
- *   BuildingClass::Mark -- Building interface to map rendering system.                        *
- *   BuildingClass::Mission_Attack -- Handles attack mission for building.                     *
- *   BuildingClass::Mission_Construction -- Handles mission construction.                      *
- *   BuildingClass::Mission_Deconstruction -- Handles building deconstruction.                 *
- *   BuildingClass::Mission_Guard -- Handles guard mission for combat buildings.               *
- *   BuildingClass::Mission_Harvest -- Handles refinery unloading harvesters.                  *
- *   BuildingClass::Mission_Missile -- State machine for nuclear missile launch.               *
- *   BuildingClass::Mission_Repair -- Handles the repair (active) state for building.          *
- *   BuildingClass::Mission_Unload -- Handles the unload mission for a building.               *
- *   BuildingClass::Pip_Count -- Determines "full" pips to display for building.               *
- *   BuildingClass::Power_Output -- Fetches the current power output from this building.       *
- *   BuildingClass::Read_INI -- Reads buildings from INI file.                                 *
- *   BuildingClass::Receive_Message -- Handle an incoming message to the building.             *
- *   BuildingClass::Remap_Table -- Fetches the remap table to use for this building.           *
- *   BuildingClass::Remove_Gap_Effect -- Stop a gap generator from jamming cells               *
- *   BuildingClass::Repair -- Initiates or terminates the repair process.                      *
- *   BuildingClass::Repair_AI -- Handle the repair (and sell) logic for the building.          *
- *   BuildingClass::Revealed -- Reveals the building to the specified house.                   *
- *   BuildingClass::Rotation_AI -- Process any turret rotation required of this building.      *
- *   BuildingClass::Sell_Back -- Controls the sell back (demolish) operation.                  *
- *   BuildingClass::Shape_Number -- Fetch the shape number for this building.                  *
- *   BuildingClass::Sort_Y -- Returns the building coordinate used for sorting.                *
- *   BuildingClass::Take_Damage -- Inflicts damage points upon a building.                     *
- *   BuildingClass::Target_Coord -- Return the coordinate to use when firing on this building. *
- *   BuildingClass::Toggle_Primary -- Toggles the primary factory state.                       *
- *   BuildingClass::Turret_Facing -- Fetches the turret facing for this building.              *
- *   BuildingClass::Unlimbo -- Removes a building from limbo state.                            *
- *   BuildingClass::Update_Buildables -- Informs sidebar of additional construction options.   *
- *   BuildingClass::Value -- Determine the value of this building.                             *
- *   BuildingClass::What_Action -- Determines action to perform if click on specified object.  *
- *   BuildingClass::What_Action -- Determines what action will occur.                          *
- *   BuildingClass::Write_INI -- Write out the building data to the INI file specified.        *
- *   BuildingClass::delete -- Deallocates building object.                                     *
- *   BuildingClass::new -- Allocates a building object from building pool.                     *
- *   BuildingClass::~BuildingClass -- Destructor for building type objects.                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -197,24 +123,17 @@ char const * const BuildingClass::INI_NAME = "Structures";
 DynamicVectorClass<BuildingClass *> UnitRepairFacilities;
 
 
-// A vehicle factory takes a rally point on any cell; a service depot keeps the rule for aircraft.
 static bool Uses_Vehicle_Rally_Rule(BuildingTypeClass const * type)
 {
 	return(type->ToBuild == RTTI_UNITTYPE && !type->IsCanUnitRepair);
 }
 
 
-// A movement zone numbers the areas it can enter from 2; 1 marks cells it cannot enter.
+// Zones that an object can enter are numbered from 2.
 static bool Is_Passable_Zone(int zone)
 {
 	return(zone >= 2 && zone != 0xFFFF);
 }
-
-
-enum SAMState {
-	SAM_READY,					// Launcher can be facing any direction tracking targets.
-	SAM_FIRING					// Stationary while missile is being fired.
-};
 
 
 /***********************************************************************************************
@@ -280,7 +199,6 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	IsPoweredOn(true),
 	CloakGeneratorState(CLOAK_SETTLED),
 	CurrentCloakRadius(0),
-	IsSensing(false),
 	TranslucencyLevel(0),
 	Brightness(NORMAL_LIGHT),
 	UpgradeLevel(0),
@@ -288,7 +206,8 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	ProduceCashTimer(0),
 	ProduceCashRemaining(0),
 	IsProduceCashStartupPaid(false),
-	PrimaryCategories(0)
+	PrimaryCategories(0),
+	IsUndeploying(false)
 {
 	Create_ID();
 
@@ -421,7 +340,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_CAN_LOAD:
 			BASECLASS::Receive_Message(from, message, param);
 			if (!House->Is_Ally(from)) return(RADIO_STATIC);
-			if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION || (!ScenarioInit && In_Radio_Contact() && Contact_With_Whom() != from)) return(RADIO_NEGATIVE);
+			if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION) return(RADIO_NEGATIVE);
 			if (!IsOn) return(RADIO_NEGATIVE);
 			if (Class->IsCanUnitRepair) {
 				if (from->RTTI == RTTI_UNIT || (from->RTTI == RTTI_AIRCRAFT)) {
@@ -432,10 +351,20 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				return(RADIO_NEGATIVE);
 			}
 			if ((Class->IsArmory || Class->IsHospital) && from->RTTI == RTTI_INFANTRY) {
-				if (Ammo != 0 && Mission != MISSION_REPAIR) {
-					return(RADIO_ROGER);
+				if (Ammo == 0) {
+					return(RADIO_NEGATIVE);
 				}
-				return(RADIO_NEGATIVE);
+
+				auto infantry = from->As_InfantryClass();
+				if (Class->IsArmory && infantry->Veterancy.Is_Elite()) {
+					return(RADIO_NEGATIVE);
+				}
+
+				if (Class->IsHospital && infantry->Strength == infantry->Class->MaxStrength) {
+					return(RADIO_NEGATIVE);
+				}
+
+				return(RADIO_ROGER);
 			}
 			if (Class->IsHelipad) {
 				if (from->What_Am_I() == RTTI_AIRCRAFT) {
@@ -443,6 +372,9 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				}
 				return(RADIO_NEGATIVE);
 			}
+
+			if (!ScenarioInit && In_Radio_Contact() && Contact_With_Whom() != from) return RADIO_NEGATIVE;
+
 			if (Class->IsDockUnload && from->RTTI == RTTI_UNIT && ((UnitClass *)from)->Class->IsToHarvest &&
 				((UnitClass *)from)->House->Is_Ally(House) && (ScenarioInit || !Cargo.Is_Something_Attached())) {
 				return(RADIO_ROGER);
@@ -480,11 +412,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_DOCKING: {
 			BASECLASS::Receive_Message(from, message, param);
 
-			if (!IsOn) {
-				return(RADIO_NEGATIVE);
-			}
-
 			if (Class->IsCanUnitRepair) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				RadioClass * radio = Contact_With_Whom();
 				if (radio != NULL && radio == from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) == RADIO_NEGATIVE) {
@@ -499,6 +431,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			**	preoccupying task.
 			*/
 			if (Class->IsCanUnitReload) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				FootClass * radio = (FootClass *)Contact_With_Whom();
 				if (radio != NULL && radio != from) {
 					if (Transmit_Message(RADIO_ON_DEPOT) == RADIO_ROGER) {
@@ -513,6 +449,18 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 
 			if (Class->IsHospital || Class->IsArmory) {
+				if (Ammo == 0 || !IsOn) {
+					auto techno = from->As_TechnoClass();
+					techno->Assign_Archive_Target(nullptr);
+
+					if (ArchiveTarget != nullptr) {
+						techno->Assign_Mission(MISSION_MOVE);
+						techno->Assign_Destination(Rally_Point_For(techno));
+					}
+
+					return RADIO_NEGATIVE;
+				}
+
 				if (Contact_With_Whom() != from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) != RADIO_NEGATIVE) {
 						return(RADIO_ROGER);
@@ -523,6 +471,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 					Transmit_Message(RADIO_MOVE_HERE, param);
 				}
 				return(RADIO_ROGER);
+			}
+
+			if (!IsOn) {
+				return(RADIO_NEGATIVE);
 			}
 
 			/*
@@ -698,18 +650,6 @@ void BuildingClass::Debug_Dump(MonoClass * mono) const
 #endif
 
 
-/// <summary>
-/// Renders the building if it needs to be displayed.
-/// This routine will determine whether the building falls inside the region being
-/// redrawn and, if so, hand it to the drawing code. It is the entry point the layer
-/// render uses; the attached decorations can be requested on their own so that they may
-/// be laid down in a later pass than the structure itself.
-/// </summary>
-/// <param name="rect">The region being redrawn. It is clipped to the tactical view
-/// before use and the clipped result is handed back to the caller.</param>
-/// <param name="forced">Is this redraw forced by outside circumstances?</param>
-/// <param name="extras_only">Should only the attached extras be drawn?</param>
-/// <returns>bool; Was anything drawn?</returns>
 bool BuildingClass::Render(Rect & rect, bool forced, bool extras_only) const
 {
 	if (Debug_Map || !MainWindow || ((forced || IsToDisplay) && IsDown && !IsInLimbo)) {
@@ -741,16 +681,6 @@ bool BuildingClass::Render(Rect & rect, bool forced, bool extras_only) const
 }
 
 
-/// <summary>
-/// Draws the building without laying down a depth of its own.
-/// This is the low level graphic routine used when the structure must be placed over
-/// what has already been rendered. The shape is drawn in two bands -- the upper part
-/// standing upright and the remainder lying flat on the ground -- so that it sorts
-/// against the terrain the way the normal render does. A building in the middle of
-/// opening up will not be drawn at all.
-/// </summary>
-/// <param name="xdrawpoint">The pixel location to draw the building at.</param>
-/// <param name="xcliprect">The clipping rectangle to draw within.</param>
 void BuildingClass::Editor_Draw_It(Point2D const & xdrawpoint, Rect const & xcliprect) const
 {
 	Cell cell = PositionCell;
@@ -866,7 +796,6 @@ void BuildingClass::Draw_It(Point2D const & xdrawpoint, Rect const & xcliprect) 
 
 		ShapeSet const * shapefile = (ShapeSet const *)Get_Image_Data();
 
-		/// The z-shape offset built here is not used by the draw call below.
 		zdrawpoint += Class->ZShapePointMove;
 		Point2D zsizeoffset((Class->Width() * CELL_LEPTON) - CELL_LEPTON, (Class->Height() * CELL_LEPTON) - CELL_LEPTON);
 		zdrawpoint -= TacticalMap->Coord_To_Pixel_Absolute(zsizeoffset);
@@ -926,22 +855,11 @@ void BuildingClass::Draw_It(Point2D const & xdrawpoint, Rect const & xcliprect) 
 }
 
 
-/// <summary>
-/// Draws the extra imagery that belongs on top of this building.
-/// This is the second pass of the render, used for everything that must appear over the
-/// structure itself -- the vehicle passing out through the factory door, the door
-/// animation, and the voxel turret and barrel. It is skipped for a fogged building.
-/// </summary>
-/// <param name="xy">Pixel position to draw the building at.</param>
-/// <param name="rect">Clipping rectangle to draw within.</param>
 void BuildingClass::Draw_Extras(Point2D & xy, Rect & rect)
 {
 	Cell cell = PositionCell;
 
-	/*
-	 * If a vehicle is currently exiting through the factory door, draw it through
-	 * the door opening.
-	 */
+	// Draw the vehicle that is leaving through the door.
 	if (Mission == MISSION_UNLOAD
 		&& (Door.Is_Door_Opening() || Door.Is_Door_Open() || Door.Is_Door_Closed() || Door.Is_Door_Closing())
 		&& IsTethered) {
@@ -960,9 +878,7 @@ void BuildingClass::Draw_Extras(Point2D & xy, Rect & rect)
 		}
 	}
 
-	/*
-	 * Draw the factory door animation.
-	 */
+	// Draw the door.
 	if (Mission == MISSION_UNLOAD && Class->DoorAnim != NULL) {
 
 		if (Door.Is_Door_Closed() || Door.Is_Door_Opening() || Door.Is_Door_Closing() || Door.Is_Door_Open()) {
@@ -1044,6 +960,8 @@ void BuildingClass::Draw_Extras(Point2D & xy, Rect & rect)
 
 				VoxelDataStruct * voxl;
 				bool draw_barrel;
+				// When the turret points north or west, the barrel is behind it, so draw the barrel
+				// first.
 				if (PrimaryFacing.Current().As_Dir4() <= 0 || PrimaryFacing.Current().As_Dir4() >= 3) {
 					draw_barrel = false;
 					voxl = &Class->AuxVoxel2;
@@ -1101,6 +1019,7 @@ void BuildingClass::Draw_Extras(Point2D & xy, Rect & rect)
 			Matrix3D matrix = Get_Barrel_Matrix();
 
 			int dir = (_dir_adjust + PrimaryFacing.Current().As_Dir32()) % (FACING_COUNT * 4);
+			// If the barrel is in front, draw the turret animation first.
 			bool in_front = (dir <= 16);
 			AnimClass * anim = Anims[BANIM_TURRET];
 
@@ -1130,14 +1049,6 @@ void BuildingClass::Draw_Extras(Point2D & xy, Rect & rect)
 }
 
 
-/// <summary>
-/// Draws the informational overlays that sit on top of the building.
-/// This routine handles the repair wrench, the power-off warning, the selection text
-/// and, for a factory the player has managed to infiltrate, the cameo of whatever is
-/// currently being produced there. Nothing is shown through shroud or fog.
-/// </summary>
-/// <param name="point">The pixel location to center the overlays about.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) const
 {
 	Cell cell = PositionCell;
@@ -1198,13 +1109,6 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 }
 
 
-/// <summary>
-/// Fetches the depth adjustment to draw this building with.
-/// This routine is used by the render code to nudge the structure forward or back within
-/// the depth buffer, so that a voxel turret or barrel sorts correctly against the
-/// building it is mounted on.
-/// </summary>
-/// <returns>Returns with the depth bias to apply, expressed in pixels.</returns>
 int BuildingClass::Get_Z_Adjust(void) const
 {
 	static int _barrel_z_adj = -21;
@@ -1221,13 +1125,6 @@ int BuildingClass::Get_Z_Adjust(void) const
 }
 
 
-/// <summary>
-/// Determines the pitch the barrel must adopt to hit the target.
-/// A laser weapon merely elevates to point straight at the aim point, while the EM pulse
-/// cannon has to solve for a ballistic arc that will drop its shot on the target. Any
-/// other building leaves the decision to the normal barrel handling.
-/// </summary>
-/// <returns>Returns with the pitch to elevate the barrel to.</returns>
 DirType BuildingClass::Barrel_Pitch(AbstractClass * target) const
 {
 	DirType pitch;
@@ -1285,6 +1182,7 @@ DirType BuildingClass::Barrel_Pitch(AbstractClass * target) const
 		DirType pitch;
 		bool valid = Calculate_Projectile_Pitch(Should_Use_High_Arc(0), max_speed, std::sqrt(distance2), disp.Z, Rule->Gravity, pitch);
 		if (!valid) {
+			// The target is too far away at this speed, so try again with 25% more.
 			valid = Calculate_Projectile_Pitch(Should_Use_High_Arc(0), max_speed * 10 / 8, std::sqrt(distance2), disp.Z, Rule->Gravity, pitch);
 		}
 		return(pitch);
@@ -1294,13 +1192,6 @@ DirType BuildingClass::Barrel_Pitch(AbstractClass * target) const
 }
 
 
-/// <summary>
-/// Determines the direction the turret must face to aim at the target.
-/// The angle is measured from wherever the turret actually sits rather than from the
-/// center of the building, so that structures with an offset turret still track their
-/// target properly.
-/// </summary>
-/// <returns>Returns with the facing that points at the target.</returns>
 DirType BuildingClass::Aim_Direction(AbstractClass * target) const
 {
 	Coord coord = COORD_NONE;
@@ -1318,13 +1209,6 @@ DirType BuildingClass::Aim_Direction(AbstractClass * target) const
 }
 
 
-/// <summary>
-/// Sets the turret animation to the frame that matches the building.
-/// A charging weapon drives its turret from the charge sequence; anything else shows the
-/// frame appropriate to where the turret is currently pointed.
-/// </summary>
-/// <returns>Returns with the animation stage selected, or zero if there was no turret to
-/// update.</returns>
 int BuildingClass::Set_Turret_Frame(void)
 {
 	int stage = 0;
@@ -1353,13 +1237,6 @@ int BuildingClass::Set_Turret_Frame(void)
 }
 
 
-/// <summary>
-/// Sets which turret animation the building displays.
-/// Buildings whose turret is drawn as an animation rather than a voxel carry a set of
-/// lettered variants, one per facing group. This routine takes down the turret currently
-/// showing and brings up the variant asked for.
-/// </summary>
-/// <param name="index">The turret variant to display, or -1 to leave the turret down.</param>
 void BuildingClass::Set_Turret_Index(int index)
 {
 	char buffer[64];
@@ -1605,10 +1482,6 @@ bool BuildingClass::Mark(MarkType mark)
  *=============================================================================================*/
 void BuildingClass::AI(void)
 {
-	if (Class->IsSAM && TarCom != NULL && !TarCom->In_Air()) {
-		Assign_Target(NULL);
-	}
-
 	/*
 	**	Process building animation state changes. Transition to a following state
 	**	if there is one specified and the current animation sequence has expired.
@@ -1766,7 +1639,9 @@ void BuildingClass::AI(void)
 		int frame = FirestormWallFrame & MAX_FIRESTORM_WALL_FRAMES;
 		if (House->FirestormDefenseActivated) {
 			if (frame != 10 && frame != 5 && Anims[BANIM_SPECIAL_TWO] == NULL && (Scen->RandomNumber() & MAX_FIRESTORM_WALL_FRAMES) == 0) {
-				Anims[BANIM_SPECIAL_TWO] = new AnimClass(Rule->FirestormIdleAnim, PositionCoord - Coord(740,740,0), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_TRANSLUCENT50), -10);
+				if (Rule->FirestormIdleAnim != NULL) {
+					Anims[BANIM_SPECIAL_TWO] = new AnimClass(Rule->FirestormIdleAnim, PositionCoord - Coord(740,740,0), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_TRANSLUCENT50), -10);
+				}
 			}
 		}
 	}
@@ -1941,7 +1816,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 			return(true);
 		}
 
-		if (Session.Type != GAME_NORMAL && !House->Is_Human_Player() && !House->Class->IsMultiplayPassive) {
+		if (Should_Enable_AI_Repair()) {
 			IsToRepair = true;
 		}
 
@@ -2056,6 +1931,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 		if (Class->HasSpotlight) {
 			BuildingLight = new BuildingLightClass(this);
 		}
+		if (HasOpened) Update_Sensor_Array();
 
 		if (Rule->BuildConst.Is_In_List(Class)) {
 			House->ConYards.Add(this);
@@ -2071,17 +1947,6 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 }
 
 
-/// <summary>
-/// Handles the destruction of the building.
-/// This routine performs everything that must happen the moment a structure is reduced
-/// to rubble. The occupants die with it, the ground is scorched, fire and explosions are
-/// strewn across the footprint, any stored tiberium spills back onto the map, the screen
-/// is shaken, and the survivors are turned loose.
-/// </summary>
-/// <param name="source">The object responsible for the destruction.</param>
-/// <param name="forced">Should the destruction be forced, leaving no survivors?</param>
-/// <param name="offset">Pointer to the REFRESH_EOL terminated list of cell offsets that
-/// make up the building's footprint.</param>
 void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *source, bool forced, Cell const *offset)
 {
 	int shakes;
@@ -2105,6 +1970,7 @@ void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *sourc
 
 	if (Class->IsCloakGenerator) {
 		Disable_Cloak_Generator();
+		// With a radius of 1, a single call removes the entire cloak field.
 		CurrentCloakRadius = 1;
 		Cloaking_AI(true);
 	}
@@ -2116,6 +1982,8 @@ void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *sourc
 	Sound_Effect(Rule->CrumbleSound, PositionCoord);
 
 	if (Class->Width() >= 2 && Class->Height() >= 2) {
+		// The results aren't used, but these calls have to stay because they advance the random
+		// numbers.
 		if (Class->Width() > 2) {
 			Random_Pick(0, Class->Width() - 2);
 		}
@@ -2142,12 +2010,16 @@ void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *sourc
 			coord.Z = PositionCoord.Z;
 			Coord ccoord = cell;
 			pos = coord + Coord_Scatter(ccoord, CELL_LEPTON / 2);
-			new AnimClass(Rule->SmallFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+			if (Rule->SmallFire != NULL) {
+				new AnimClass(Rule->SmallFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+			}
 			if (Percent_Chance(50)) {
 				coord.Z = PositionCoord.Z;
 				Coord ccoord = cell;
 				pos = coord + Coord_Scatter(ccoord, CELL_LEPTON / 4);
-				new AnimClass(Rule->LargeFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+				if (Rule->LargeFire != NULL) {
+					new AnimClass(Rule->LargeFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+				}
 			}
 		}
 		if (Class->Explosion_Set().Count() > 0) {
@@ -2164,12 +2036,16 @@ void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *sourc
 			Coord coord = Adjacent_Coord_With_Height(PositionCoord, _facings[i]);
 			if (Map[coord].Overlay != OVERLAY_NONE) {
 				if (OverlayTypes[Map[coord].Overlay]->IsExplosive) {
-					new AnimClass(AnimTypes[AnimTypeClass::From_Name("FIRE3")], coord, Random_Pick(1, 3) + 3);
+					AnimType type = AnimTypeClass::From_Name("FIRE3");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], coord, Random_Pick(1, 3) + 3);
+					}
 				}
 			}
 		}
 	}
 
+	// Spill the stored Tiberium.
 	while (Storage.Get_Total_Amount() != 0) {
 		int slot = Storage.First_Used_Slot();
 		Storage.Decrease_Amount(1, slot);
@@ -2271,6 +2147,8 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 			return(RESULT_NONE);
 		}
 
+		// An active firestorm wall takes no damage. The hit uses up charge of the firestorm defense
+		// instead.
 		if (Class->IsFirestormWall && House->FirestormDefenseActivated) {
 			for (i = 0; i < House->SuperWeapon.Count(); i++) {
 				if (House->SuperWeapon[i]->Class->Type == SUPER_FIRESTORM) {
@@ -2296,11 +2174,6 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 
 				case RESULT_DESTROYED:
 
-					/*
-					 * A unit that is in radio contact with this building (e.g., docked
-					 * on it) is destroyed along with it if it is close enough.
-					 * Otherwise it is told to get out of the way.
-					 */
 					if (tech != NULL) {
 						if (::Distance(Center_Coord(), tech->Center_Coord()) < CELL_LEPTON) {
 							int strength = tech->Strength;
@@ -2351,17 +2224,23 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 								case 3:
 								case 4:
 								case 5:
-									anim = new AnimClass(Rule->OnFire[0], Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									if (Rule->OnFire.Count() > 0) {
+										anim = new AnimClass(Rule->OnFire.Pick(0), Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									}
 									break;
 
 								case 6:
 								case 7:
 								case 8:
-									anim = new AnimClass(Rule->OnFire[1], Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									if (Rule->OnFire.Count() > 0) {
+										anim = new AnimClass(Rule->OnFire.Pick(1), Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									}
 									break;
 
 								case 9:
-									anim = new AnimClass(Rule->OnFire[2], Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, 1);
+									if (Rule->OnFire.Count() > 0) {
+										anim = new AnimClass(Rule->OnFire.Pick(2), Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, 1);
+									}
 									break;
 
 								default:
@@ -2373,7 +2252,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 								**	Building may catch on fire, but only if it wasn't a
 								**	renovator that caused the damage.
 								*/
-								if (source == NULL || source->RTTI != RTTI_INFANTRY || !((InfantryClass *)source)->Class->IsEngineer) {
+								if (Rule->SmallFire != NULL && (source == NULL || source->RTTI != RTTI_INFANTRY || !((InfantryClass *)source)->Class->IsEngineer)) {
 									anim = new AnimClass(Rule->SmallFire, Coord_Scatter(coord, 3 * CELL_LEPTON / 8), Random_Pick(0, 7), Random_Pick(1, 3));
 								}
 							}
@@ -2425,7 +2304,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 				!PrimaryWeapon->Bullet->IsAntiAircraft &&
 				(TarCom == NULL || !In_Range(TarCom))) {
 
-				if (source->RTTI != RTTI_AIRCRAFT && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
+				if (Has_Weapon_That_May_Hit(source) && May_Retaliate_Against(source) && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
 					Assign_Target(source);
 				} else {
 
@@ -2453,12 +2332,6 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 }
 
 
-/// <summary>
-/// Initializes the building to its starting condition.
-/// This routine brings the building up to full strength and ammunition, registers it
-/// with the owning house, and settles whether it will ever be allowed to sell -- a
-/// structure with no buildup animation cannot be taken down again.
-/// </summary>
 void BuildingClass::Init(void)
 {
 	BASECLASS::Init();
@@ -2484,6 +2357,54 @@ void BuildingClass::Init(void)
 }
 
 
+// Can the vehicle that the building undeploys into drive to this cell?
+bool BuildingClass::Can_Vehicle_Go_To(Cell const & cell) const
+{
+	UnitTypeClass const * vehicle = Class->UndeploysInto;
+	if (vehicle == NULL || !Can_Player_Move() || !Map.In_Local_Radar(cell, true)) return(false);
+
+	CellClass const & cellref = Map[cell];
+	if (vehicle->Speed == SPEED_FLOAT && cellref.Is_Bridge_Here()) return(false);
+
+	// Ignore units and buildings, or the cursor would show where the hidden ones are.
+	return(cellref.Is_Clear_To_Move(vehicle->Speed, true, true, -1, vehicle->MZone));
+}
+
+
+// Lets the hijacker out of a destroyed building that was a stolen vehicle.
+void BuildingClass::Release_Hijacker(void)
+{
+	if (Class->UndeploysInto == NULL || !Is_Hijacked() || IsSurvivorless || House->IsToDie) {
+		return;
+	}
+
+	InfantryTypeClass const * type = InfantryTypes[EnteredByInfType];
+	EnteredByInfType = INFANTRY_NONE;
+
+	// The hijacker has replaced the crew of a deployed vehicle.
+	if (Considered_Vehicle()) {
+		IsSurvivorless = true;
+	}
+
+	InfantryClass * hijacker = new InfantryClass(type, House);
+
+	// The building is still on the map, so place the hijacker as in the scenario setup.
+	ScenarioInit++;
+	Coord coord = Map[Center_Coord()].Closest_Free_Spot(Center_Coord());
+	bool const placed = coord != COORD_NONE && hijacker->Unlimbo(coord, DIR_N);
+	ScenarioInit--;
+
+	if (!placed) {
+		delete hijacker;
+		return;
+	}
+
+	hijacker->Strength = Random_Pick(5, (int)hijacker->Class->MaxStrength / 2);
+	hijacker->Scatter(COORD_NONE, true);
+	hijacker->Assign_Mission(House->Is_Human_Player() ? MISSION_GUARD : MISSION_HUNT);
+}
+
+
 /***********************************************************************************************
  * BuildingClass::Drop_Debris -- Drops rubble when building is destroyed.                      *
  *                                                                                             *
@@ -2505,6 +2426,10 @@ void BuildingClass::Drop_Debris(AbstractClass * source)
 {
 	Cell const * offset;
 	Cell cell;
+
+	if (Mission == MISSION_DECONSTRUCTION && !IsUndeploying) return;
+
+	Release_Hijacker();
 
 	/*
 	**	Generate random survivors from the destroyed building.
@@ -2671,7 +2596,7 @@ bool BuildingClass::Active_Click_With(ActionType action, Cell const & cell, bool
 	if (action == ACTION_MOVE && Can_Redeploy()) {
 		if (Class->UndeploysInto != NULL) {
 			Assign_Rally_Point(cell);
-			OutList.push_back(EventClass(Owner(), EventClass::SELL, TargetClass(this)));
+			OutList.push_back(EventClass(Owner(), EventClass::UNDEPLOY, TargetClass(this)));
 		}
 		return(true);
 	}
@@ -2686,16 +2611,11 @@ bool BuildingClass::Active_Click_With(ActionType action, Cell const & cell, bool
 
 
 /// <summary>
-/// Assigns the rally point for the units this building produces.
-/// The cell asked for is nudged to somewhere the produced object could actually reach,
-/// and the result is submitted to the event queue rather than stored directly, so that
-/// every machine in the game agrees on where the rally point ended up.
+/// This only sends an event. ArchiveTarget changes when the event is executed.
 /// </summary>
-/// <param name="cell">The map cell designated as the rally point.</param>
 void BuildingClass::Assign_Rally_Point(Cell const & cell)
 {
 	if (Uses_Vehicle_Rally_Rule(Class)) {
-		// Each vehicle picks the nearest cell it can reach when it leaves, so the point is recorded as clicked.
 		if (Map.Is_Valid(cell) && Map.In_Local_Radar(cell)) {
 			OutList.push_back(EventClass(Owner(), EventClass::ARCHIVE, TargetClass(this), TargetClass(&Map[cell])));
 		}
@@ -2706,6 +2626,12 @@ void BuildingClass::Assign_Rally_Point(Cell const & cell)
 	MZoneType mzone = MZONE_NORMAL;
 
 	bool underbridge = Map[cell].IsUnderBridge;
+
+	// Only the vehicle that the building undeploys into will go there.
+	if (Class->UndeploysInto != NULL && Class->ToBuild == RTTI_NONE) {
+		speed = Class->UndeploysInto->Speed;
+		mzone = Class->UndeploysInto->MZone;
+	}
 
 	if (Class->ToBuild == RTTI_AIRCRAFTTYPE || Class->IsCanUnitRepair) {
 		speed = SPEED_WINGED;
@@ -2719,6 +2645,7 @@ void BuildingClass::Assign_Rally_Point(Cell const & cell)
 	if (nearbyloc != CELL_NONE) {
 		OutList.push_back(EventClass(Owner(), EventClass::ARCHIVE, TargetClass(this), TargetClass(&Map[nearbyloc])));
 	} else {
+		// With its own cell as the target, the Construction Yard turns into an MCV on the spot.
 		if (Class->IsConstructionYard && House->Is_Human_Player() && Session.Type != GAME_NORMAL && Session.Options.MCVRedeploy) {
 			OutList.push_back(EventClass(Owner(), EventClass::ARCHIVE, TargetClass(this), TargetClass(&Map[Center_Coord()])));
 		}
@@ -2727,8 +2654,8 @@ void BuildingClass::Assign_Rally_Point(Cell const & cell)
 
 
 /// <summary>
-/// Fetches the rally point for an object leaving this structure, or NULL for none. A player's
-/// object that cannot be ordered into the shroud ignores a rally point the player has not uncovered.
+/// Returns NULL if there is no rally point, or if it is under the shroud and this object can't be
+/// ordered there.
 /// </summary>
 AbstractClass * BuildingClass::Rally_Point_For(TechnoClass const * techno) const
 {
@@ -2747,10 +2674,10 @@ AbstractClass * BuildingClass::Rally_Point_For(TechnoClass const * techno) const
 
 
 /// <summary>
-/// Fetches where a vehicle leaving this factory from the cell heads: the rally point when the
-/// vehicle could reach it, otherwise the nearest free cell it could reach, or NULL when there
-/// is no rally point or no such cell. Any other object gets Rally_Point_For.
+/// If a vehicle can't reach the rally point, this returns the nearest cell that it can reach, or
+/// NULL if there is none.
 /// </summary>
+/// <param name="from">The cell where the vehicle leaves the building.</param>
 AbstractClass * BuildingClass::Rally_Destination_For(TechnoClass const * techno, Cell const & from) const
 {
 	AbstractClass * rally = Rally_Point_For(techno);
@@ -2758,7 +2685,6 @@ AbstractClass * BuildingClass::Rally_Destination_For(TechnoClass const * techno,
 		return(rally);
 	}
 
-	// Like Move_Order, a type that may tunnel or has no movement zone goes anywhere.
 	TechnoTypeClass const * type = techno->TClass;
 	MZoneType const mzone = type->MZone;
 	if (mzone == MZONE_NONE || type->IsSubterranean) {
@@ -2788,11 +2714,6 @@ AbstractClass * BuildingClass::Rally_Destination_For(TechnoClass const * techno,
 }
 
 
-/// <summary>
-/// Fetches the free cell beside the footprint that a vehicle leaving this factory is placed on,
-/// or CELL_NONE when no cell qualifies. The search starts on the side facing the vehicle's rally
-/// point, or at the south corner without one, and alternates outward around the footprint.
-/// </summary>
 Cell BuildingClass::Find_Vehicle_Exit_Cell(TechnoClass const * techno) const
 {
 	int const width = Class->Width();
@@ -2827,11 +2748,6 @@ Cell BuildingClass::Find_Vehicle_Exit_Cell(TechnoClass const * techno) const
 }
 
 
-/// <summary>
-/// Gives this naval vehicle factory a rally point on open water beside it, picked from the water
-/// next to the footprint's south corner first. Leaves the rally point unchanged when no water
-/// cell beside the footprint has room.
-/// </summary>
 void BuildingClass::Assign_Default_Naval_Rally_Point(void)
 {
 	int const width = Class->Width();
@@ -2858,9 +2774,9 @@ void BuildingClass::Assign_Default_Naval_Rally_Point(void)
 	Cell const center = Center_Coord().As_Cell();
 	Cell rally = CELL_NONE;
 
-	// The search returns the corner of a clear three by three block, so its middle has open water around it.
 	Cell const block = Map.Nearby_Location(center, SPEED_FLOAT, zone, MZONE_WATER, false, Point2D(3, 3));
 	if (block != CELL_NONE) {
+		// Nearby_Location returns the top left cell of the 3x3 area.
 		Cell const middle(block.X + 1, block.Y + 1);
 		if (Map.Is_Valid(middle) && Map.In_Local_Radar(middle)) {
 			rally = middle;
@@ -2903,8 +2819,7 @@ void BuildingClass::Assign_Target(AbstractClass * target)
 			BASECLASS::Assign_Target(target);
 			if (Class->IsTickTank || Class->IsArtillary || Class->IsJuggernaut) {
 				if (!House->Is_Human_Player() && !Is_Immobilized() && Class->UndeploysInto != NULL) {
-					Assign_Mission(MISSION_DECONSTRUCTION);
-					Commence();
+					Undeploy();
 				}
 			}
 			return;
@@ -2969,17 +2884,12 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 		case RTTI_INFANTRY:
 		case RTTI_UNIT:
 
-			// The end of the buildup breaks the radio contact and replaces the mission that an exit starts.
 			if (Mission == MISSION_CONSTRUCTION || MissionQueue == MISSION_CONSTRUCTION) {
 				return(EXIT_BLOCKED);
 			}
 
 			if (!Class->IsHospital) {
 
-				/*
-				 * If a unit is already exiting and this building doesn't allow more than
-				 * one exit at a time, then refuse the exit attempt for now.
-				 */
 				if (!Class->IsArmory && !Class->IsWeaponsFactory && In_Radio_Contact()) {
 					return(EXIT_BLOCKED);
 				}
@@ -3026,11 +2936,8 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 
 
 /// <summary>
-/// Lets a vehicle or infantryman that cannot leave this factory yet out through another structure
-/// of its house that could build it, trying the structures nearest this one first. A structure
-/// holding production of its own is skipped. Returns EXIT_LEFT when a
-/// structure lets the object out; otherwise, and for any other kind of object, returns EXIT_BLOCKED
-/// with the object still waiting.
+/// For finished vehicles and infantry that can't leave through this building. Skips factories that
+/// produce something themselves.
 /// </summary>
 ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
 {
@@ -3041,7 +2948,6 @@ ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
 	ObjectTypeClass const * type = base->Class_Of();
 	HouseClass * house = base->Owner_HouseClass();
 
-	// Equal distances fall back to the position in Buildings, so every machine tries them in one order.
 	std::vector<std::pair<int, int>> candidates;
 	for (int index = 0; index < Buildings.Count(); index++) {
 		BuildingClass * building = Buildings[index];
@@ -3049,19 +2955,18 @@ ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
 			continue;
 		}
 
-		// HouseClass::Place_Object's factory search passes the same arguments.
 		if (type->Can_Be_Built_At(building, true, false, house)) {
 			candidates.push_back(std::make_pair(Distance_To(building), index));
 		}
 	}
 	std::sort(candidates.begin(), candidates.end());
 
-	// A structure that fails to let the object out may already have given it that structure's rally point.
 	AbstractClass * archive = base->ArchiveTarget;
 	for (std::pair<int, int> const & candidate : candidates) {
 		if (Buildings[candidate.second]->Exit_Object(base) == EXIT_LEFT) {
 			return(EXIT_LEFT);
 		}
+		// Exit_Object may have changed it.
 		base->ArchiveTarget = archive;
 	}
 	return(EXIT_BLOCKED);
@@ -3101,10 +3006,6 @@ ExitResultType BuildingClass::Exit_Aircraft_From_Map_Edge(TechnoClass * base)
 {
 	Cell cell;
 
-	/*
-	 * The aircraft has a pad to land on, so spawn it at the edge of the
-	 * visible map and let it fly in.
-	 */
 	int x = Map.LocalRect.X;
 	cell = Cell(x, -x) + Cell(1, Map.PlayRect.Width) + Cell(Map.LocalRect.Y, Map.LocalRect.Y);
 
@@ -3169,7 +3070,6 @@ ExitResultType BuildingClass::Exit_Vehicle_Beside(TechnoClass * base)
 {
 	Cell cell;
 
-	// With no free cell the vehicle waits in the factory, like one behind a busy weapons factory door.
 	Cell const exitcell = Find_Vehicle_Exit_Cell(base);
 	if (exitcell == CELL_NONE) {
 		return(EXIT_BLOCKED);
@@ -3205,7 +3105,6 @@ ExitResultType BuildingClass::Exit_From_Unit_Factory(TechnoClass * base)
 {
 	Cell cell;
 
-	// Objects standing on the exit cells may move away, so the object waits for a free one.
 	Cell exitcell = Find_Exit_Cell(base);
 	if (exitcell == CELL_NONE) {
 		return(EXIT_BLOCKED);
@@ -3228,10 +3127,6 @@ ExitResultType BuildingClass::Exit_From_Unit_Factory(TechnoClass * base)
 		to.Y += 1;
 	}
 
-	/*
-	 * The barracks types have a special exit door location that the
-	 * exiting object should be placed at.
-	 */
 	Coord exitcoord = Coord(to, 0);
 	if (Class->IsGDIBarracks) {
 		if (exitcell.X == x + 1 && exitcell.Y == y + 2) {
@@ -3250,10 +3145,6 @@ ExitResultType BuildingClass::Exit_From_Unit_Factory(TechnoClass * base)
 		base->Assign_Mission(MISSION_MOVE);
 		base->Assign_Destination(&Map[exitcell]);
 
-		/*
-		 * When the computer produces a unit, it has the unit guard an
-		 * area around the spot it should head to.
-		 */
 		if (!House->Is_Human_Player()) {
 			base->Assign_Mission(MISSION_GUARD_AREA);
 
@@ -3277,7 +3168,6 @@ ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 	Cell cell;
 	Coord exitcoord;
 
-	// Objects standing on the exit cells may move away, so the object waits for a free one.
 	Cell exitcell = Find_Exit_Cell(base);
 	if (exitcell == CELL_NONE) {
 		return(EXIT_BLOCKED);
@@ -3303,10 +3193,6 @@ ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 		to.Y += 1;
 	}
 
-	/*
-	 * The barracks types have a special exit door location that the
-	 * exiting object should be placed at.
-	 */
 	exitcoord = Coord(to, 0);
 	if (Class->IsGDIBarracks) {
 		if (exitcell.X == x + 1 && exitcell.Y == y + 2) {
@@ -3320,7 +3206,6 @@ ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 	ScenarioInitScope scenarioinit;
 	if (base->Unlimbo(exitcoord, dir)) {
 
-		// A hospital or armory also exits its infantry here without having produced them.
 		if (Class->ToBuild == RTTI_INFANTRYTYPE) {
 			Begin_Anim(BANIM_PRODUCTION, false);
 		}
@@ -3343,10 +3228,6 @@ ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 		base->Assign_Destination(&Map[exitcell]);
 		}
 
-		/*
-		 * When the computer produces infantry, it has the infantry guard
-		 * an area around the spot it should head to.
-		 */
 		if (!House->Is_Human_Player()) {
 			base->Assign_Mission(MISSION_GUARD_AREA);
 
@@ -3379,10 +3260,6 @@ ExitResultType BuildingClass::Exit_From_Refinery(TechnoClass * base)
 {
 	Cell cell;
 
-	/*
-	 * A unit exits a refinery to the south west corner and heads off to
-	 * harvest. Infantry cannot leave.
-	 */
 	if (base->Fetch_RTTI() == RTTI_UNIT) {
 
 		cell = Adjacent_Cell(Center_Coord().As_Cell(), FACING_SW);
@@ -3420,14 +3297,13 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 	Coord placementcoord(0, 0, 0);
 	BuildingTypeClass * buildingtype = building->Class;
 
+	// Find a position. Cell(0, 0) in a base node means that it has none yet.
 	if (buildingtype->Speed == SPEED_FLOAT) {
 
-		// A campaign base structure is placed on its scenario cell whenever it can stand there.
 		bool const keep = node != NULL && node->CellID != Cell(0, 0)
 			&& (House->Is_Naval_Yard_Site(buildingtype, node->CellID) || (Scen->Is_Campaign_Base_AI() && buildingtype->Legal_Placement(node->CellID, House)));
 		Cell const site = keep ? node->CellID : House->Where_To_Place_Naval_Yard(buildingtype);
 
-		// With no site, the node's cell is cleared so that the next choice of the node searches again.
 		if (site == CELL_NONE) {
 			if (node != NULL) {
 				node->CellID = Cell(0, 0);
@@ -3479,6 +3355,7 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 			default:
 				return(EXIT_FAILED);
 
+			// Units are in the way and were told to move, so try again later.
 			case 1:
 				return(EXIT_BLOCKED);
 
@@ -3494,10 +3371,7 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 						base->Commence();
 					}
 
-					/*
-					 * When a wall tower is placed, the next base defense node is
-					 * moved to the spot the tower actually appeared at.
-					 */
+					// The next base defense in the base plan is an upgrade for this tower.
 					if (building->Class == Rule->WallTower) {
 						int index = House->Base.Nodes.ID(node) + 1;
 						int count = House->Base.Nodes.Count();
@@ -3512,6 +3386,8 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 				}
 				// fall through
 
+			// The position is blocked. Walls and gates are removed from the base plan, and other
+			// buildings have to find a new position.
 			case 2:
 				if (node == NULL) {
 					return(EXIT_FAILED);
@@ -3535,6 +3411,7 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 
 	} else {
 
+		// There is no building left for this upgrade, so remove it from the base plan.
 		if (!buildingtype->PowersUpBuilding.empty()) {
 			if (node != NULL && House->AI_Next_Buildable() == node) {
 				House->Base.Nodes.Delete_Index(House->Base.Nodes.ID(node));
@@ -3565,9 +3442,8 @@ void BuildingClass::Update_Buildables(void)
 {
 	if (House == PlayerPtr && !IsInLimbo && DiscoveredBy[PlayerPtr] && IsOn) {
 
-		// This must match the test the sidebar sweep removes cameos by, or the two would add and
-		// remove a cameo in turn. Can_Build's -1 means a type at its build limit, which stays.
-		// Asking this factory first usually saves scanning every building.
+		// This has to agree with Recalc in sidebar.cpp. Otherwise, a cameo is added and removed in
+		// turn.
 		auto should_be_on_sidebar = [this](ObjectTypeClass const * type) {
 			return(PlayerPtr->Can_Build(type, false, true) != 0
 				&& (type->Can_Be_Built_At(this, false, false, PlayerPtr) || type->Who_Can_Build_Me(true, false, false, PlayerPtr) != NULL));
@@ -3649,9 +3525,6 @@ bool BuildingClass::Limbo(void)
 		}
 
 		if (!ScenarioInit) {
-			if (Class->IsSensorArray) {
-				Disable_Sensor_Array();
-			}
 			if (!Considered_Vehicle()) {
 				Release_Base_Area();
 			}
@@ -3669,10 +3542,7 @@ bool BuildingClass::Limbo(void)
 		}
 
 		if (!res) {
-			/*
-			 * A wall tower that is removed from the map will cause the wall
-			 * segments next to it to recalculate their connection state.
-			 */
+			// Update the walls next to a wall tower or gate.
 			if (Class == Rule->WallTower) {
 				for (i = 0; i < FACING_COUNT; i += FACING_COUNT / 4) {
 					Cell c = Adjacent_Cell(cell, (FacingType)i);
@@ -3684,9 +3554,6 @@ bool BuildingClass::Limbo(void)
 				}
 			}
 
-			/*
-			 * Gates update the wall segments that they were connected to.
-			 */
 			if (Class == Rule->GDIGateOne || Class == Rule->NodGateOne) {
 				Map[Cell(cell - Cell(1, 0))].Wall_Update(false);
 				Map[Cell(cell + Cell(3, 0))].Wall_Update(false);
@@ -3702,6 +3569,7 @@ bool BuildingClass::Limbo(void)
 				int h = Class->Height();
 				Cell position = PositionCell;
 
+				// The foundation and a border of one cell around it.
 				for (int y = 0; y < h + 2; y++) {
 					for (int x = 0; x < w + 2; x++) {
 						CellClass *cptr = &Map[(position - Cell(1, 1)) + Cell(x, y)];
@@ -3744,10 +3612,7 @@ bool BuildingClass::Limbo(void)
 			House->Activate_Threat_Node();
 		}
 
-		/*
-		 * Firestorm wall sections next to this one update their connection
-		 * state to reflect the new gap.
-		 */
+		// Update what depended on this building.
 		if (Class->IsFirestormWall) {
 			CellClass * cptr = &Map[cell];
 			for (i = 0; i < FACING_COUNT; i += FACING_COUNT / 4) {
@@ -3843,11 +3708,6 @@ AbstractClass * BuildingClass::Greatest_Threat(ThreatType threat, Coord const & 
 }
 
 
-/// <summary>
-/// Stands a new aircraft on this structure's cell, guarding and not in radio contact. Nothing
-/// is refunded on failure.
-/// </summary>
-/// <returns>The aircraft, or null if it could not be created or placed.</returns>
 AircraftClass * BuildingClass::Place_Free_Aircraft(AircraftTypeClass const * type)
 {
 	ScenarioInit++;
@@ -3868,10 +3728,6 @@ AircraftClass * BuildingClass::Place_Free_Aircraft(AircraftTypeClass const * typ
 }
 
 
-/// <summary>
-/// Gives the house this structure's FreeUnit, refunding it if it cannot be placed. The caller
-/// decides whether the house has earned it.
-/// </summary>
 void BuildingClass::Place_Free_Unit(void)
 {
 	TechnoTypeClass const * type = Class->FreeUnit;
@@ -3883,7 +3739,6 @@ void BuildingClass::Place_Free_Unit(void)
 			return;
 		}
 
-		// Only a pad holds the aircraft; another structure keeps its radio for what it docks.
 		if (Class->IsHelipad || Class->IsHoverPad) {
 			air->Transmit_Message(RADIO_HELLO, this);
 			Transmit_Message(RADIO_TETHER);
@@ -4003,16 +3858,13 @@ void BuildingClass::Grand_Opening(bool captured)
 			if (Class->IsLaserFencePost) {
 				Toggle_Laser_Fence_Post(false);
 			}
-			if (Class->IsSensorArray) {
-				Enable_Sensor_Array();
-			}
 			if (Class->IsMobileWar) {
 				Toggle_Primary();
 			}
 			IsReadyToCommence = true;
 		}
 
-		// The budget test reads HasOpened, so it must run before it is set below.
+		// Do this before HasOpened is set below.
 		if (!HasOpened || (captured && Class->IsProduceCashResetOnCapture)) {
 			ProduceCashRemaining = (Class->ProduceCashBudget > 0) ? Class->ProduceCashBudget : -1;
 		}
@@ -4021,6 +3873,7 @@ void BuildingClass::Grand_Opening(bool captured)
 		House->IsRecalcNeeded = true;
 
 		HasOpened = true;
+		Update_Sensor_Array();
 
 		/*
 		**	Adjust the owning house according to the power, drain, and Tiberium capacity that
@@ -4043,7 +3896,6 @@ void BuildingClass::Grand_Opening(bool captured)
 			Assign_Default_Naval_Rally_Point();
 		}
 
-		// A structure priced without the pad aircraft gets none, even when its own could not be placed.
 		bool const gives_aircraft = Class->FreeUnit != NULL && Class->FreeUnit->Fetch_RTTI() == RTTI_AIRCRAFTTYPE;
 		if (!Rule->IsSeparate && Class->IsHoverPad && !captured && Rule->PadAircraft.Count() > 0 && !gives_aircraft) {
 			AircraftClass * air = Place_Free_Aircraft(Rule->PadAircraft[0]);
@@ -4119,66 +3971,20 @@ void BuildingClass::Repair(int control)
 }
 
 
-/***********************************************************************************************
- * BuildingClass::Sell_Back -- Controls the sell back (demolish) operation.                    *
- *                                                                                             *
- *    This routine will initiate or stop the sell back process for a building. It is called    *
- *    when the player clicks on a building when the sell mode is active.                       *
- *                                                                                             *
- * INPUT:   control  -- The action to perform. 0 = turn deconstruction off, 1 = deconstruct,   *
- *                      -1 = toggle deconstruction state.                                      *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   06/25/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-void BuildingClass::Sell_Back(int control)
+void BuildingClass::Sell_Back()
 {
 	if (HasBuildupData) {
-		bool decon = false;
-		switch (control) {
-			case -1:
-				decon = (Mission != MISSION_DECONSTRUCTION);
-				break;
+		if (Mission == MISSION_DECONSTRUCTION) return;
+		if (IsGoingToBlow) return;
 
-			case 1:
-				if (Mission == MISSION_DECONSTRUCTION) return;
-				if (IsGoingToBlow) return;
-				decon = true;
-				break;
+		Assign_Mission(MISSION_DECONSTRUCTION);
+		Commence();
 
-			case 0:
-				if (Mission != MISSION_DECONSTRUCTION) return;
-				decon = false;
-				break;
-
-			default:
-				break;
-		}
-
-		/*
-		**	At this point, we know that the repair state has changed. Perform
-		**	appropriate action.
-		*/
-		if (decon) {
-			Assign_Mission(MISSION_DECONSTRUCTION);
-			Commence();
-			//if (House->Is_Player_Control()) {
-			//	Clicked_As_Target(PlayerPtr->Class->House);
-			//}
-		}
 		if (House->Is_Player_Control()) {
 			Sound_Effect(Rule->GenericClick);
 		}
 	} else {
 		if (Class->IsFirestormWall) {
-			/// The results of these two calls are discarded.
-			Class->Cost_Of(House);
-			House->Is_Human_Player();
-			//
 			Limbo();
 			Delete_Me();
 		}
@@ -4245,12 +4051,8 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 		}
 	}
 
-	// Offer the attack only where the weapon could take the shot, CTRL key or not.
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		bool engageable = PrimaryWeapon->Bullet->IsAntiGround
-			|| (object->In_Air() && PrimaryWeapon->Bullet->IsAntiAircraft);
-
-		if (!In_Range((ObjectClass *)object, 0) || !engageable) {
+		if (!Has_Weapon_That_May_Hit(object) || !In_Range((ObjectClass *)object)) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4315,9 +4117,12 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 		action = BASECLASS::What_Action(cell, check_fog, disallow_force);
 	}
 
+	// The base class only allows cells where the building could stand.
+	if (action == ACTION_NOMOVE && Can_Vehicle_Go_To(cell)) {
+		action = ACTION_MOVE;
+	}
+
 	if (action == ACTION_RALLY_TO_POINT) {
-		// A service depot also serves aircraft, so its rally point may be any cell an aircraft could reach.
-		// A vehicle factory takes any cell, because each vehicle heads for the nearest cell it can reach.
 		if (Class->ToBuild != RTTI_AIRCRAFTTYPE && !Class->IsCanUnitRepair && !Uses_Vehicle_Rally_Rule(Class)) {
 			if (!Is_In_Same_Zone(cell)) {
 				action = ACTION_NOMOVE;
@@ -4333,7 +4138,7 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 	**	is held down.
 	*/
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		if (!PrimaryWeapon->Bullet->IsAntiGround) {
+		if (!Has_Weapon_That_May_Hit(&Map[cell])) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4456,13 +4261,6 @@ Coord BuildingClass::Docking_Coord(void) const
 }
 
 
-/// <summary>
-/// Fetches the coordinate that an object should travel to.
-/// This routine is used when something has been ordered to this building. A helipad
-/// sends the visitor to its docking spot; every other building is approached at its
-/// center.
-/// </summary>
-/// <returns>Returns with the coordinate to move to.</returns>
 Coord BuildingClass::Destination_Coord(void) const
 {
 	if (Class->IsHelipad) {
@@ -4588,9 +4386,6 @@ bool BuildingClass::Toggle_Primary(void)
 }
 
 
-/// <summary>
-/// Reports whether this factory is its house's primary factory for the production category.
-/// </summary>
 bool BuildingClass::Is_Primary_For(ProdCategoryType category) const
 {
 	return(category >= PRODCAT_FIRST && category < PRODCAT_MAX && (PrimaryCategories & (1u << category)) != 0);
@@ -4646,11 +4441,6 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		IsToDisplay = true;
 
 		/*
-		**	Add this building to the list of buildings captured this game. For internet stats purposes.
-		*/
-		newowner->CapturedBuildings->Increment_Unit_Total(Class->HeapID);
-
-		/*
 		**	If there is something loaded, then it gets captured as well.
 		*/
 		TechnoClass * tech = Cargo.Attached_Object();
@@ -4703,20 +4493,16 @@ bool BuildingClass::Captured(HouseClass * newowner)
 
 		if (Class->IsCloakGenerator) {
 			Disable_Cloak_Generator();
+			// With a radius of 1, a single call removes the entire cloak field.
 			CurrentCloakRadius = 1;
 			Cloaking_AI(true);
 		}
-		if (Class->IsSensorArray) {
-			Disable_Sensor_Array();
-		}
+		Disable_Sensors();
 
 		BASECLASS::Captured(newowner);
 
 		if (Class->IsCloakGenerator && Is_Powered_On()) {
 			Enable_Cloak_Generator();
-		}
-		if (Class->IsSensorArray) {
-			Enable_Sensor_Array();
 		}
 
 		oldowner->ToCapture = this;
@@ -4742,7 +4528,6 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		IsRepairing = false;
 		Grand_Opening(true);
 
-		// The bonus is decided by the house the building came from, not by its new owner.
 		if (oldowner->Class->IsMultiplayPassive) {
 			Produce_Cash_Startup();
 		}
@@ -4877,7 +4662,6 @@ bool BuildingClass::Can_Demolish(void) const
 {
 	if (Class->IsUnsellable) return(false);
 
-	// A deployed vehicle leaves by undeploying, so the sell cursor refuses it.
 	if (Considered_Vehicle()) return(false);
 
 	if (HasBuildupData && BState != BSTATE_CONSTRUCTION && Mission != MISSION_DECONSTRUCTION && Mission != MISSION_CONSTRUCTION) {
@@ -4891,13 +4675,6 @@ bool BuildingClass::Can_Demolish(void) const
 }
 
 
-/// <summary>
-/// Clears any object loitering on the weapons factory door.
-/// This routine is used to make room for a vehicle that is about to drive out of the
-/// factory. Whatever is sitting on the exit cell, along with anything in the cells
-/// immediately around it, is told to scatter.
-/// </summary>
-/// <returns>bool; Was something found blocking the door and moved along?</returns>
 bool BuildingClass::Clear_Weapons_Factory_Bib(void)
 {
 	if (Class->IsWeaponsFactory) {
@@ -5071,13 +4848,6 @@ int BuildingClass::Do_MISSION_GUARD(void)
 }
 
 
-/// <summary>
-/// Handles the guard area mission for a building.
-/// A building cannot leave its foundation, so guarding an area amounts to the same thing
-/// as guarding itself. This routine defers to the normal guard mission.
-/// </summary>
-/// <returns>Returns with the delay in game frames before this mission should be processed
-/// again.</returns>
 int BuildingClass::Do_MISSION_GUARD_AREA(void)
 {
 	return(Do_MISSION_GUARD());
@@ -5144,12 +4914,6 @@ int BuildingClass::Do_MISSION_CONSTRUCTION(void)
 }
 
 
-/// <summary>
-/// Can this building be undeployed back into a vehicle?
-/// A building only undeploys if its type names something to undeploy into. Mobile
-/// deployers and types that always allow it agree immediately, otherwise the game
-/// options decide whether the owner is permitted to pack up and move on.
-/// </summary>
 bool BuildingClass::Can_Be_Undeployed(void)
 {
 	if (Class->UndeploysInto != NULL) {
@@ -5173,23 +4937,6 @@ bool BuildingClass::Can_Be_Undeployed(void)
 }
 
 
-/***********************************************************************************************
- * BuildingClass::Mission_Deconstruction -- Handles building deconstruction.                   *
- *                                                                                             *
- *    This state machine is only used when the building is deconstructing as a result of       *
- *    selling.  When this mission is finished, the building will no longer exist.              *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  Returns with the number of game frames to delay before calling this routine again. *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   06/25/1995 JLB : Created.                                                                 *
- *   08/13/1995 JLB : Enable selling of units on a repair bay.                                 *
- *   08/20/1995 JLB : Scatters infantry from scattered starting points.                        *
- *=============================================================================================*/
 int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 {
 	int i;
@@ -5223,7 +4970,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 				TechnoClass * tech = Contact_With_Whom();
 				Transmit_Message(RADIO_OVER_OUT);
 				if (IsOwnedByPlayer) Speak(VOX_UNIT_SOLD);
-				tech->Sell_Back(1);
+				tech->Sell_Back();
 				Assign_Mission(MISSION_GUARD);
 				return(1);
 			}
@@ -5242,10 +4989,6 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 				return(1);
 			}
 
-			/*
-			 * A juggernaut must rotate back to its starting facing before the
-			 * deconstruction can proceed.
-			 */
 			if (Class->IsJuggernaut && (BarrelPitch.Current() != Class->StartPitch || PrimaryFacing.Current() != Class->StartFace)) {
 				BarrelPitch.Set_Desired(Class->StartPitch);
 				PrimaryFacing.Set_Desired(Class->StartFace);
@@ -5278,12 +5021,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 			Transmit_Message(RADIO_OVER_OUT);
 			if (!IsTethered) {
 
-				/*
-				**	The crew will evacuate from the building. The number of crew
-				**	members leaving is equal to the unrecovered cost of the building
-				**	divided by 100 (the typical cost of a minigunner infantryman).
-				*/
-				if (ArchiveTarget == NULL && Class->UndeploysInto == NULL) {
+				if (!IsUndeploying) {
 					int count = How_Many_Survivors();
 					bool engineer = false;
 
@@ -5302,6 +5040,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 						**	construction yard.
 						*/
 						InfantryTypeClass const * typ = Crew_Type();
+						// Some buildings only have engineers as crew, so don't try forever.
 						constexpr int MAX_ENGINEER_REROLLS = 64;
 						for (int retry = 0; retry < MAX_ENGINEER_REROLLS && engineer && typ != nullptr && typ->IsEngineer; ++retry) {
 							typ = Crew_Type();
@@ -5315,9 +5054,6 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 						if (infantry != NULL) {
 							ScenarioInit++;
 
-							/*
-							 * The exit point is biased 36 leptons south of the cell center.
-							 */
 							Cell newcell = PositionCell + list[Scen->RandomNumber(0, num_cells - 1)];
 							Coord coord = Coord(newcell) + Coord(0, 36, 0);
 							coord = Map[coord].Closest_Free_Spot(coord, false);
@@ -5357,17 +5093,9 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 			if (IsReadyToCommence) {
 				House->IsRecalcNeeded = true;
 				Assign_Target(NULL);
-				if (IsOwnedByPlayer && Class->UndeploysInto == NULL) Speak(VOX_STRUCTURE_SOLD);
+				if (IsOwnedByPlayer && !IsUndeploying) Speak(VOX_STRUCTURE_SOLD);
 
-				/*
-				**	Construction yards that deconstruct, really just revert back
-				**	to an MCV.
-				*/
-				if (Class->UndeploysInto != NULL &&
-					(Class->Is_Mobile_Deployer() ||
-					Class->Can_Always_Undeploy() ||
-					(Session.Type != GAME_NORMAL && ArchiveTarget != NULL && House->Is_Human_Player() && (Session.Type == GAME_NORMAL || Session.Options.MCVRedeploy)))
-				) {
+				if (IsUndeploying && (!Class->IsConstructionYard || (Session.Type != GAME_NORMAL && Session.Options.MCVRedeploy))) {
 
 					if (Class->IsArtillary && (BarrelPitch.Current() != Class->StartPitch || PrimaryFacing.Current() != Class->StartFace)) {
 						BarrelPitch.Set_Desired(Class->StartPitch);
@@ -5402,14 +5130,10 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 
 						DynamicVectorClass<TechnoClass *> targetters;
 
-						/*
-						 * Collect everything that was targeting this building so that it
-						 * can be retargeted onto the undeployed unit. Engineers that were
-						 * trying to capture the building just lose their target.
-						 */
 						for (i = 0; i < Technos.Count(); i++) {
 							TechnoClass * tptr = Technos[i];
 							if (tptr->TarCom != NULL && tptr->TarCom->RTTI == RTTI_BUILDING && tptr->TarCom == this && tptr->IsActive && tptr != this && tptr != unit) {
+								// Engineers can't capture the MCV.
 								if (tptr->RTTI == RTTI_INFANTRY && ((InfantryTypeClass *)tptr->TClass)->IsEngineer) {
 									tptr->Assign_Target(NULL);
 								} else {
@@ -5429,6 +5153,9 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 							unit->Veterancy.Set_Experience(Veterancy.Get_Experience(), false);
 							unit->LimpetType = LimpetType;
 							unit->LimpetSpeedFactor = LimpetSpeedFactor;
+							if (Is_Hijacked()) {
+								unit->EnteredByInfType = EnteredByInfType;
+							}
 
 							if (Class->IsArtillary || Class->IsJuggernaut) {
 								unit->BarrelPitch.Set(Class->StartPitch);
@@ -5490,7 +5217,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 					**	attributed to the enemy.
 					*/
 					WhoLastHurtMe = HOUSE_NONE;
-					Record_The_Kill(NULL);
+					Record_The_Kill(NULL, false);
 
 					if (LightSource != NULL) {
 						LightSource->Disable();
@@ -5519,6 +5246,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 					Adjust_House_Power(House);
 					if (Class->IsCloakGenerator) {
 						Disable_Cloak_Generator();
+						// With a radius of 1, a single call removes the entire cloak field.
 						CurrentCloakRadius = 1;
 						Cloaking_AI(true);
 					}
@@ -5551,76 +5279,6 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
  *=============================================================================================*/
 int BuildingClass::Do_MISSION_ATTACK(void)
 {
-	AircraftClass *air;
-
-	if (Class->IsSAM) {
-		switch (Status) {
-
-			/*
-			**	This is the target tracking state of the launcher. It will rotate
-			**	to face the current TarCom of the launcher.
-			*/
-			case SAM_READY:
-				if ((Class->IsPowered && Class->Drain > 0 && House->Power_Fraction() < 1)) {
-					return(1);
-				}
-				//if (TarCom == NULL || !Is_Target_Aircraft(TarCom) || As_Aircraft(TarCom)->Height == 0) {
-				air = dynamic_cast<AircraftClass *>(TarCom);
-				if (TarCom == NULL || !air || air->Height == 0) {
-					Assign_Target(NULL);
-					Status = SAM_READY;
-					Assign_Mission(MISSION_GUARD);
-					Commence();
-					return(1);
-				} else {
-					if (!PrimaryFacing.Is_Rotating()) {
-						if (DIR_STEP_8 >= (PrimaryFacing.Current() - Aim_Direction(TarCom))) {
-							Status = SAM_FIRING;
-						} else {
-							PrimaryFacing.Set_Desired(Aim_Direction(TarCom));
-						}
-					}
-				}
-				return(1);
-
-			/*
-			**	The launcher is in the process of firing.
-			*/
-			case SAM_FIRING:
-				air = dynamic_cast<AircraftClass *>(TarCom);
-				//if (TarCom == NULL || !Is_Target_Aircraft(TarCom) || As_Aircraft(TarCom)->Height == 0) {
-				if (TarCom == NULL || !air || air->Height == 0) {
-					Assign_Target(NULL);
-					Status = SAM_READY;
-				} else {
-					FireErrorType error = Can_Fire(TarCom, 0);
-					if (error == FIRE_ILLEGAL || error == FIRE_CANT || error == FIRE_RANGE) {
-						Assign_Target(NULL);
-						Status = SAM_READY;
-					} else {
-						if (error == FIRE_FACING) {
-							Status = SAM_READY;
-						} else {
-							if (error == FIRE_OK) {
-								Fire_At(TarCom, 0);
-								if (TarCom != nullptr) {
-									Fire_At(TarCom, 1);
-								}
-								Status = SAM_READY;
-							}
-						}
-					}
-				}
-				return(1);
-
-			default:
-				break;
-		}
-
-		return(Current_Mission_Control().AA_Delay() + Random_Pick(0, 2));
-
-	}
-
 	if (TarCom == NULL) {
 		Assign_Target(NULL);
 		Assign_Mission(MISSION_GUARD);
@@ -5674,8 +5332,10 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 		case FIRE_OK:
 			if (UpgradeLevel != 0 && Upgrades[0] != NULL) {
 				if (Upgrades[0]->Is_Two_Shooter()) {
-					Fire_At(TarCom, 0);
-					if (TarCom != nullptr) {
+					if (Weapon_May_Hit(TarCom, 0)) {
+						Fire_At(TarCom, 0);
+					}
+					if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 						Fire_At(TarCom, 1);
 					}
 				}
@@ -5713,7 +5373,6 @@ int BuildingClass::Do_MISSION_ATTACK(void)
  *=============================================================================================*/
 int BuildingClass::Do_MISSION_HARVEST(void)
 {
-	/// This state machine was removed in Tiberian Sun.
 	#if 0
 	//assert(IsActive);
 
@@ -5835,8 +5494,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
-				Ammo--;
-				Ammo = std::max(Ammo, 0);
+				Reduce_Ammunition();
 				break;
 
 			case DURING:
@@ -5875,15 +5533,14 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
-				Ammo--;
-				Ammo = std::max(Ammo, 0);
+				Reduce_Ammunition();
 				break;
 
 			case DURING:
 				BuildingStage.Graphic_Logic();
 				if (BuildingStage.Fetch_Stage() >= (Rule->IRepairRate * TICKS_PER_MINUTE)) {
 					FootClass *contact = (FootClass *)Contact_With_Whom();
-					if (contact->Veterancy.Is_Dumbass()) {
+					if (contact->Veterancy.Is_Green()) {
 						contact->Veterancy.Set_Veteran();
 					} else {
 						contact->Veterancy.Set_Elite();
@@ -5992,7 +5649,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 							**	sell it back to get some money.
 							*/
 							if (client->IsUseless && !client->House->Is_Human_Player()) {
-								client->Sell_Back(1);
+								client->Sell_Back();
 								Status = INITIAL;
 								IsReadyToCommence = true;
 							} else {
@@ -6051,7 +5708,8 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						**	that the reason is because of low cash.
 						*/
 						case RADIO_CANT:
-							if (IsOwnedByPlayer) Speak(VOX_NO_CASH);
+							// The owner of the unit pays, not the owner of the building.
+							if (Contact_With_Whom() != NULL && Contact_With_Whom()->IsOwnedByPlayer) Speak(VOX_NO_CASH);
 							End_Anim(BANIM_PRODUCTION);
 							End_Anim(BANIM_SPECIAL_TWO);
 							Begin_Anim(BANIM_SPECIAL_THREE, false);
@@ -6095,9 +5753,11 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 			case INITIAL:
 				if (Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER && Transmit_Message(RADIO_PREPARED) == RADIO_NEGATIVE) {
 					Begin_Mode(BSTATE_ACTIVE);
-					Contact_With_Whom()->Assign_Mission(MISSION_SLEEP);
+					auto techno = Contact_With_Whom();
+					techno->Assign_Mission(MISSION_SLEEP);
 					Status = DURING;
-					return(int(Rule->ReloadRate * TICKS_PER_MINUTE)); //return(1);
+					double reload_rate = techno->TClass->Get_Reload_Rate();
+					return(int(reload_rate * TICKS_PER_MINUTE));
 				}
 				if (In_Radio_Contact()) {
 					Contact_With_Whom()->Advance_Waypoint_Path();
@@ -6138,14 +5798,9 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						Assign_Mission(MISSION_GUARD);
 						return(1);
 					} else {
-						//fixed pfrac = Saturate(House->Power_Fraction(), 1);
-						//if (pfrac < fixed::_1_2) pfrac = fixed::_1_2;
-						//int time;// = Inverse(pfrac) * Rule->ReloadRate * TICKS_PER_MINUTE;
-//						int time = std::clamp((int)(TICKS_PER_SECOND * Saturate(House->Power_Fraction(), 1)), 0, TICKS_PER_SECOND);
-//						time = (TICKS_PER_SECOND*3) - time;
-						//IsReadyToCommence = false;
-						//return(time);
-						return(int(Rule->ReloadRate * TICKS_PER_MINUTE)); //return(1);
+						auto techno = Contact_With_Whom();
+						double reload_rate = techno->TClass->Get_Reload_Rate();
+						return(int(reload_rate * TICKS_PER_MINUTE));
 					}
 				//}
 				break;
@@ -6232,9 +5887,6 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 					if (bullet) {
 						bullet->Limbo();
 						Coord launch = Move_Coord(Center_Coord(), DIR_N, 5 * CELL_LEPTON / 8);
-						/*
-						 * The nuke takes off straight up (pitch DIR_N).
-						 */
 						if (!bullet->Unlimbo(launch, TVelocity3D<double>(DirType(DIR_N), DirType(DIR_N), 100))) {
 							delete bullet;
 							bullet = NULL;
@@ -6299,10 +5951,14 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 				}
 				return(1);
 
-			case EM_PULSE:
-				new AnimClass(AnimTypes[Anim_From_Name("PULSBALL")], Fire_Coord(0));
-				Status = FIRE;
-				return(32);
+			case EM_PULSE: {
+					AnimType type = AnimTypeClass::From_Name("PULSBALL");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], Fire_Coord(0));
+					}
+					Status = FIRE;
+					return(32);
+				}
 
 			case FIRE: {
 					WeaponTypeClass const * weap = PrimaryWeapon;
@@ -6313,7 +5969,7 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 						BarrelPitch.Set_Desired(Barrel_Pitch(targ));
 
 						Coord fire = Fire_Coord(0);
-						Map.Get_Height_GL(House->EMPDest); /// result discarded
+						Map.Get_Height_GL(House->EMPDest);
 						DirType yaw = ::Direction(fire, House->EMPDest.As_Coord());
 						MPHType speed = Calculate_Projectile_Speed(Distance(targ), Rule->Gravity);
 
@@ -6333,6 +5989,7 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 						if (!valid) {
 							valid = Calculate_Projectile_Pitch(Should_Use_High_Arc(0), speed * 10 / 8, std::sqrt(distance2), disp.Z, Rule->Gravity, pitch);
 							if (!valid) {
+								// Still too far away, so fire at a fixed angle.
 								pitch = DirType(Dir256(DIR_NW + 26));
 								valid = true;
 							}
@@ -6342,6 +5999,7 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 
 						if (valid && bullet->Unlimbo(ucoord, velocity)) {
 							if (Get_Class_Weapon_Data(0)->BarrelLength > 0) {
+								// Move the projectile out of the barrel.
 								bullet->AI();
 								if (bullet->IsActive) {
 									bullet->AI();
@@ -6682,11 +6340,6 @@ int BuildingClass::Do_MISSION_UNLOAD(void)
 }
 
 
-/// <summary>
-/// Is some other object standing in this building's footprint?
-/// This routine is used by the gate logic to find out whether anything would be
-/// crushed or trapped by closing.
-/// </summary>
 bool BuildingClass::Is_Blocked_By_Occupier(void)
 {
 	Cell cell = Get_Cell();
@@ -6712,14 +6365,6 @@ bool BuildingClass::Is_Blocked_By_Occupier(void)
 }
 
 
-/// <summary>
-/// Handles the gate opening and closing mission.
-/// This routine walks a gate through its opening, open, and closing states, playing
-/// the appropriate sound and animation frame for each. The gate holds itself open
-/// while something stands in the way and closes again once its timer expires. A
-/// building that is not a gate is put back onto guard duty.
-/// </summary>
-/// <returns>The delay in game frames before this mission should be processed again.</returns>
 int BuildingClass::Do_MISSION_OPEN(void)
 {
 	if (Class->IsGate) {
@@ -6837,13 +6482,6 @@ int BuildingClass::Power_Output(void) const
 }
 
 
-/// <summary>
-/// Fetches the power drain of this building.
-/// This routine tallies the power this building takes from its house, including the
-/// drain of any upgrades plugged into it. A building that has been switched off draws
-/// nothing at all.
-/// </summary>
-/// <returns>Returns with the amount of power drained from the owning house.</returns>
 int BuildingClass::Power_Drain(void) const
 {
 	if (IsOn) {
@@ -7448,12 +7086,6 @@ void BuildingClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes all of the buildings out to the INI file specified.
-/// This routine is used when saving a scenario. Buildings that are in limbo and laser
-/// fence segments are skipped, since those are recreated rather than stored.
-/// </summary>
-/// <param name="ini">The INI file to write the building data to.</param>
 void BuildingClass::Write_All(CCINIClass & ini)
 {
 	/*
@@ -7578,7 +7210,6 @@ void BuildingClass::Factory_AI(void)
 			continue;
 		}
 
-		// Without AIParallelProduction=yes a computer structure runs one production of its own at a time, as in Red Alert 2.
 		if (!Class->IsAIParallelProduction && House->Production.Own_Factory(*this) != NULL && House->Production.Own_Factory(*this, queue) == NULL) {
 			continue;
 		}
@@ -7679,7 +7310,7 @@ void BuildingClass::Repair_AI(void)
 					Class->ToBuild != RTTI_BUILDINGTYPE &&
 					HealthRatio < Rule->ConditionRed)
 				{
-					Sell_Back(1);
+					Sell_Back();
 				}
 			}
 		}
@@ -7741,19 +7372,15 @@ void BuildingClass::Repair_AI(void)
 }
 
 
-/// <summary>
-/// Pays this building's owner the cash its type produces, once the interval has run out.
-/// A building pays only while it is open for business, not being sold, and, if it runs on
-/// power, supplied with all of it.
-/// </summary>
 void BuildingClass::Produce_Cash_AI(void)
 {
+	// If ProduceCashRemaining is 0, the budget is used up.
 	if (!HasOpened || Class->ProduceCashDelay <= 0 || ProduceCashRemaining == 0) {
 		return;
 	}
 
-	// The most negative amount cannot be negated for the drain path.
 	int amount = Class->ProduceCashAmount;
+	// A negative amount takes money. The lowest int can't be negated.
 	if (amount == 0 || amount == std::numeric_limits<int>::min()) {
 		return;
 	}
@@ -7766,7 +7393,6 @@ void BuildingClass::Produce_Cash_AI(void)
 		return;
 	}
 
-	// The house's supply is consulted even for a building that drains none of it.
 	if (Class->IsPowered && (!Is_Powered_On() || House->Power_Fraction() < 1.0)) {
 		ProduceCashTimer.Stop();
 		return;
@@ -7778,12 +7404,10 @@ void BuildingClass::Produce_Cash_AI(void)
 	}
 	ProduceCashTimer = Class->ProduceCashDelay;
 
-	// Clamping lands the budget exactly on zero, so the last installment is paid in full.
 	if (ProduceCashRemaining > 0) {
 		amount = std::clamp(amount, -ProduceCashRemaining, ProduceCashRemaining);
 	}
 
-	// A payment the credits cannot hold is refused rather than charged against the budget.
 	if (amount > 0 && House->Credits > std::numeric_limits<int>::max() - amount) {
 		return;
 	}
@@ -7800,11 +7424,6 @@ void BuildingClass::Produce_Cash_AI(void)
 }
 
 
-/// <summary>
-/// Pays this building's current owner the capture bonus its type grants.
-/// The caller decides whether the house the building came from qualifies. A type granting the
-/// bonus once will not grant it again, and a house outside the contest is paid nothing.
-/// </summary>
 void BuildingClass::Produce_Cash_Startup(void)
 {
 	if (Class->ProduceCashStartup <= 0 || House->Class->IsMultiplayPassive) {
@@ -7864,7 +7483,9 @@ void BuildingClass::Animation_AI(void)
 			if (anim == NULL) {
 				Begin_Anim(BANIM_SPECIAL_ONE, false);
 			}
-			Anims[BANIM_SPECIAL_ONE]->Set_Stage(stage);
+			if (Anims[BANIM_SPECIAL_ONE] != NULL) {
+				Anims[BANIM_SPECIAL_ONE]->Set_Stage(stage);
+			}
 		} else {
 			if (anim != NULL) {
 				End_Anim(BANIM_SPECIAL_ONE);
@@ -7985,13 +7606,6 @@ void const * BuildingClass::Get_Image_Data(void) const
 }
 
 
-/// <summary>
-/// Adds an upgrade to this building.
-/// This routine plugs another upgrade into the building. The building is brought back
-/// to full strength as part of the process and its animations are restarted so that
-/// the new hardware appears. A wall tower cycles its turret instead.
-/// </summary>
-/// <returns>bool; Was the upgrade accepted?</returns>
 bool BuildingClass::Add_Upgrade(void)
 {
 	if (Strength != Class->MaxStrength) {
@@ -8023,55 +7637,38 @@ bool BuildingClass::Add_Upgrade(void)
 	}
 
 	UpgradeLevel++;
+	// The first entries of BAnimType are the upgrades.
 	Begin_Anim((BAnimType)(UpgradeLevel - 1), HealthRatio <= Rule->ConditionYellow);
 
 	return(true);
 }
 
 
-/// <summary>
-/// Removes the most recent upgrade from this building.
-/// This routine is used when an upgrade is sold or destroyed. Its animation is
-/// stopped, and any super weapon that came with it is taken away from the house.
-/// </summary>
-/// <returns>bool; Was an upgrade actually removed?</returns>
 bool BuildingClass::Remove_Upgrade(void)
 {
 	if (UpgradeLevel == 0) {
 		return(false);
 	}
 
-	bool super = false;
-	if (Upgrades[UpgradeLevel-1] != NULL && Upgrades[UpgradeLevel-1]->SuperWeapon != SUPER_NONE) {
-		super = true;
-	}
+	House->IsRecalcNeeded = true;
 
 	if (Upgrades[UpgradeLevel-1] != NULL && Upgrades[UpgradeLevel-1]->IsTurretEquipped) {
 		End_Anim(BANIM_TURRET);
 		Upgrades[UpgradeLevel-1] = NULL;
 		UpgradeLevel = 0;
 		TurretIndex = -1;
-		if (super) House->Update_Present_Super_Weapons();
+		House->Update_Present_Super_Weapons();
 		return(true);
 	}
 
 	End_Anim((BAnimType)(UpgradeLevel-1));
 	Upgrades[--UpgradeLevel] = NULL;
-	if (super) House->Update_Present_Super_Weapons();
+	House->Update_Present_Super_Weapons();
 	return(true);
 
 }
 
 
-/// <summary>
-/// Starts one of this building's attached animations.
-/// This routine is used when the building enters a state that its type provides an
-/// animation for. Slots the type leaves blank are quietly ignored, so a caller may
-/// begin an animation without first checking that the building has one.
-/// </summary>
-/// <param name="anim">The animation slot to start.</param>
-/// <param name="damaged">Should the damaged form of the animation be used?</param>
-/// <param name="delay">The delay in game frames before the animation begins.</param>
 void BuildingClass::Begin_Anim(BAnimType anim, bool damaged, int delay)
 {
 	char const * name = NULL;
@@ -8086,11 +7683,6 @@ void BuildingClass::Begin_Anim(BAnimType anim, bool damaged, int delay)
 }
 
 
-/// <summary>
-/// Moves this building's animations to follow the building.
-/// This routine is used after the building's render position changes so that its
-/// attached animations stay pinned to the offsets the type specifies for them.
-/// </summary>
 void BuildingClass::Set_Anim_Coords(void)
 {
 	Coord render = Render_Coord();
@@ -8103,17 +7695,6 @@ void BuildingClass::Set_Anim_Coords(void)
 }
 
 
-/// <summary>
-/// Creates one of this building's attached animations.
-/// This is the low level routine that Begin_Anim uses. The animation is placed at the
-/// offset the type specifies, inherits the building's fog and translucency, and
-/// replaces whatever was running in the slot -- keeping its stage so that the swap
-/// does not show.
-/// </summary>
-/// <param name="name">The name of the animation type to create.</param>
-/// <param name="anim">The animation slot to fill.</param>
-/// <param name="damaged">Should the damaged form of the animation be used?</param>
-/// <param name="delay">The delay in game frames before the animation begins.</param>
 void BuildingClass::Create_Anim(char const * name, BAnimType anim, bool damaged, int delay)
 {
 	Set_Anim_Damage_State(damaged);
@@ -8137,7 +7718,8 @@ void BuildingClass::Create_Anim(char const * name, BAnimType anim, bool damaged,
 			animptr->Set_Stage(Anims[anim]->Fetch_Stage());
 			AnimClass * oldanim = Anims[anim];
 			Anims[anim] = NULL;
-			// The old animation may be the one whose damage to this building caused the swap, so it is freed after the logic pass.
+			// Don't delete it directly, because its damage to this building may have brought us
+			// here.
 			oldanim->Delete_Me();
 		}
 
@@ -8149,19 +7731,13 @@ void BuildingClass::Create_Anim(char const * name, BAnimType anim, bool damaged,
 		}
 
 		if (anim == BANIM_TURRET && Class->IsBarrelAnimAVoxel) {
+			// This building draws the turret itself, together with the voxel barrel.
 			animptr->Draw.IsInvisible = true;
 		}
 	}
 }
 
 
-/// <summary>
-/// Handles an attached animation being removed from the game.
-/// This routine is called as one of the building's animations expires so that the
-/// building forgets its pointer. A repair bay takes the opportunity to start the next
-/// stage of its repair animation.
-/// </summary>
-/// <param name="anim">The animation that is going away.</param>
 void BuildingClass::Detach_Anim(AnimClass * anim)
 {
 	if (IsActive) {
@@ -8180,11 +7756,6 @@ void BuildingClass::Detach_Anim(AnimClass * anim)
 }
 
 
-/// <summary>
-/// Stops one of this building's attached animations.
-/// Pass BANIM_ALL to stop every animation the building is running.
-/// </summary>
-/// <param name="anim">The animation slot to stop, or BANIM_ALL for all of them.</param>
 void BuildingClass::End_Anim(BAnimType anim)
 {
 	if (anim == BANIM_ALL) {
@@ -8205,13 +7776,6 @@ void BuildingClass::End_Anim(BAnimType anim)
 }
 
 
-/// <summary>
-/// Switches this building's animations to their damaged form.
-/// Each building animation may have a separate damaged version. This routine is used
-/// as the building crosses a damage threshold so that every animation it is running is
-/// restarted in the matching form.
-/// </summary>
-/// <param name="damaged">Should the damaged versions of the animations be used?</param>
 void BuildingClass::Set_Anim_Damage_State(bool damaged)
 {
 	if (IsDamagedAnims != damaged) {
@@ -8225,13 +7789,6 @@ void BuildingClass::Set_Anim_Damage_State(bool damaged)
 }
 
 
-/// <summary>
-/// Sets the drawer that this building's animations render with.
-/// Only the animations that ask for the cell drawer are affected -- the rest keep
-/// their own appearance.
-/// </summary>
-/// <param name="drawer">The color converter for the animations to draw with.</param>
-/// <param name="brightness">The brightness level to draw the animations at.</param>
 void BuildingClass::Set_Anim_Drawer(ConvertClass * drawer, int brightness)
 {
 	for (int i = 0; i < BANIM_COUNT; i++) {
@@ -8247,12 +7804,6 @@ void BuildingClass::Set_Anim_Drawer(ConvertClass * drawer, int brightness)
 }
 
 
-/// <summary>
-/// Brings this building's animations back in line with its appearance.
-/// Use this routine after the lighting on the building changes, so that the
-/// animations attached to it are drawn with the same brightness and translucency as
-/// the building itself.
-/// </summary>
 void BuildingClass::Update_Anim_Appearance(void)
 {
 	Brightness = Apparent_Brightness(Get_Cell_Ptr()->Brightness);
@@ -8262,13 +7813,6 @@ void BuildingClass::Update_Anim_Appearance(void)
 }
 
 
-/// <summary>
-/// Sets the translucency of this building's animations.
-/// This routine keeps the attached animations as transparent as the building they
-/// belong to. A building that has faded from sight pushes its animations one step
-/// further so that they disappear along with it.
-/// </summary>
-/// <param name="translucency">The translucency level to apply.</param>
 void BuildingClass::Set_Anim_Translucency(int translucency)
 {
 	int trans = translucency;
@@ -8284,24 +7828,12 @@ void BuildingClass::Set_Anim_Translucency(int translucency)
 }
 
 
-/// <summary>
-/// Answers an unidentified virtual query about the building.
-/// This routine has never been given a purpose -- it simply answers zero.
-/// </summary>
 unsigned int BuildingClass::entry_380(void)
 {
-	/// Nothing in the game calls this routine.
 	return(0);
 }
 
 
-/// <summary>
-/// Turns this building on.
-/// This routine brings the building back into service, powers it up, and tells the
-/// house to recalculate its power and radar coverage. Production that depends on this
-/// building is re-examined and the player is told the good news. A building that is
-/// still stunned refuses to come back on.
-/// </summary>
 void BuildingClass::Turn_On(void)
 {
 	if (!IsOn && StunDuration == 0) {
@@ -8323,12 +7855,6 @@ void BuildingClass::Turn_On(void)
 }
 
 
-/// <summary>
-/// Turns this building off.
-/// This routine takes a powered building out of service and tells the house to
-/// recalculate its power and radar coverage. Production that depends on this building
-/// is re-examined and the player is told the bad news.
-/// </summary>
 void BuildingClass::Turn_Off(void)
 {
 	if (IsOn && (Class->Drain > 0 || Class->IsPowered)) {
@@ -8354,12 +7880,6 @@ void BuildingClass::Turn_Off(void)
 }
 
 
-/// <summary>
-/// Puts this building back onto the power grid.
-/// This routine restores the building's contribution to the house power tally and
-/// wakes up everything that only runs while the building is powered -- its light
-/// source, its laser fence, and its powered animations.
-/// </summary>
 void BuildingClass::Power_On(void)
 {
 	IsPoweredOn = true;
@@ -8381,12 +7901,6 @@ void BuildingClass::Power_On(void)
 }
 
 
-/// <summary>
-/// Takes this building off of the power grid.
-/// This routine withdraws the building's contribution to the house power tally and
-/// shuts down everything that depends upon power -- its light source, its cloaking
-/// field, its laser fence, and its powered animations.
-/// </summary>
 void BuildingClass::Power_Off(void)
 {
 	IsPoweredOn = false;
@@ -8411,12 +7925,9 @@ void BuildingClass::Power_Off(void)
 
 
 /// <summary>
-/// Requests that this gate be opened.
-/// This routine is called by a unit that wishes to pass through. A building that is
-/// not a gate agrees at once, but a real gate is put onto its opening mission and the
-/// caller is told to wait until the gate reports itself open.
+/// Call this until it returns true, which means that the gate is open. Always true for other
+/// buildings.
 /// </summary>
-/// <returns>bool; Is the gate open and ready to be passed through?</returns>
 bool BuildingClass::Open_Gate(void)
 {
 	if (!Class->IsGate) {
@@ -8425,6 +7936,10 @@ bool BuildingClass::Open_Gate(void)
 
 	if (Mission == MISSION_OPEN && !Door.Is_Door_Closing() && !Door.Is_Door_Closed()) {
 		return(Is_Gate_Open());
+	}
+
+	if (Mission == MISSION_DECONSTRUCTION) {
+		return(false);
 	}
 
 	Set_Mission(MISSION_NONE);
@@ -8436,11 +7951,6 @@ bool BuildingClass::Open_Gate(void)
 }
 
 
-/// <summary>
-/// Is this gate standing open?
-/// Anything that is not a gate is considered permanently open, so that the movement
-/// code may ask this question of any building it meets.
-/// </summary>
 bool BuildingClass::Is_Gate_Open(void) const
 {
 	if (!Class->IsGate) {
@@ -8455,12 +7965,6 @@ bool BuildingClass::Is_Gate_Open(void) const
 }
 
 
-/// <summary>
-/// Can this building be repaired?
-/// A destroyed building cannot be repaired, and neither can one that is really a
-/// vehicle wearing a building's clothes. Everything else falls back on the normal
-/// damage test.
-/// </summary>
 bool BuildingClass::Can_Repair(void) const
 {
 	if (Strength == 0) {
@@ -8475,14 +7979,6 @@ bool BuildingClass::Can_Repair(void) const
 }
 
 
-/// <summary>
-/// Can the specified upgrade be plugged into this building?
-/// This routine is used when deciding whether an upgrade may be placed upon this
-/// building. The upgrade must name this building as its host, the house asking must
-/// own it, and there must still be room for another upgrade.
-/// </summary>
-/// <param name="upgrade">The upgrade building type that wishes to be installed.</param>
-/// <param name="upgrader">The house that wishes to install the upgrade.</param>
 bool BuildingClass::Can_Upgrade(BuildingTypeClass const * upgrade, HouseClass const * upgrader) const
 {
 	if (upgrader != House || stricmp(upgrade->PowersUpBuilding, Class->IniName)) {
@@ -8509,8 +8005,8 @@ failed:
 
 
 /// <summary>
-/// Reports whether a move order may pack this building up into its <c>UndeploysInto=</c>
-/// vehicle. A construction yard needs a human owner and <c>MCVRedeploy</c> in a multiplayer game.
+/// Only checks the rules for Construction Yards. True for any other building, even if it can't
+/// undeploy.
 /// </summary>
 bool BuildingClass::Can_Redeploy(void) const
 {
@@ -8518,24 +8014,13 @@ bool BuildingClass::Can_Redeploy(void) const
 }
 
 
-/// <summary>
-/// Reports whether the power cursor may switch this building on or off: its type sets
-/// <c>TogglePower=yes</c> and uses or needs power, and it is not a deployed vehicle.
-/// </summary>
 bool BuildingClass::Can_Toggle_Power(void) const
 {
 	return(Class->IsCanTogglePower && (Class->Drain > 0 || Class->IsPowered) && Class->IsSelectable && !Considered_Vehicle());
 }
 
 
-/// <summary>
-/// Fetches the weapon data for the weapon slot specified.
-/// An upgrade plugged into the building brings its own weapon along, and that weapon
-/// takes precedence over the building's own. This routine is how the combat code
-/// discovers what the building really shoots with.
-/// </summary>
-/// <param name="which">The weapon slot to fetch the data for.</param>
-/// <returns>Returns with a pointer to the weapon data that applies to this building.</returns>
+// The weapon of an upgrade replaces the weapon of the building.
 WeaponDataStruct const * BuildingClass::Get_Class_Weapon_Data(int which) const
 {
 	if (UpgradeLevel != 0) {
@@ -8552,11 +8037,6 @@ WeaponDataStruct const * BuildingClass::Get_Class_Weapon_Data(int which) const
 }
 
 
-/// <summary>
-/// Does this building have a turret?
-/// An upgrade can bring a turret with it, so this routine considers both the
-/// building's own type and everything that has been plugged into it.
-/// </summary>
 bool BuildingClass::Is_Turret_Equipped(void) const
 {
 	if (Class->IsTurretEquipped) {
@@ -8573,11 +8053,6 @@ bool BuildingClass::Is_Turret_Equipped(void) const
 }
 
 
-/// <summary>
-/// Links this laser fence post up with its neighbors.
-/// This routine runs a fence out in each of the four cardinal directions and then
-/// switches the post on.
-/// </summary>
 void BuildingClass::Init_Laser_Fence(void)
 {
 	if (!ScenarioInit && Class->IsLaserFencePost) {
@@ -8593,12 +8068,8 @@ void BuildingClass::Init_Laser_Fence(void)
 
 
 /// <summary>
-/// Notes which sides of this fence post carry fence, and clears those runs away.
-/// Use this routine when the post is about to change state. The sides it records are
-/// what allows the fence to be laid down again afterwards.
+/// Despite the name, this removes all laser fences that are connected to this fence post.
 /// </summary>
-/// <param name="explode">Should the fence segments be blown up rather than quietly
-/// removed?</param>
 void BuildingClass::Update_Laser_Fence_Connections(int explode)
 {
 	if (!ScenarioInit && Class->IsLaserFencePost) {
@@ -8628,17 +8099,9 @@ void BuildingClass::Update_Laser_Fence_Connections(int explode)
 }
 
 
-/// <summary>
-/// Finds the friendly laser fence post lying in the direction specified.
-/// This routine is used to discover which post this one should be linked with. The
-/// search can be required to follow unbroken fence, so that a post beyond a gap is not
-/// mistaken for a neighbor.
-/// </summary>
-/// <param name="dir">The direction to search in.</param>
-/// <param name="connected">Must the search stop at the first break in the fence?</param>
-/// <param name="xrange">How many cells to search; a negative value means this post's
-/// own range.</param>
-/// <returns>Returns with a pointer to the fence post found, or NULL if none.</returns>
+/// <param name="connected">If true, look past the laser fences that already exist. If false, stop
+/// at the first building.</param>
+/// <param name="xrange">In cells. -1 for the range of this fence post.</param>
 BuildingClass * BuildingClass::Find_Laser_Fence_Post(FacingType dir, bool connected, int xrange)
 {
 	int range = 1;
@@ -8678,11 +8141,6 @@ BuildingClass * BuildingClass::Find_Laser_Fence_Post(FacingType dir, bool connec
 }
 
 
-/// <summary>
-/// Initializes the laser fences for every building in play.
-/// Use this routine to bring every laser fence post on the map into a connected state
-/// in one sweep.
-/// </summary>
 void BuildingClass::Init_All_Laser_Fences(void)
 {
 	for (int i = 0; i < Buildings.Count(); i++) {
@@ -8694,14 +8152,6 @@ void BuildingClass::Init_All_Laser_Fences(void)
 }
 
 
-/// <summary>
-/// Builds a laser fence run toward the neighboring post.
-/// This routine fills the gap between this fence post and the friendly post lying in
-/// the direction specified. Fence segments are created cell by cell, and any tiberium
-/// or veins caught underneath them is burned away. If a segment cannot be placed, the
-/// whole run is torn down again.
-/// </summary>
-/// <param name="dir">The direction of the neighboring fence post to link with.</param>
 void BuildingClass::Connect_Laser_Fence(FacingType dir)
 {
 	BuildingClass * building;
@@ -8757,15 +8207,6 @@ void BuildingClass::Connect_Laser_Fence(FacingType dir)
 }
 
 
-/// <summary>
-/// Removes the laser fence run lying in the direction specified.
-/// This routine is used when a fence post loses one of its links. The segments
-/// between this post and its neighbor are either quietly removed or destroyed in a
-/// suitably spectacular fashion.
-/// </summary>
-/// <param name="dir">The direction of the fence run to remove.</param>
-/// <param name="explode">Should the fence segments be destroyed rather than quietly
-/// removed?</param>
 void BuildingClass::Disconnect_Laser_Fence(FacingType dir, bool explode)
 {
 	if (Class->IsLaserFencePost) {
@@ -8796,13 +8237,7 @@ void BuildingClass::Disconnect_Laser_Fence(FacingType dir, bool explode)
 }
 
 
-/// <summary>
-/// Validates the laser fence segment occupying the cell specified.
-/// This routine is used as something is placed onto the map beside a laser fence. The
-/// run of fence leading away from the cell is followed, and unless it terminates in a
-/// fence post the segment is removed rather than left dangling.
-/// </summary>
-/// <param name="cell">The cell holding the fence segment to check.</param>
+// Removes the laser fence that crosses this cell.
 void BuildingClass::Unlimbo_Laser_Fence_Helper(Cell const & cell)
 {
 	CellClass * cptr = &Map[cell];
@@ -8813,11 +8248,6 @@ void BuildingClass::Unlimbo_Laser_Fence_Helper(Cell const & cell)
 			BuildingClass * building = NULL;
 			Cell old_cell = cell;
 
-			/*
-			 * Walk along the fence facing. A run that terminates in a friendly
-			 * fence post keeps the new segment; a gap or a foreign building
-			 * deletes it. The adjacent-cell compare is only a no-movement guard.
-			 */
 			Cell working_cell = Adjacent_Cell(old_cell, (FacingType)facing);
 			while (working_cell != old_cell) {
 				building = Map[working_cell].Cell_Building();
@@ -8843,11 +8273,6 @@ void BuildingClass::Unlimbo_Laser_Fence_Helper(Cell const & cell)
 }
 
 
-/// <summary>
-/// Clears the laser fence connections recorded for this post.
-/// Use this routine to make the post forget which of its sides carry fence, so that
-/// the connections may be worked out afresh.
-/// </summary>
 void BuildingClass::Init_Laser_Fence_Frame(void)
 {
 	if (!ScenarioInit && Class->IsLaserFencePost) {
@@ -8857,12 +8282,10 @@ void BuildingClass::Init_Laser_Fence_Frame(void)
 
 
 /// <summary>
-/// Raises or lowers the laser fences strung from this post.
-/// This routine is used whenever the post's power or mission state changes. A fence run
-/// that reaches another live post energizes; the rest go slack. Units, aircraft and
-/// infantry caught in a fence as it energizes are destroyed.
+/// Switches the laser fences of this fence post on or off, depending on its power. Units inside a
+/// fence that is switched on die.
 /// </summary>
-/// <param name="force">Should the fence be updated even when it already looks correct?</param>
+/// <param name="force">Update the fences even if they are already in the right state.</param>
 void BuildingClass::Toggle_Laser_Fence_Post(bool force)
 {
 	if (Class->IsLaserFencePost && IsActive && !IsInLimbo) {
@@ -8870,10 +8293,6 @@ void BuildingClass::Toggle_Laser_Fence_Post(bool force)
 		int range = Class->ThreatRange >> 8;
 		range = std::max(range, 1);
 
-		/*
-		 * The fence should be up only if this post is powered up, online, and
-		 * not in the process of construction or deconstruction.
-		 */
 		bool on = false;
 		if (Is_Powered_On() && IsPoweredOn && Mission != MISSION_DECONSTRUCTION && Mission != MISSION_CONSTRUCTION) {
 			on = true;
@@ -8894,10 +8313,6 @@ void BuildingClass::Toggle_Laser_Fence_Post(bool force)
 			BuildingClass * first = building;
 			BuildingClass * last = building;
 
-			/*
-			 * Only toggle the fence if its current state disagrees with the
-			 * desired state (or when forced).
-			 */
 			if (!force) {
 				if (on) {
 					if (building->LaserFenceFrame < 8) continue;
@@ -8920,10 +8335,6 @@ void BuildingClass::Toggle_Laser_Fence_Post(bool force)
 				last_frame = 8;
 			}
 
-			/*
-			 * The fence only energizes if the post at the far end of this
-			 * fence run is also powered up and online.
-			 */
 			bool post_on = false;
 			if (on && post != NULL && post->Is_Powered_On() && post->IsPoweredOn
 					&& post->Mission != MISSION_DECONSTRUCTION && post->Mission != MISSION_CONSTRUCTION) {
@@ -8974,10 +8385,6 @@ void BuildingClass::Toggle_Laser_Fence_Post(bool force)
 				}
 				building->IsToDisplay = true;
 
-				/*
-				 * An energizing fence segment destroys any unit, aircraft, or
-				 * infantry caught in its cell.
-				 */
 				if (post_on) {
 					ObjectClass * occupier = Map[working_cell].Cell_Occupier();
 					while (occupier != NULL) {
@@ -9016,14 +8423,6 @@ void BuildingClass::Toggle_Laser_Fence_Post(bool force)
 }
 
 
-/// <summary>
-/// Fetches the coordinate that this building fires from.
-/// The building type may pin the muzzle to an explicit offset; failing that, the
-/// position of the turret or the voxel barrel is taken into account so that the shot
-/// leaves the weapon rather than the middle of the building.
-/// </summary>
-/// <param name="slot">The weapon slot that is doing the firing.</param>
-/// <returns>Returns with the coordinate that the projectile should appear at.</returns>
 Coord BuildingClass::Fire_Coord(int slot) const
 {
 	if (Class->PrimaryFirePixelOffset != Point2D(0xFFFF, 0xFFFF)) {
@@ -9043,14 +8442,6 @@ Coord BuildingClass::Fire_Coord(int slot) const
 }
 
 
-/// <summary>
-/// Fetches the coordinate that this building's weapon is mounted at.
-/// The building type may pin the mounting to an explicit offset; failing that, the position
-/// of the turret or the voxel barrel is taken into account, so that the shot originates from
-/// the weapon rather than from the middle of the building.
-/// </summary>
-/// <param name="slot">The weapon slot to fetch the mounting for.</param>
-/// <returns>Returns with the coordinate that the projectile should appear at.</returns>
 Coord BuildingClass::Turret_Coord(int slot) const
 {
 	if (Class->PrimaryFirePixelOffset != Point2D(0xFFFF, 0xFFFF)) {
@@ -9070,21 +8461,11 @@ Coord BuildingClass::Turret_Coord(int slot) const
 }
 
 
-/// <summary>
-/// Fetches the barrel end coordinate of a voxel barreled weapon.
-/// This routine runs the type's barrel offset through the building's current barrel
-/// matrix, so that a projectile appears at the end of the barrel wherever the weapon
-/// happens to be aimed. A weapon that alternates barrels between shots is offset to
-/// whichever barrel is its turn.
-/// </summary>
-/// <param name="which">The weapon slot to fetch the barrel for.</param>
-/// <param name="just_fired">Should the barrel of the shot just fired be used rather than
-/// the next one?</param>
-/// <returns>Returns with the coordinate of the barrel end.</returns>
 Coord BuildingClass::Voxel_Fire_Coord(int which, bool just_fired) const
 {
 	WeaponTypeClass *weapon = Get_Class_Weapon_Data(which)->Weapon;
 	int burst;
+	// After a shot, BurstIndex already belongs to the next one.
 	if (just_fired) {
 		if (BurstIndex == 0) {
 			burst = weapon->Burst - 1;
@@ -9119,46 +8500,26 @@ Coord BuildingClass::Voxel_Fire_Coord(int which, bool just_fired) const
 }
 
 
-/// <summary>
-/// Flags the cell at the coordinate specified as occupied by a building.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to flag.</param>
 void BuildingClass::Set_Occupy_Bit(Coord const & coord)
 {
 	Map[coord.As_Cell()].Flag.Occupy.Building = true;
 }
 
 
-/// <summary>
-/// Clears the building occupation flag from the cell at the coordinate specified.
-/// This routine is used as a building vacates a cell, so that the cell no longer
-/// reports a building sitting upon it.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to clear.</param>
 void BuildingClass::Clear_Occupy_Bit(Coord const & coord)
 {
 	Map[coord.As_Cell()].Flag.Occupy.Building = false;
 }
 
 
-/// <summary>
-/// Reads this building back in from a save game stream.
-/// The building is withdrawn from the target tracker under the identity it is carrying now,
-/// since the one it is about to be given is the one it was saved with. Post_Load enters it
-/// again once that identity has arrived.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 bool BuildingClass::Load(SaveStreamClass & stream)
 {
+	// The saved ID replaces the current one. Post_Load adds the building again.
 	TargetTracker.Remove_Index(Fetch_ID());
 	return(BASECLASS::Load(stream));
 }
 
 
-/// <summary>
-/// Lists the members this building carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void BuildingClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -9205,7 +8566,6 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(CloakGeneratorState);
 	stream.Serialize(CurrentCloakRadius);
 	stream.Serialize(CloakFieldCells);
-	stream.Serialize(IsSensing);
 	stream.Serialize(TranslucencyLevel);
 	stream.Serialize(Brightness);
 	stream.Serialize(UpgradeLevel);
@@ -9214,12 +8574,10 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ProduceCashRemaining);
 	stream.Serialize(IsProduceCashStartupPaid);
 	stream.Serialize(PrimaryCategories);
+	stream.Serialize(IsUndeploying);
 }
 
 
-/// <summary>
-/// Enters this building in the target tracker under the identity it was saved with.
-/// </summary>
 void BuildingClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -9228,12 +8586,6 @@ void BuildingClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Is this building waiting to be told to get on with it?
-/// A building that has finished its current animation stage sits idle until the mission
-/// logic acknowledges the fact and moves it along.
-/// </summary>
-/// <returns>bool; Is the building ready to commence its next action?</returns>
 bool BuildingClass::Ready_To_Commence(void)
 {
 	if (IsReadyToCommence) {
@@ -9243,13 +8595,6 @@ bool BuildingClass::Ready_To_Commence(void)
 }
 
 
-/// <summary>
-/// Adds this building's state into the game checksum.
-/// The multiplayer sync check uses this routine to prove that every machine agrees about
-/// the building. Only state that must stay in step across the network is contributed;
-/// purely cosmetic values are left out.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the building's state to.</param>
 void BuildingClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -9302,33 +8647,23 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 	for (std::uint8_t cell : CloakFieldCells) {
 		crc((int)cell);
 	}
-	crc(IsSensing);
 	crc(TranslucencyLevel);
 	crc(UpgradeLevel);
 	crc((int)ProduceCashTimer);
 	crc(ProduceCashRemaining);
 	crc(IsProduceCashStartupPaid);
 	crc(int(PrimaryCategories));
+	crc(IsUndeploying);
 }
 
 
-/// <summary>
-/// Determines how visible this building appears.
-/// A cloaked building is hidden outright unless the observer owns it or is sensing the
-/// cell it stands on, and a building part way through cloaking is drawn progressively
-/// dimmer. Anything not cloaked falls back to the normal object visibility rules.
-/// </summary>
-/// <param name="raw">Should the answer be given for the specified house rather than for
-/// the local player?</param>
-/// <param name="house">The house doing the observing.</param>
-/// <returns>Returns with the visual style the building should be rendered with.</returns>
 VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) const
 {
 	if (TranslucencyLevel != 0) {
 		if (TranslucencyLevel > 10) {
 			if (raw) {
 				if (house != NULL) {
-					if (Map[PositionCoord.As_Cell()].Is_Sensed(house)) {
+					if (Map[Center_Coord()].Is_Sensed(house)) {
 						return(VISUAL_SHADOWY);
 					}
 				}
@@ -9352,12 +8687,9 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 
 
 /// <summary>
-/// Brings a house's buildings into line with its power supply.
-/// Call this routine whenever the power balance of a house changes. Buildings that need
-/// power have their animations, laser fences and cloak generators started or stopped to
-/// suit, so that a browning out base visibly goes dark.
+/// Call this after the power of a house has changed. It doesn't calculate the power, but updates
+/// the buildings that depend on it.
 /// </summary>
-/// <param name="house">The house whose buildings are to be adjusted.</param>
 void Adjust_House_Power(HouseClass * house)
 {
 	double fraction = house->Power_Fraction();
@@ -9365,6 +8697,7 @@ void Adjust_House_Power(HouseClass * house)
 	for (int i = 0; i < Buildings.Count(); i++) {
 		BuildingClass * bptr = Buildings[i];
 		if (bptr->House == house && bptr->IsActive && !bptr->IsInLimbo) {
+			bptr->Update_Sensor_Array();
 			if (bptr->Class->IsLaserFencePost) {
 				bptr->Toggle_Laser_Fence_Post(false);
 			}
@@ -9411,11 +8744,6 @@ void Adjust_House_Power(HouseClass * house)
 }
 
 
-/// <summary>
-/// Starts this cloak generator's field growing.
-/// The field is not thrown up at once; the cloaking logic pushes it outward a ring at a
-/// time on subsequent game frames.
-/// </summary>
 void BuildingClass::Enable_Cloak_Generator(void)
 {
 	if (Class->IsCloakGenerator) {
@@ -9428,11 +8756,6 @@ void BuildingClass::Enable_Cloak_Generator(void)
 }
 
 
-/// <summary>
-/// Starts this cloak generator's field collapsing.
-/// The field is not withdrawn at once; the cloaking logic peels it back a ring at a time
-/// on subsequent game frames.
-/// </summary>
 void BuildingClass::Disable_Cloak_Generator(void)
 {
 	if (Class->IsCloakGenerator) {
@@ -9445,30 +8768,6 @@ void BuildingClass::Disable_Cloak_Generator(void)
 }
 
 
-/// <summary>
-/// Asks everything standing in the cell to reconsider cloaking.
-/// Use this routine after the cloak coverage of a cell has changed. Only the mobile
-/// occupants are given the chance; buildings look after their own cloaking.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell whose occupants are to be prompted.</param>
-void Cloak_Cell_Occupiers(CellClass * cellptr)
-{
-	ObjectClass * occupier = cellptr->Cell_Occupier();
-	while (occupier != NULL) {
-		RTTIType rtti = occupier->RTTI;
-		if (rtti == RTTI_UNIT || rtti == RTTI_INFANTRY || rtti == RTTI_AIRCRAFT) {
-			((FootClass *)occupier)->Try_To_Cloak();
-		}
-		occupier = occupier->Next;
-	}
-}
-
-
-/// <summary>
-/// Marks a cell of the cloaking grid as covered by this generator's field, or not, and counts
-/// the change on the cell. A cell already in that state is left alone.
-/// </summary>
-/// <returns>bool; Did the house's cloak on the cell switch on or off?</returns>
 bool BuildingClass::Cover_Cloak_Cell(int index, CellClass * cellptr, bool cover)
 {
 	if ((CloakFieldCells[index] != 0) == cover) {
@@ -9479,14 +8778,7 @@ bool BuildingClass::Cover_Cloak_Cell(int index, CellClass * cellptr, bool cover)
 }
 
 
-/// <summary>
-/// Handles the cloaking logic for this building.
-/// This routine fades the building in and out of view as it cloaks and uncloaks, and it
-/// grows or collapses the field of a cloak generator one ring of cells at a time. Any unit
-/// standing in a cell the field reaches is asked to hide itself.
-/// </summary>
-/// <param name="fast">Should a collapsing field be given up in one pass rather than
-/// yielding at another cloaked building?</param>
+/// <param name="fast">Shrink the cloak field without a pause at each building of the owner.</param>
 void BuildingClass::Cloaking_AI(bool fast)
 {
 	if (Class == NULL) {
@@ -9495,6 +8787,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 
 	Cell center = Center_Coord().As_Cell();
 
+	// Fade the building out or in.
 	if (Cloak == CLOAKING) {
 		if (TranslucencyLevel < 15) {
 			TranslucencyLevel++;
@@ -9538,6 +8831,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 		Do_Cloak();
 	}
 
+	// Grow or shrink the cloak field by one cell.
 	if (CloakGeneratorState != 0 && Class->IsCloakGenerator) {
 		HousesType houseid = House->HeapID;
 		BSurface * cloaking_surface = CloakingSurface;
@@ -9550,8 +8844,8 @@ void BuildingClass::Cloaking_AI(bool fast)
 				CloakGeneratorState = CLOAK_SETTLED;
 				for (int i = 0; i < Buildings.Count(); i++) {
 					BuildingClass * building = Buildings[i];
-					if (building->IsActive && building->Class->IsSensorArray && building->Is_Powered_On()) {
-						building->Enable_Sensor_Array();
+					if (building->IsActive && building->Class->IsSensorArray && building->IsSensing) {
+						building->Refresh_Sensors();
 					}
 				}
 			} else {
@@ -9567,10 +8861,12 @@ void BuildingClass::Cloaking_AI(bool fast)
 							Cell current = origin + Cell(x, y);
 							CellClass * cellptr = &Map[current];
 							if (Cover_Cloak_Cell(y * width + x, cellptr, true)) {
-								Cloak_Cell_Occupiers(cellptr);
+								cellptr->Cloak_Occupiers();
 								BuildingClass * building = cellptr->Cell_Building();
 								if (building != NULL && building->House->HeapID == houseid) {
 									if (building->Center_Coord().As_Cell() == current) {
+										// Only one of our buildings per frame. Continue with the
+										// same radius in the next one.
 										CurrentCloakRadius--;
 										cloaking_surface->Unlock();
 										return;
@@ -9602,7 +8898,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 						Cell current = origin + Cell(x, y);
 						CellClass * cellptr = &Map[current];
 						if (Cover_Cloak_Cell(y * width + x, cellptr, false)) {
-							Cloak_Cell_Occupiers(cellptr);
+							cellptr->Cloak_Occupiers();
 							BuildingClass * building = cellptr->Cell_Building();
 							if (building != NULL && building->House->HeapID == houseid) {
 								if (building->Center_Coord().As_Cell() == current && !fast) {
@@ -9622,12 +8918,8 @@ void BuildingClass::Cloaking_AI(bool fast)
 
 
 /// <summary>
-/// Is this building up and running?
-/// A building is only considered operational when the player has not switched it off, it
-/// is not stunned, it is still standing, and the owning house is supplying enough power to
-/// run it.
+/// Low power only counts for buildings that use power and have both Powered and TogglePower set.
 /// </summary>
-/// <returns>bool; Is the building powered on and able to perform its function?</returns>
 bool BuildingClass::Is_Powered_On(void) const
 {
 	if (!IsOn) {
@@ -9650,83 +8942,36 @@ bool BuildingClass::Is_Powered_On(void) const
 }
 
 
-/// <summary>
-/// Switches this sensor array off.
-/// The array's coverage is lifted from every cell within its radius, so that cloaked objects
-/// standing there are hidden again unless another array of the house still covers them.
-/// </summary>
-void BuildingClass::Disable_Sensor_Array(void)
+void BuildingClass::Update_Sensor_Array(void)
 {
-	if (!IsSensing) {
-		return;
-	}
+	if (!HasOpened || (!Class->IsSensorArray && Class->SensorsSight <= 0)) return;
 
-	int radius = Class->CloakRadiusInCells;
-	int dist = radius * radius;
-	Cell origin = Center_Coord().As_Cell();
-	for (int y = -radius; y < radius; y++) {
-		for (int x = -radius; x < radius; x++) {
-			Cell newcell = Cell(origin.X + x, origin.Y + y);
-			if (x * x + y * y < dist) {
-				CellClass * cellptr = &Map[newcell];
-				if (cellptr->Remove_Sensor(House)) {
-					Cloak_Cell_Occupiers(cellptr);
-					BuildingClass * building = cellptr->Cell_Building();
-					if (building != NULL && building->House != PlayerPtr) {
-						if (building->Visual_Character() != VISUAL_NORMAL) {
-							building->IsToDisplay = true;
-						}
-					}
-				}
-			}
+	if (IsPoweredOn && Is_Powered_On()) {
+		if (!IsSensing) {
+			Enable_Sensors();
 		}
-	}
-	IsSensing = false;
-}
-
-
-/// <summary>
-/// Switches this sensor array on.
-/// Every cell within the array's radius is marked as sensed by the owning house, which
-/// reveals cloaked objects standing there and forces any cloaked unit in the area to
-/// reconsider whether it can stay hidden. A powered down array does nothing.
-/// </summary>
-void BuildingClass::Enable_Sensor_Array(void)
-{
-	if (Is_Powered_On()) {
-		bool add = !IsSensing;
-		IsSensing = true;
-		int radius = Class->CloakRadiusInCells;
-		int dist = radius * radius;
-		Cell origin = Center_Coord().As_Cell();
-		for (int y = -radius; y < radius; y++) {
-			for (int x = -radius; x < radius; x++) {
-				Cell newcell = Cell(origin.X + x, origin.Y + y);
-				if (x * x + y * y < dist) {
-					CellClass * cellptr = &Map[newcell];
-					if (add) {
-						cellptr->Add_Sensor(House);
-					}
-					Cloak_Cell_Occupiers(cellptr);
-					BuildingClass * building = cellptr->Cell_Building();
-					if (building != NULL && building->House != PlayerPtr) {
-						if (building->Visual_Character() != VISUAL_NORMAL) {
-							building->IsToDisplay = true;
-						}
-					}
-				}
-			}
-		}
+	} else {
+		Disable_Sensors();
 	}
 }
 
 
-/// <summary>
-/// Determines which firestorm wall shape this section should use.
-/// The four cardinal neighbors are examined for other firestorm wall sections, so that the
-/// wall can knit itself together into corners, tees and straight runs.
-/// </summary>
-/// <returns>Returns with the connection bits describing which neighbors are wall.</returns>
+int BuildingClass::Sensor_Radius(void) const
+{
+	int const radius = BASECLASS::Sensor_Radius();
+	if (radius > 0) return(radius);
+	return(Class->IsSensorArray ? Class->CloakRadiusInCells : 0);
+}
+
+
+void BuildingClass::Set_Owner(HouseClass * newowner)
+{
+	if (IsSensing && House != newowner) Disable_Sensors();
+	BASECLASS::Set_Owner(newowner);
+	if (newowner != nullptr) Update_Sensor_Array();
+}
+
+
 int BuildingClass::Get_Firestorm_Wall_Frame(void)
 {
 	unsigned frame = 0;
@@ -9743,12 +8988,6 @@ int BuildingClass::Get_Firestorm_Wall_Frame(void)
 }
 
 
-/// <summary>
-/// Updates the state of this firestorm wall section.
-/// The section picks the shape that matches its neighbors and whether the house has the
-/// firestorm defense switched on. While the defense is active, anything sharing the wall's
-/// cell -- or trying to move into one of the cells nearby -- is destroyed.
-/// </summary>
 void BuildingClass::Update_FS_Wall_State(void)
 {
 	bool active = false;
@@ -9759,6 +8998,7 @@ void BuildingClass::Update_FS_Wall_State(void)
 
 	unsigned frame = Get_Firestorm_Wall_Frame();
 	if (House->FirestormDefenseActivated) {
+		// The frames of the active wall.
 		frame += 32;
 		active = true;
 	} else {
@@ -9773,12 +9013,13 @@ void BuildingClass::Update_FS_Wall_State(void)
 	}
 
 	unsigned frame_mod_16 = frame % 16;
+	// 5 and 10 are straight wall sections.
 	if (!active || (frame_mod_16 == 10) || (frame_mod_16 == 5) || Anims[BANIM_SPECIAL_ONE] != NULL) {
 		if (Anims[BANIM_SPECIAL_ONE] != NULL) {
 			delete Anims[BANIM_SPECIAL_ONE];
 			Anims[BANIM_SPECIAL_ONE] = NULL;
 		}
-	} else {
+	} else if (Rule->FirestormActiveAnim != NULL) {
 		Anims[BANIM_SPECIAL_ONE] = new AnimClass(Rule->FirestormActiveAnim, PositionCoord - Coord(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2, 0), 1, 0, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
 		Anims[BANIM_SPECIAL_ONE]->Draw.IsFogged = IsFogged;
 	}
@@ -9826,13 +9067,6 @@ void BuildingClass::Update_FS_Wall_State(void)
 }
 
 
-/// <summary>
-/// Handles an object caught in the firestorm wall.
-/// The victim is destroyed outright and an appropriate flare is spawned, one flavor for
-/// something caught in the air and another for something caught on the ground.
-/// </summary>
-/// <param name="do_damage">Should the object be destroyed, or only the flare shown?</param>
-/// <returns>bool; Was the object caught by the firestorm?</returns>
 bool BuildingClass::Crossing_Firestorm(ObjectClass * object, bool do_damage)
 {
 	if (object && object->Strength > 0) {
@@ -9840,9 +9074,13 @@ bool BuildingClass::Crossing_Firestorm(ObjectClass * object, bool do_damage)
 			object->Take_Damage(object->Strength, 0, Rule->FirestormWarhead, NULL, true, true);
 		}
 		if (object->HeightAGL > 100) {
-			new AnimClass(Rule->FirestormAirAnim, object->PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			if (Rule->FirestormAirAnim != NULL) {
+				new AnimClass(Rule->FirestormAirAnim, object->PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			}
 		} else {
-			new AnimClass(Rule->FirestormGroundAnim, PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			if (Rule->FirestormGroundAnim != NULL) {
+				new AnimClass(Rule->FirestormGroundAnim, PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			}
 		}
 		return(true);
 	}
@@ -9850,12 +9088,6 @@ bool BuildingClass::Crossing_Firestorm(ObjectClass * object, bool do_damage)
 }
 
 
-/// <summary>
-/// Fetches the screen rectangle this building draws into.
-/// The answer is remembered between calls, so that the render pass can ask for it as often
-/// as it likes without paying for the coordinate conversion each time.
-/// </summary>
-/// <returns>Returns with the rectangle, in screen pixels, that the building occupies.</returns>
 Rect BuildingClass::Get_Render_Rect(void)
 {
 	Coord render = Render_Coord();
@@ -9877,12 +9109,6 @@ Rect BuildingClass::Get_Render_Rect(void)
 }
 
 
-/// <summary>
-/// Assigns the destination for this building.
-/// A building cannot travel, so the destination serves as the rally point for whatever it
-/// produces. Factories and construction yards remember it as their archive target as well.
-/// A building that is busy deconstructing itself ignores the order entirely.
-/// </summary>
 void BuildingClass::Assign_Destination(AbstractClass * target, bool immediate)
 {
 	if (CurrentMission != MISSION_DECONSTRUCTION) {
@@ -9894,13 +9120,7 @@ void BuildingClass::Assign_Destination(AbstractClass * target, bool immediate)
 }
 
 
-/// <summary>
-/// Can this building be given a movement order even though it cannot move?
-/// A factory or a building providing a service to a unit accepts a move order
-/// as a rally point for whatever it produces, so the cursor logic must offer
-/// the move action for it in spite of the building being rooted in place.
-/// </summary>
-/// <returns>bool; Does a movement order to this building mean a rally point?</returns>
+// True if a move order sets the rally point of this building.
 bool BuildingClass::Is_Move_Override(void) const
 {
 	RTTIType tobuild = Class->ToBuild;
@@ -9925,14 +9145,8 @@ bool BuildingClass::Is_Move_Override(void) const
 
 
 /// <summary>
-/// Finds the nearest repair facility that will take the object.
-/// Only facilities belonging to the specified house and willing to accept the object over
-/// the radio are considered, and only those close enough to be worth the trip.
+/// Returns NULL if no service depot is close enough (20 cell diagonals).
 /// </summary>
-/// <param name="house">The house whose repair facilities are to be searched.</param>
-/// <param name="obj">The object that wishes to be repaired.</param>
-/// <returns>Returns with a pointer to the best repair facility found. Otherwise, NULL is
-/// returned.</returns>
 BuildingClass * Find_Unit_Repair_Facility(HouseClass * house, TechnoClass * obj)
 {
 	BuildingClass * best_bld = NULL;
@@ -9953,13 +9167,6 @@ BuildingClass * Find_Unit_Repair_Facility(HouseClass * house, TechnoClass * obj)
 }
 
 
-/// <summary>
-/// Reserves the base area occupied by this building.
-/// The computer player's base planner uses these reservations to keep its structures a
-/// civilized distance apart and to know which cells lie inside the base perimeter. The
-/// owning house's base rectangle is grown to take the new building in.
-/// </summary>
-/// <param name="skip_inner_cells">Should the base's inner cell list be left alone?</param>
 void BuildingClass::Reserve_Base_Area(bool skip_inner_cells)
 {
 	int spacing = Rule->AIBaseSpacing;
@@ -9974,6 +9181,7 @@ void BuildingClass::Reserve_Base_Area(bool skip_inner_cells)
 		}
 	}
 
+	// Extend the base area.
 	Rect & base_rect = House->Base.BaseAreaRect;
 	if (base_rect.X == 0) {
 		base_rect.X = top_left.X;
@@ -9998,6 +9206,7 @@ void BuildingClass::Reserve_Base_Area(bool skip_inner_cells)
 		base_rect.Height = top_left.Y - base_rect.Y + height;
 	}
 
+	// InnerCells has the reserved cells that border on a free one.
 	if (!skip_inner_cells) {
 		for (int x = top_left.X - 1; x < top_left.X + width + 2; x++) {
 			for (int y = top_left.Y - 1; y < top_left.Y + height + 2; y++) {
@@ -10016,12 +9225,6 @@ void BuildingClass::Reserve_Base_Area(bool skip_inner_cells)
 }
 
 
-/// <summary>
-/// Releases the base area this building had reserved.
-/// This routine is the counterpart of Reserve_Base_Area and is used when the building leaves
-/// the map. The neighboring buildings re-reserve themselves afterwards, since they may well
-/// still be claiming the cells that were just given up.
-/// </summary>
 void BuildingClass::Release_Base_Area(void)
 {
 	int spacing = Rule->AIBaseSpacing;
@@ -10038,6 +9241,7 @@ void BuildingClass::Release_Base_Area(void)
 		}
 	}
 
+	// The areas overlap, so reserve those of the neighboring buildings again.
 	for (x = top_left.X - spacing; x < top_left.X + width + spacing * 2; x++) {
 		for (y = top_left.Y - spacing; y < top_left.Y + height + spacing * 2; y++) {
 			BuildingClass * building = Map[Cell(x, y)].Cell_Building();
@@ -10066,14 +9270,6 @@ void BuildingClass::Release_Base_Area(void)
 }
 
 
-/// <summary>
-/// Fetches this building's worth as an anti-aircraft defense.
-/// The computer player uses this rating when deciding whether its base is adequately
-/// defended against aircraft. Any upgrade plugged into the building can supply the rating
-/// if the building itself does not.
-/// </summary>
-/// <returns>Returns with the anti-aircraft defense value, or zero if it defends against no
-/// aircraft at all.</returns>
 int BuildingClass::Anti_Air_Defense_Value(void)
 {
 	if (Class->AntiAirValue > 0) {
@@ -10091,14 +9287,6 @@ int BuildingClass::Anti_Air_Defense_Value(void)
 }
 
 
-/// <summary>
-/// Fetches this building's worth as an anti-armor defense.
-/// The computer player uses this rating when deciding whether its base is adequately
-/// defended against vehicles. Any upgrade plugged into the building can supply the rating
-/// if the building itself does not.
-/// </summary>
-/// <returns>Returns with the anti-armor defense value, or zero if it defends against no
-/// armor at all.</returns>
 int BuildingClass::Anti_Armor_Defense_Value(void)
 {
 	if (Class->AntiArmorValue > 0) {
@@ -10115,14 +9303,6 @@ int BuildingClass::Anti_Armor_Defense_Value(void)
 }
 
 
-/// <summary>
-/// Fetches this building's worth as an anti-infantry defense.
-/// The computer player uses this rating when deciding whether its base is adequately
-/// defended against infantry. Any upgrade plugged into the building can supply the rating
-/// if the building itself does not.
-/// </summary>
-/// <returns>Returns with the anti-infantry defense value, or zero if it defends against
-/// no infantry at all.</returns>
 int BuildingClass::Anti_Infantry_Defense_Value(void)
 {
 	if (Class->AntiInfantryValue > 0) {
@@ -10139,11 +9319,6 @@ int BuildingClass::Anti_Infantry_Defense_Value(void)
 }
 
 
-/// <summary>
-/// Registers this building with the radar tracking list.
-/// The radar keeps a record of every cell a tracked building covers, so that the radar map
-/// can resolve a click back to the building that owns that cell.
-/// </summary>
 void BuildingClass::Radar_Track(void)
 {
 	const FOUNDATION_LIST & list = Map.Get_Foundation(Class);
@@ -10155,11 +9330,6 @@ void BuildingClass::Radar_Track(void)
 }
 
 
-/// <summary>
-/// Removes this building from the radar tracking list.
-/// Use this routine when the building is being removed from the map or is no longer to be
-/// shown on the radar. Every cell of its foundation is untracked.
-/// </summary>
 void BuildingClass::Radar_Untrack(void)
 {
 	const FOUNDATION_LIST & list = Map.Get_Foundation(Class);
@@ -10171,11 +9341,6 @@ void BuildingClass::Radar_Untrack(void)
 }
 
 
-/// <summary>
-/// Plots this building onto the radar map.
-/// Every cell of the building's foundation is drawn, so that a large structure shows up on
-/// the radar with its true footprint.
-/// </summary>
 void BuildingClass::Plot_On_Radar(void) const
 {
 	const FOUNDATION_LIST & list = Map.Get_Foundation(Class);
@@ -10186,25 +9351,12 @@ void BuildingClass::Plot_On_Radar(void) const
 }
 
 
-/// <summary>
-/// Draws the radial range indicator for this building.
-/// Sensor arrays and cloak generators show the extent of their field as an ellipse on the
-/// tactical map, with a few spokes sweeping around it. Only the owning player sees it, and
-/// only while the building is switched on.
-/// </summary>
 void BuildingClass::Draw_Radial_Indicator(void) const
 {
 	static const int _iso_tile_edge = 34;
 
 	if (Class->IsSensorArray || Class->IsCloakGenerator) {
 
-		/*
-		 * Project the radius onto the isometric axes and express it in pixels. The
-		 * 16/17 factor is cos(atan(1/4)) squared, so the spans are the radius resolved
-		 * along the view axes, and 0.265625 is 34/128 -- one isometric tile edge per
-		 * half cell. The final tile edge comes back off to cancel the half cell that
-		 * was added to the radius.
-		 */
 		int leptons = Class->CloakRadiusInCells * CELL_LEPTON + CELL_LEPTON / 2;
 		double xspan = std::sqrt((double)(leptons * leptons) * (16.0 / 17.0));
 		double yspan = xspan * 0.25;
@@ -10233,10 +9385,9 @@ void BuildingClass::Draw_Radial_Indicator(void) const
 					double radius_x = radius;
 					double radius_y = radius / 2;
 
+					// Four lines close together turn around the center.
 					for (int i = 0; i < 4; i++) {
 
-						/// The subtracted term is (angle / (2 * PI)) truncated, so this wraps
-						/// the sweep angle back into a single revolution.
 						double angle = ((double)(i + Frame) * 0.005) - (double)(int)((double)((i + Frame) * 0.005) / DEG_TO_RAD(360)) * DEG_TO_RAD(360);
 						Point2D end;
 
@@ -10247,8 +9398,6 @@ void BuildingClass::Draw_Radial_Indicator(void) const
 								end = center + Point2D(0, radius_y);
 							} else {
 
-								/// Intersect the spoke with the ellipse, then put the signs
-								/// back on according to which quadrant the angle lands in.
 								double slope = DetMath::tan(angle);
 								double radius_y_sq = radius_y * radius_y;
 								double radius_x_sq = radius_x * radius_x;
@@ -10273,13 +9422,6 @@ void BuildingClass::Draw_Radial_Indicator(void) const
 }
 
 
-/// <summary>
-/// Flashes the building to acknowledge that it was clicked on.
-/// This routine is called by the sidebar and the tactical map when the player designates
-/// this building as a target. The building refreshes its animation appearance as well, so
-/// that any state tied to being the current target is picked up right away.
-/// </summary>
-/// <param name="count">The number of times the building should flash.</param>
 void BuildingClass::Clicked_As_Target(int count)
 {
 	if (count) {
@@ -10292,13 +9434,6 @@ void BuildingClass::Clicked_As_Target(int count)
 }
 
 
-/// <summary>
-/// Adjusts the brightness that this building is drawn with.
-/// A building that is flashing has its lighting pushed away from the norm, so that the
-/// flash reads against both bright and dark surroundings.
-/// </summary>
-/// <param name="brightness">The brightness the building would otherwise be drawn with.</param>
-/// <returns>Returns with the brightness to actually draw the building with.</returns>
 int BuildingClass::Apparent_Brightness(int brightness) const
 {
 	if ((FlashCount & 2) == 2) {
@@ -10308,14 +9443,6 @@ int BuildingClass::Apparent_Brightness(int brightness) const
 }
 
 
-/// <summary>
-/// Should this building show up on the radar map?
-/// This routine is used by the radar drawing code. A building that is known only through
-/// a sensor rather than by sight is still reported as visible, but the caller is told so
-/// that it can be plotted differently.
-/// </summary>
-/// <param name="detected">Set to DETECTED_CLOAKED when the building is merely sensed.</param>
-/// <returns>bool; Should the building be plotted on the radar?</returns>
 bool BuildingClass::Is_Radar_Visible(DetectedType & detected) const
 {
 	if (!Class->IsInvisible) {
@@ -10345,12 +9472,6 @@ bool BuildingClass::Is_Radar_Visible(DetectedType & detected) const
 }
 
 
-/// <summary>
-/// Records that a spy has infiltrated this building.
-/// This routine is called when a spy makes it inside. The spying house is handed whatever
-/// intelligence this building type is worth -- radar coverage and power plant readings.
-/// </summary>
-/// <param name="house">The house that has gained the intelligence.</param>
 void BuildingClass::Spied_By(HouseClass * house)
 {
 	SpiedBy.Set(house);
@@ -10365,9 +9486,7 @@ void BuildingClass::Spied_By(HouseClass * house)
 
 
 /// <summary>
-/// Sells this building along with everything plugged into it.
-/// Every upgrade is refunded and removed before the building itself is sold back, so the
-/// owner is not shortchanged for the plugs he paid for.
+/// Sells the building itself, too.
 /// </summary>
 void BuildingClass::Sell_All_Upgrades(void)
 {
@@ -10381,16 +9500,10 @@ void BuildingClass::Sell_All_Upgrades(void)
 		Adjust_House_Power(House);
 		level = UpgradeLevel;
 	}
-	Sell_Back(true);
+	Sell_Back();
 }
 
 
-/// <summary>
-/// Fetches the extra damage this building deals when it is destroyed.
-/// Any tiberium sitting in the building's storage adds to the blast, which is why a full
-/// refinery makes such a spectacular wreck.
-/// </summary>
-/// <returns>Returns with the collateral damage to inflict on the surroundings.</returns>
 int BuildingClass::Get_Collateral_Damage(void) const
 {
 	int damage = 0;
@@ -10406,12 +9519,7 @@ int BuildingClass::Get_Collateral_Damage(void) const
 }
 
 
-/// <summary>
-/// Is this building really a vehicle that happens to be deployed?
-/// A building that can undeploy back into a unit is counted as a vehicle rather than as a
-/// structure. The construction yard is the deliberate exception to this.
-/// </summary>
-/// <returns>bool; Should this building be treated as a vehicle?</returns>
+// Deployed vehicles, but not Construction Yards.
 bool BuildingClass::Considered_Vehicle(void) const
 {
 	if (Class->UndeploysInto == NULL) {
@@ -10425,16 +9533,13 @@ bool BuildingClass::Considered_Vehicle(void) const
 
 
 /// <summary>
-/// Fetches the super weapon that this building grants.
-/// A super weapon that names an auxiliary building is only granted while the owner
-/// actually has one of those buildings standing.
+/// Returns SUPER_NONE if the owner doesn't have the AuxBuilding of the superweapon.
 /// </summary>
-/// <returns>Returns with the super weapon granted, or SUPER_NONE if there is none.</returns>
 SuperWeaponType BuildingClass::Fetch_Super_Weapon(void) const
 {
 	if (Class->SuperWeapon != SUPER_NONE) {
 		BuildingTypeClass const * aux = SuperWeapons[Class->SuperWeapon]->Class->AuxBuilding;
-		if (aux != NULL && House->ABQuantity.Value(aux->HeapID) == 0) {
+		if (aux != NULL && !House->Owns_Building(aux)) {
 			return(SUPER_NONE);
 		}
 	}
@@ -10442,17 +9547,11 @@ SuperWeaponType BuildingClass::Fetch_Super_Weapon(void) const
 }
 
 
-/// <summary>
-/// Fetches the second super weapon that this building grants.
-/// A super weapon that names an auxiliary building is only granted while the owner
-/// actually has one of those buildings standing.
-/// </summary>
-/// <returns>Returns with the super weapon granted, or SUPER_NONE if there is none.</returns>
 SuperWeaponType BuildingClass::Fetch_Super_Weapon2(void) const
 {
 	if (Class->SuperWeapon2 != SUPER_NONE) {
 		BuildingTypeClass const * aux = SuperWeapons[Class->SuperWeapon2]->Class->AuxBuilding;
-		if (aux != NULL && House->ABQuantity.Value(aux->HeapID) == 0) {
+		if (aux != NULL && !House->Owns_Building(aux)) {
 			return(SUPER_NONE);
 		}
 	}
@@ -10460,12 +9559,6 @@ SuperWeaponType BuildingClass::Fetch_Super_Weapon2(void) const
 }
 
 
-/// <summary>
-/// Determines whether this building grants the super weapon, through its own type or
-/// through an upgrade plugged into it.
-/// </summary>
-/// <remarks>An upgrade grants its super weapon without the auxiliary building check that
-/// the building's own type is held to.</remarks>
 bool BuildingClass::Grants_Super_Weapon(SuperWeaponType super) const
 {
 	if (Fetch_Super_Weapon() == super || Fetch_Super_Weapon2() == super) {
@@ -10482,11 +9575,6 @@ bool BuildingClass::Grants_Super_Weapon(SuperWeaponType super) const
 }
 
 
-/// <summary>
-/// Scatters any infantry that were heading into this building.
-/// This routine is used when the building can no longer take the infantry that were on
-/// their way to it, so that they do not gather on its doorstep.
-/// </summary>
 void BuildingClass::Scatter_Incoming_Infantry(void) const
 {
 	for (int i = 0; i < Infantry.Count(); i++) {
@@ -10501,12 +9589,6 @@ void BuildingClass::Scatter_Incoming_Infantry(void) const
 }
 
 
-/// <summary>
-/// Can this building cloak itself at this time?
-/// A building will not bother cloaking while an enemy detector is standing alongside it,
-/// since it would only be revealed again straight away.
-/// </summary>
-/// <returns>bool; May the building cloak now?</returns>
 bool BuildingClass::Is_Ready_To_Cloak(void) const
 {
 	if (BASECLASS::Is_Ready_To_Cloak()) {
@@ -10532,12 +9614,6 @@ bool BuildingClass::Is_Ready_To_Cloak(void) const
 }
 
 
-/// <summary>
-/// Should this cloaked building reveal itself?
-/// On top of the usual reasons a cloaked object decloaks, a building is given away by an
-/// enemy detector standing alongside it.
-/// </summary>
-/// <returns>bool; Should the building drop its cloak?</returns>
 bool BuildingClass::Should_Uncloak(void) const
 {
 	if (!BASECLASS::Should_Uncloak()) {
@@ -10563,12 +9639,6 @@ bool BuildingClass::Should_Uncloak(void) const
 }
 
 
-/// <summary>
-/// Should this building be handed over to the fog of war?
-/// A building only fogs once every cell it occupies has been fogged. One that is still
-/// partly in view is left alone.
-/// </summary>
-/// <returns>bool; Is the building completely fogged over?</returns>
 bool BuildingClass::Should_Fog(void) const
 {
 	Cell cell = PositionCell;
@@ -10583,16 +9653,7 @@ bool BuildingClass::Should_Fog(void) const
 }
 
 
-/// <summary>
-/// Hands this building over to the fog of war.
-/// A fogged stand-in is created and attached to every cell of the building's footprint so
-/// that the shrouded map still shows the building after the real object has passed out of
-/// view. The building is deselected as part of the process.
-/// </summary>
-/// <param name="fogged_objects">The fogged object list the caller is building up for the
-/// cell below. May be NULL.</param>
-/// <param name="cellptr">The cell whose list is supplied above. May be NULL.</param>
-/// <param name="fade">Should the fogged stand-in be drawn?</param>
+/// <param name="fogged_objects">The list for cellptr. Assign it to the cell afterwards.</param>
 void BuildingClass::Make_Fogged(DynamicVectorClass<FoggedObjectClass *> * fogged_objects, CellClass * cellptr, bool fade)
 {
 	Cell const * occupy = Class->Occupy_List();
@@ -10621,13 +9682,6 @@ void BuildingClass::Make_Fogged(DynamicVectorClass<FoggedObjectClass *> * fogged
 }
 
 
-/// <summary>
-/// Builds the transformation matrix for this building's voxel barrel.
-/// This routine is used by the voxel draw code to place the barrel. The pivot offsets and
-/// the scale come from the building type, while the rotation and pitch track the turret
-/// as it aims.
-/// </summary>
-/// <returns>Returns with the matrix that positions the barrel on the building.</returns>
 Matrix3D BuildingClass::Get_Barrel_Matrix(void) const
 {
 	Matrix3D matrix;
@@ -10658,17 +9712,13 @@ Matrix3D BuildingClass::Get_Barrel_Matrix(void) const
 }
 
 
-/// <summary>
-/// Starts this building's turret charging up.
-/// A building with a charge up weapon plays its turret animation while the charge builds,
-/// which is what warns everyone nearby that the obelisk is about to fire. The request is
-/// ignored if the turret is already charged.
-/// </summary>
 void BuildingClass::Charge_Turret(void)
 {
 	if (!IsCharged) {
 		Begin_Anim(BANIM_TURRET, HealthRatio <= Rule->ConditionYellow);
-		BuildingStage.Set_Stage(Anims[BANIM_TURRET]->Class->Start);
+		if (Anims[BANIM_TURRET] != NULL) {
+			BuildingStage.Set_Stage(Anims[BANIM_TURRET]->Class->Start);
+		}
 		Set_Turret_Frame();
 		IsCharging = true;
 		if (Class->IsTurretAnimExclusive) {
@@ -10678,12 +9728,6 @@ void BuildingClass::Charge_Turret(void)
 }
 
 
-/// <summary>
-/// Dumps whatever charge this building's turret was holding.
-/// This routine is called once the charged weapon has fired, or when the charge up must
-/// be abandoned. Buildings whose turret animation locks out the active animation have
-/// that animation started up again here.
-/// </summary>
 void BuildingClass::Discharge_Turret(void)
 {
 	IsCharging = false;
@@ -10705,54 +9749,30 @@ ClassID BuildingClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Determines what kind of object this is.
-/// </summary>
-/// <returns>Returns with RTTI_BUILDING.</returns>
 RTTIType BuildingClass::Fetch_RTTI(void) const
 {
 	return(RTTI_BUILDING);
 }
 
 
-/// <summary>
-/// Fetches the displayable name of this building.
-/// </summary>
-/// <returns>Returns with a pointer to the human readable name of this building.</returns>
 char const * BuildingClass::Full_Name(void) const
 {
 	return(Class->GivenName);
 }
 
 
-/// <summary>
-/// Fetches the type class this building was created from.
-/// </summary>
-/// <returns>Returns with a pointer to the building type class that holds this building's
-/// static data.</returns>
 ObjectTypeClass const * BuildingClass::Class_Of(void) const
 {
 	return(Class);
 }
 
 
-/// <summary>
-/// Fetches the coordinate that this building is rendered about.
-/// The drawing code works from the upper left corner of the building's footprint rather
-/// than from the center of its cell, so the position is shifted back by half a cell.
-/// </summary>
-/// <returns>Returns with the coordinate to render this building at.</returns>
 Coord BuildingClass::Render_Coord(void) const
 {
 	return(PositionCoord - Coord(CELL_LEPTON/2,CELL_LEPTON/2,0));
 }
 
 
-/// <summary>
-/// Releases the object this structure serviced and orders it away: to the place a computer house
-/// remembers it came from, to the structure's rally point, or to an exit cell when the rally point
-/// lies in another zone or is shrouded for it. When no destination is available, the object stays.
-/// </summary>
 void BuildingClass::Exit_Object_After_Repairs_Done()
 {
 	FootClass * foot = dynamic_cast<FootClass *>(Contact_With_Whom());
@@ -10795,4 +9815,37 @@ void BuildingClass::Exit_Object_After_Repairs_Done()
 			foot->NearbyObject = NULL;
 		}
 	}
+}
+
+
+void BuildingClass::Undeploy()
+{
+	if (!Can_Be_Undeployed()) return;
+	if (!HasBuildupData) return;
+	if (Mission == MISSION_DECONSTRUCTION) return;
+	if (IsGoingToBlow) return;
+
+	IsUndeploying = true;
+	Assign_Mission(MISSION_DECONSTRUCTION);
+	Commence();
+}
+
+
+bool BuildingClass::Should_Enable_AI_Repair(void) const
+{
+	if (House->Is_Human_Player()) {
+		return(false);
+	}
+
+	if (Session.Type != GAME_NORMAL) {
+		return(!House->Class->IsMultiplayPassive);
+	}
+
+	return(!ScenarioInit && Rule->IsAIRepairBaseNodes);
+}
+
+
+bool BuildingClass::Can_Deploy_Now(void) const
+{
+	return(false);
 }

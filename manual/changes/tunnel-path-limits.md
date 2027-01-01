@@ -1,5 +1,5 @@
 ---
-title: Read tunnel paths of any length and skip broken ones
+title: Fix crashes in tunnels with a long, empty or broken path
 category: fix
 release: 0.3.0
 targets:
@@ -10,6 +10,6 @@ credit:
 - ZivDero
 ---
 
-A `[Tubes]` entry now takes any number of steps before its closing `-1`. An entry with 100 or more steps used to keep only the first 100 and lose its end, so an object passing through that tunnel could move past its last step to wrong cells or crash the game.
+A path in [`[Tubes]`](/formats/scenario-terrain/#tunnels) can now have any number of steps. With 100 or more, only the first 100 were used and the end was lost, so units in the tunnel could get into the wrong cells or crash the game.
 
-An entry with no steps, or with a step that is not a facing from `0` to `7`, is now skipped, and objects cannot enter its tunnel mouth. An entry with no steps used to crash the game when the first object entered it. Tunnel mouths with no `[Tubes]` entry, which random maps produce, cannot be entered either.
+A line without a path, or with a direction in it that isn't `0` to `7` (or the `-1` at the end), is now skipped, and units can't enter the tunnel. Without a path, the game crashed when the first unit entered. Tunnel entrances without a line in `[Tubes]`, which random maps can have, can't be entered either.

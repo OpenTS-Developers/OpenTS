@@ -1,7 +1,7 @@
 ---
 format_id: powerups
 title: Crate powerups
-summary: Sets each crate result's share of the random crate draw, the animation it plays, and the number its effect uses.
+summary: "The lines that set how often each type of crate appears, its animation, and numbers such as the amount of money."
 kind: record
 files:
   - RULES.INI
@@ -12,56 +12,52 @@ files:
   - MPLAYERFS.INI
   - map file
 section: Powerups
-syntax: "<crate result>=<shares>,<AnimType ID>,<data>"
+syntax: "<crate result>=<shares>[,<AnimType ID>[,<water>][,<data>]]"
 fields:
-  - { position: 1, label: Shares, value: Integer weight in the crate draw, required: true }
-  - { position: 2, label: Animation, value: AnimType ID played where the crate was collected, required: false, note: "`<none>` for no animation" }
-  - { position: 3, label: Data, value: Number the result's effect uses, required: false }
+  - { position: 1, label: Shares, value: "Whole number, `0` or higher", required: true, note: "The higher the number, the more often this crate type appears. `0`: never appears at random." }
+  - { position: 2, label: Animation, value: "ID of an animation, or `<none>`", required: false }
+  - { position: 3, label: Allowed on water, value: "`yes` or `no`", required: false, note: "Can be skipped, which is the same as `no`. The number is then the third field." }
+  - { position: 4, label: Number, value: "Number with decimals, or a percentage", required: false, note: "Its meaning depends on the [crate type](/systems/crates/#contents)." }
 source_files:
   - code/rules.cpp
+  - code/powerup.cpp
   - code/const.cpp
   - code/cell.cpp
 ---
 
-The keys of `[Powerups]` are the result names on the [crate result](/reference/enums/crate/) page. The game reads only those names, so any other key, including a misspelled result name, has no effect. The section cannot add a new crate result. [Crates](/systems/crates/#what-each-result-does) describes what each result does with its number.
+Each line in `[Powerups]` is for one of the fixed [crate types](/reference/enums/crate/). You can't add new ones.
 
 ```ini title="rules.ini"
 [Powerups]
-Money=55,MONEY,2000      ; MONEY is an AnimType registered in rules.ini
-Napalm=25,<none>,600
-Reveal=8,REVEAL
+Armor=33,ARMOR,yes,2
 ```
 
-Each rules file that has a `[Powerups]` section applies it in the [order the rules files are read](/formats/multiplayer-rules/#when-they-are-read). A map's section is applied after all of them, so a map can reweight the draw for games on that map.
+| Part | In the example | What to enter |
+| --- | --- | --- |
+| Crate type | `Armor` | One of the [crate types](/reference/enums/crate/) |
+| Shares | `33` | How often this type appears, compared with the others |
+| Animation | `ARMOR` | ID of an animation in `[Animations]`, or `<none>` |
+| Allowed on water | `yes` | `yes` if [crates on water](/systems/crates/#crates-on-water) can give this in skirmish and multiplayer, otherwise `no` |
+| Number | `2` | What the [crate type](/systems/crates/#contents) needs, here the multiplier for the armor. `50%` is the same as `0.5` |
 
-Each time a scenario loads, the crate settings first return to the values they had before the first scenario, and the `[Powerups]` sections are then applied again. A value a map sets therefore applies only to games on that map.
+The original lines don't have the field for water: in `Armor=33,ARMOR,2.0`, the number comes directly after the animation. Both forms work. Without the field, the type isn't allowed on water.
 
-## Reading an entry
+The animation has to be in `[Animations]` of the same file or an earlier one, or none is played. A `Unit` crate that gives a vehicle plays no animation.
 
-Each field an entry writes replaces that result's current value. Fields the entry leaves off keep their current values, so `Reveal=8,REVEAL` above keeps the number `Reveal` already had.
+Don't leave a field empty. In `Money=40,,500`, the game uses `500` as the animation. Write `Money=40,<none>,500` instead.
 
-The animation field takes an AnimType ID. `<none>`, `none`, and an ID that matches no registered AnimType all give no animation. The AnimType must be registered by the same rules file or an earlier one; an ID that only a later file registers gives no animation.
+## Shares
 
-The data field is a decimal number. Written with a percent sign, it is divided by 100, so `50%` gives `0.5`.
+In skirmish and multiplayer, the chance of a type is its shares divided by the shares of all types together. They don't have to add up to 100.
 
-:::caution[Leave no field empty]
-Two commas in a row count as one, so an empty field moves every later field one place to the left. In `Money=40,,500`, `500` is read as the animation ID. It matches no AnimType, so `Money` gets no animation, and its number stays unchanged.
+:::danger
+Don't use negative shares, and give at least one type more than `0`. Otherwise, the game can crash when a crate is picked up. To play without random crates, turn off the [game option](/systems/starting-forces/#game-options) Crates.
 :::
 
-## Crates the section leaves out
+A type with `0` shares can still be used for [crates in missions](/systems/crates/#campaign-crates), so give it its number anyway. And players can still get money or a vehicle instead of another type.
 
-A `[Powerups]` section with at least one entry resets every crate result it does not list to a share of `0` with no animation. Only the number of an omitted result keeps its current value.
+## Several files
 
-List every result you want to keep in each `[Powerups]` section you write. For example, a map section with two entries takes the other seventeen results out of the draw in that map's games.
+A [later rules file](/formats/multiplayer-rules/#when-they-are-read) or a map can have its own `[Powerups]` section. **Repeat all types that should appear**, even if you only want to change one. A type that is missing in this section gets `0` shares, no animation, and isn't allowed on water.
 
-## How the shares are used
-
-Shares are relative weights and need not add up to 100. Outside a campaign, each collected crate draws one result, and a result's chance of being drawn is its share divided by the total of all shares. The drawn result can then be replaced, as [Crates](/systems/crates/#outside-a-campaign) describes.
-
-A share of `0` keeps a result out of the random draw, but a campaign crate or a replacement after the draw can still give it. Campaign crates ignore the shares: each gives the result that the rules name for its crate overlay, as [Crates](/systems/crates/#in-a-campaign) lists.
-
-:::danger[Keep the total of the shares above zero]
-If the shares add up to `0` or less, crates collected outside a campaign can draw a result past the end of the result list. Unless that crate is replaced by a free MCV, it has no effect, and its animation is read from past the end of the animation settings, which can play an unrelated animation or crash the game.
-
-When every share is `0`, about half of the crates collected outside a campaign draw `Money` and the other half run past the end. A section that sets `0` for every result it lists causes this, because the results it leaves out are also set to `0`. A negative share can also bring the total to `0` or less while other shares are above zero.
-:::
+In the lines that you repeat, you can leave out the number, or the animation and the number. They then stay the same as in the earlier file, but the type is no longer allowed on water unless you repeat the `yes`.

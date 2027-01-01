@@ -10,10 +10,13 @@
 #include "proto/wire.h"
 
 #include <bit>
+#include <cstring>
+
+// Protobuf is little-endian, so we copy fixed-size numbers as they are in memory.
+static_assert(std::endian::native == std::endian::little);
 
 namespace ProtoWire
 {
-
 std::uint32_t Zigzag32(std::int32_t value)
 {
 	return((std::uint32_t(value) << 1) ^ std::uint32_t(value >> 31));
@@ -60,9 +63,8 @@ void Put_Varint(Bytes & out, std::uint64_t value)
 
 
 /// <summary>
-/// Writes a text field, tag and length included, into buffer at offset and moves offset past it,
-/// without allocating. Empty text is written too. A field that does not fit, or a field number
-/// outside 1 to MAX_FIELD_NUMBER, writes nothing and returns false.
+/// Doesn't allocate memory, so you can call it while the game crashes. If the field doesn't fit
+/// into the buffer, nothing is written.
 /// </summary>
 bool Put_Text_Field(std::span<std::uint8_t> buffer, std::size_t & offset, std::uint32_t field, std::string_view text)
 {
@@ -95,17 +97,15 @@ bool Put_Text_Field(std::span<std::uint8_t> buffer, std::size_t & offset, std::u
 
 void Put_Fixed32(Bytes & out, std::uint32_t value)
 {
-	for (int i = 0; i < 4; i++) {
-		out.push_back(std::uint8_t(value >> (i * 8)));
-	}
+	out.resize(out.size() + sizeof(value));
+	std::memcpy(out.data() + out.size() - sizeof(value), &value, sizeof(value));
 }
 
 
 void Put_Fixed64(Bytes & out, std::uint64_t value)
 {
-	for (int i = 0; i < 8; i++) {
-		out.push_back(std::uint8_t(value >> (i * 8)));
-	}
+	out.resize(out.size() + sizeof(value));
+	std::memcpy(out.data() + out.size() - sizeof(value), &value, sizeof(value));
 }
 
 
@@ -197,9 +197,9 @@ void WireWriter::Sfixed64(std::uint32_t field, std::int64_t value)
 }
 
 
-// Only positive zero is left out; -0.0 and NaN are written, as protobuf writes them.
 void WireWriter::Float(std::uint32_t field, float value)
 {
+	// -0.0 is written, because its bits aren't all 0.
 	Fixed32(field, std::bit_cast<std::uint32_t>(value));
 }
 
@@ -233,9 +233,9 @@ void WireWriter::Present_Uint(std::uint32_t field, std::uint64_t value)
 }
 
 
-// A negative value is encoded in ten bytes, as proto3 encodes int32.
 void WireWriter::Present_Int32(std::uint32_t field, std::int32_t value)
 {
+	// Protobuf stores int32 with 64 bits too.
 	Present_Int64(field, value);
 }
 
@@ -452,6 +452,9 @@ void WireWriter::Present_Message(std::uint32_t field, ByteSpan body)
 }
 
 
+/// <summary>
+/// Pass complete fields, with their number and type.
+/// </summary>
 void WireWriter::Raw(ByteSpan bytes)
 {
 	Out.insert(Out.end(), bytes.begin(), bytes.end());
@@ -467,7 +470,7 @@ WireError Read_Varint(ByteSpan data, std::size_t & offset, std::uint64_t & value
 		}
 		std::uint8_t byte = data[offset + i];
 
-		// The tenth byte encodes only bit 63.
+		// The first nine bytes have 63 bits, so there is only one left.
 		if (i == MAX_VARINT_SIZE - 1 && byte > 1) {
 			return(WireError::VARINT_TOO_LONG);
 		}
@@ -490,6 +493,10 @@ WireReader::WireReader(ByteSpan data) :
 }
 
 
+/// <summary>
+/// Returns false at the end and on an error, so check Error afterwards. The field points into the
+/// data, so don't delete the data before the field.
+/// </summary>
 bool WireReader::Next(WireField & field)
 {
 	if (Failure != WireError::NONE || Position >= Data.size()) {
@@ -529,9 +536,7 @@ bool WireReader::Next(WireField & field)
 				error = WireError::TRUNCATED;
 				break;
 			}
-			for (std::size_t i = 0; i < size; i++) {
-				field.Value |= std::uint64_t(Data[offset + i]) << (8 * i);
-			}
+			std::memcpy(&field.Value, Data.data() + offset, size);
 			offset += size;
 			break;
 		}
@@ -572,10 +577,6 @@ bool WireReader::Next(WireField & field)
 }
 
 
-/// <summary>
-/// Appends the values of a repeated uint32 field, packed or not, to values. A value wider than
-/// 32 bits keeps its low bits, as protobuf parsers do. Returns false on a malformed body.
-/// </summary>
 bool Read_Repeated_Uint32(WireField const & field, std::vector<std::uint32_t> & values)
 {
 	if (field.Type == WireType::VARINT) {
@@ -632,10 +633,8 @@ static bool Read_Repeated_Fixed(WireField const & field, WireType type, std::vec
 	}
 
 	for (std::size_t offset = 0; offset < field.Body.size(); offset += sizeof(T)) {
-		T value = 0;
-		for (std::size_t i = 0; i < sizeof(T); i++) {
-			value |= T(field.Body[offset + i]) << (8 * i);
-		}
+		T value;
+		std::memcpy(&value, field.Body.data() + offset, sizeof(value));
 		values.push_back(value);
 	}
 	return(true);

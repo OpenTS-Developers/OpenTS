@@ -1,5 +1,5 @@
 ---
-title: Retire Westwood Online
+title: Westwood Online has been removed
 category: feature
 release: 0.2.0
 breaking: true
@@ -37,4 +37,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Westwood Online, including its lobby, ladder, paging and World Domination Tour, has been removed. Its menu buttons are disabled.
+The lobby, the ladder, paging and the World Domination Tour of Westwood Online no longer exist. Their buttons in the menus are disabled.

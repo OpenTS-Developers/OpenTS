@@ -1,17 +1,14 @@
 ---
 key: EngineerCaptureLevel
-summary: The fraction of maximum strength at or below which an engineer's cursor over a non-allied structure is the enter cursor.
-see_also: ["system:capture"]
+summary: Highest health at which an engineer gets the enter cursor over a building that it can capture, as a share of the building's Strength.
+section: capture#cursor
 when_omitted:
   kind: value
   value: "1"
 ---
 
-Over a non-allied `Capturable=yes` structure that [the engineer cursor rules](/systems/capture/#an-engineer-over-a-structure) cover, the value changes only the cursor a player's engineer shows:
+This doesn't limit captures. Above this health, the player only sees the normal mouse pointer, and a click still sends the engineer in to capture the building.
 
-- at or below this fraction of the structure's maximum strength, the enter cursor;
-- above it, the ordinary pointer.
+If engineers should have to damage a building first, turn on the game option [Multi Engineer](/systems/capture/#multi-engineer), which works in skirmish and multiplayer. It uses [`ConditionRed`](/keys/conditionred/) as the limit.
 
-The click gives the same capture order either way. Whether the engineer captures or damages the structure on arrival depends on the structure and the game, not on this key, as [Walking in](/systems/capture/#walking-in) explains.
-
-At `1`, every such structure shows the enter cursor, because strength never exceeds its maximum. A lower value makes a healthier structure show the ordinary pointer, as if the engineer could not enter it. At `0.5`, for example, the enter cursor appears only once the structure is at or below half strength.
+With `1`, the enter cursor always appears, and with `0`, normally never. Buildings with [`Repairable=no`](/keys/repairable/) and most deployed vehicles show it at any health.

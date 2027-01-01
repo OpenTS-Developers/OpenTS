@@ -38,19 +38,18 @@ ReadBack Read_All(ByteVector const & file, LimitsType const & limits = LimitsTyp
 {
 	ReadBack back;
 	InputFile source(file);
-	Reader reader(source, limits);
+	FileReader reader(source, limits);
 	back.Opened = reader.Open();
 	if (back.Opened != ReadResult::OK) {
 		return(back);
 	}
 
-	FrameReader frames(reader);
 	std::uint32_t frame = 0;
 	Message::Frame record;
-	while ((back.Last = frames.Next(frame, record)) == FrameStep::RECORD) {
+	while ((back.Last = reader.Get_Frame(frame, record)) == FrameStep::RECORD) {
 		back.Records.emplace_back(frame, Encoded(record));
 	}
-	back.FrameError = frames.Error();
+	back.FrameError = reader.Frame_Error();
 	return(back);
 }
 
@@ -77,12 +76,12 @@ Message::Frame Game_Record(std::uint32_t frame)
 ByteVector Recording(std::uint32_t last, bool close = true)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 	ByteVector const map = Bytes_Of("[Basic]\nName=Synthetic Map\n");
 	REQUIRE(writer.Begin(Sample_Info(), Sample_Launch(), init, ByteSpan(map)) == WriteResult::OK);
 	for (std::uint32_t frame = 0; frame <= last; frame++) {
-		REQUIRE(writer.Add_Frame(frame, Game_Record(frame)) == WriteResult::OK);
+		REQUIRE(writer.Put_Frame(frame, Game_Record(frame)) == WriteResult::OK);
 	}
 	if (!close) {
 		return(sink.Written());
@@ -91,10 +90,10 @@ ByteVector Recording(std::uint32_t last, bool close = true)
 		Message::Checkpoint checkpoint;
 		checkpoint.Frame = frame;
 		checkpoint.State = Bytes_Of("checkpoint state");
-		checkpoint.Crc32 = CRC::Memory(checkpoint.State.data(), unsigned(checkpoint.State.size()));
-		REQUIRE(writer.Add_Checkpoint(checkpoint) == WriteResult::OK);
+		checkpoint.Crc32 = CRC::Memory(checkpoint.State);
+		REQUIRE(writer.Put_Checkpoint(checkpoint) == WriteResult::OK);
 	}
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	statistics.Houses.resize(2);
 	statistics.Houses[1].House = 1;
 	Message::RecordingSummary summary;
@@ -161,7 +160,7 @@ std::vector<RawSection> Minimal_Sections(void)
 ReadResult Open_Result(ByteVector const & file, LimitsType const & limits = LimitsType())
 {
 	InputFile source(file);
-	Reader reader(source, limits);
+	FileReader reader(source, limits);
 	return(reader.Open());
 }
 
@@ -169,7 +168,7 @@ ReadResult Open_Result(ByteVector const & file, LimitsType const & limits = Limi
 SealReport Seal_Report(ByteVector const & file)
 {
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	return(Verify_Seals(reader));
 }
@@ -227,7 +226,7 @@ ByteVector Checkpoint_Body(std::uint32_t frame)
 	Message::Checkpoint checkpoint;
 	checkpoint.Frame = frame;
 	checkpoint.State = Bytes_Of("state");
-	checkpoint.Crc32 = CRC::Memory(checkpoint.State.data(), unsigned(checkpoint.State.size()));
+	checkpoint.Crc32 = CRC::Memory(checkpoint.State);
 	return(Encoded(checkpoint));
 }
 
@@ -238,24 +237,24 @@ TEST_CASE("the reader reads back everything the writer wrote")
 {
 	ByteVector const file = Recording(1000);
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	CHECK(reader.Complete());
 
 	Message::RecordingInfo info;
-	REQUIRE(reader.Read_Info(info) == ReadResult::OK);
+	REQUIRE(reader.Get_Info(info) == ReadResult::OK);
 	Message::RecordingInfo expected_info = Sample_Info();
 	expected_info.SealVersion = SEAL_VERSION;
 	CHECK(Encoded(info) == Encoded(expected_info));
 
 	Launch::Message::Game launch;
-	REQUIRE(reader.Read_Launch(launch) == ReadResult::OK);
+	REQUIRE(reader.Get_Launch(launch) == ReadResult::OK);
 	CHECK(Encoded(launch) == Encoded(Sample_Launch()));
 
 	SectionInfo const * map = reader.Find(TAG_MAP);
 	REQUIRE(map != nullptr);
 	Replay::Bytes map_body;
-	REQUIRE(reader.Read_Body(*map, map_body) == ReadResult::OK);
+	REQUIRE(reader.Get_Body(*map, map_body) == ReadResult::OK);
 	CHECK(map_body == Bytes_Of("[Basic]\nName=Synthetic Map\n"));
 
 	ReadBack const back = Read_All(file);
@@ -273,20 +272,20 @@ TEST_CASE("the reader reads back everything the writer wrote")
 	auto const checkpoints = reader.Checkpoints();
 	REQUIRE(checkpoints.size() == 2);
 	std::uint32_t frame = 99;
-	REQUIRE(reader.Read_Checkpoint_Frame(*checkpoints[0], frame) == ReadResult::OK);
+	REQUIRE(reader.Get_Checkpoint_Frame(*checkpoints[0], frame) == ReadResult::OK);
 	CHECK_MESSAGE(frame == 0, "a checkpoint at frame 0 has no frame field");
-	REQUIRE(reader.Read_Checkpoint_Frame(*checkpoints[1], frame) == ReadResult::OK);
+	REQUIRE(reader.Get_Checkpoint_Frame(*checkpoints[1], frame) == ReadResult::OK);
 	CHECK(frame == 100);
 	Message::Checkpoint checkpoint;
-	REQUIRE(reader.Read_Checkpoint(*checkpoints[1], checkpoint) == ReadResult::OK);
+	REQUIRE(reader.Get_Checkpoint(*checkpoints[1], checkpoint) == ReadResult::OK);
 	CHECK(checkpoint.State == Bytes_Of("checkpoint state"));
 
-	Message::Statistics statistics;
-	CHECK(reader.Read_Statistics(statistics) == ReadResult::OK);
+	Launch::Message::Statistics statistics;
+	CHECK(reader.Get_Statistics(statistics) == ReadResult::OK);
 	CHECK(statistics.Houses.size() == 2);
 
 	Message::RecordingSummary summary;
-	REQUIRE(reader.Read_Summary(summary) == ReadResult::OK);
+	REQUIRE(reader.Get_Summary(summary) == ReadResult::OK);
 	CHECK(summary.LastFrame == 1000u);
 	CHECK(summary.Seals.size() == 2);
 
@@ -300,7 +299,7 @@ TEST_CASE("every synthetic file reads and verifies")
 {
 	for (SyntheticFile const & file : Synthetic_Files()) {
 		InputFile source(file.Bytes);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE_MESSAGE(reader.Open() == ReadResult::OK, file.Name);
 		SealReport const report = Verify_Seals(reader);
 		CHECK_MESSAGE(report.Status == SealStatus::VERIFIED, file.Name);
@@ -350,7 +349,7 @@ TEST_CASE("a file cut at every byte reads as a prefix and never as an error")
 		previous = back.Records.size();
 
 		InputFile source(prefix);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE(reader.Open() == ReadResult::OK);
 		CHECK_MESSAGE(Verify_Seals(reader).Status == SealStatus::VERIFIED, "cut at ", cut);
 	}
@@ -360,11 +359,11 @@ TEST_CASE("a file cut at every byte reads as a prefix and never as an error")
 TEST_CASE("an unclosed recording holds the records up to its last flush")
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 	REQUIRE(writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 	for (std::uint32_t frame = 0; frame < 200; frame++) {
-		REQUIRE(writer.Add_Frame(frame, Game_Record(frame)) == WriteResult::OK);
+		REQUIRE(writer.Put_Frame(frame, Game_Record(frame)) == WriteResult::OK);
 		ReadBack const back = Read_All(sink.Flushed());
 		CHECK(back.Last == FrameStep::CUT);
 		CHECK_MESSAGE(back.Records.size() == (frame + 1) / FLUSH_RECORDS * FLUSH_RECORDS, "after frame ", frame);
@@ -375,21 +374,21 @@ TEST_CASE("an unclosed recording holds the records up to its last flush")
 TEST_CASE("every file a failed write, seek, or flush leaves reads without an error")
 {
 	auto record = [](FileClass & sink) {
-		Writer writer(sink);
+		FileWriter writer(sink);
 		ByteVector const init = Sample_Init();
 		WriteResult result = writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt);
 		for (std::uint32_t frame = 0; frame < 200 && result == WriteResult::OK; frame++) {
-			result = writer.Add_Frame(frame, Game_Record(frame));
+			result = writer.Put_Frame(frame, Game_Record(frame));
 		}
 		Message::Checkpoint checkpoint;
 		checkpoint.State = Bytes_Of("state");
-		checkpoint.Crc32 = CRC::Memory(checkpoint.State.data(), unsigned(checkpoint.State.size()));
+		checkpoint.Crc32 = CRC::Memory(checkpoint.State);
 		if (result == WriteResult::OK) {
-			result = writer.Add_Checkpoint(checkpoint);
+			result = writer.Put_Checkpoint(checkpoint);
 		}
 		Message::RecordingSummary summary;
 		summary.LastFrame = 199;
-		Message::Statistics statistics;
+		Launch::Message::Statistics statistics;
 		if (result == WriteResult::OK) {
 			result = writer.Close(summary, &statistics);
 		}
@@ -413,7 +412,7 @@ TEST_CASE("every file a failed write, seek, or flush leaves reads without an err
 			CHECK_MESSAGE(Read_All(sink.Flushed()).Records.size() <= back.Records.size(), "failing call ", fail_at);
 
 			InputFile source(sink.Written());
-			Reader reader(source);
+			FileReader reader(source);
 			REQUIRE(reader.Open() == ReadResult::OK);
 			CHECK_MESSAGE(Verify_Seals(reader).Status == SealStatus::VERIFIED, "failing call ", fail_at);
 		}
@@ -421,7 +420,7 @@ TEST_CASE("every file a failed write, seek, or flush leaves reads without an err
 }
 
 
-TEST_CASE("each limit holds at its value and refuses one more")
+TEST_CASE("each limit holds at its value and rejects one more")
 {
 	ByteVector const file = Recording(30);
 	auto const sections = Walk_Sections(file);
@@ -461,21 +460,21 @@ TEST_CASE("each limit holds at its value and refuses one more")
 	InputFile source(file);
 	limits = LimitsType();
 	limits.Players = 1;
-	Reader few_players(source, limits);
+	FileReader few_players(source, limits);
 	REQUIRE(few_players.Open() == ReadResult::OK);
 	Launch::Message::Game launch;
-	CHECK(few_players.Read_Launch(launch) == ReadResult::LIMIT);
+	CHECK(few_players.Get_Launch(launch) == ReadResult::LIMIT);
 
 	limits = LimitsType();
 	limits.String = 5;
-	Reader short_strings(source, limits);
+	FileReader short_strings(source, limits);
 	REQUIRE(short_strings.Open() == ReadResult::OK);
 	Message::RecordingInfo info;
-	CHECK(short_strings.Read_Info(info) == ReadResult::LIMIT);
+	CHECK(short_strings.Get_Info(info) == ReadResult::LIMIT);
 }
 
 
-TEST_CASE("a forged raw size past a limit is refused before anything is read")
+TEST_CASE("a forged raw size past a limit is rejected before anything is read")
 {
 	auto sections = Minimal_Sections();
 	sections[2].Codec = 1;
@@ -489,7 +488,7 @@ TEST_CASE("a forged raw size past a limit is refused before anything is read")
 }
 
 
-TEST_CASE("malformed containers are refused with the reason")
+TEST_CASE("malformed containers are rejected with the reason")
 {
 	CHECK(Open_Result(Build_File(Minimal_Sections())) == ReadResult::OK);
 	CHECK(Read_All(Build_File(Minimal_Sections())).Records.size() == 2);
@@ -562,7 +561,7 @@ TEST_CASE("unknown tags and codecs are skipped by their stored size")
 	ByteVector const file = Build_File(sections);
 
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	CHECK(reader.Sections().size() == 7);
 	CHECK(!reader.Unknown_Codec());
@@ -591,7 +590,7 @@ TEST_CASE("an unknown codec on INIT or FRMS leaves the file not verified")
 	ByteVector file = Build_File(sections);
 	{
 		InputFile source(file);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE(reader.Open() == ReadResult::OK);
 		CHECK(reader.Unknown_Codec());
 		CHECK(reader.Find(TAG_INIT) == nullptr);
@@ -692,10 +691,10 @@ TEST_CASE("INFO lists each income kind once, and a record whose income uses anot
 	};
 	auto info_result = [](ByteVector const & file, LimitsType const & limits = LimitsType()) {
 		InputFile source(file);
-		Reader reader(source, limits);
+		FileReader reader(source, limits);
 		REQUIRE(reader.Open() == ReadResult::OK);
 		Message::RecordingInfo info;
-		return(reader.Read_Info(info));
+		return(reader.Get_Info(info));
 	};
 
 	std::vector<Message::IncomeKind> const listed = { kind(1, "Crate"), kind(2, "Trigger") };
@@ -750,17 +749,17 @@ TEST_CASE("broken deflate data and wrong raw sizes are malformed")
 	sections[2] = { "INIT", 1, packed, {}, std::uint64_t(Sample_Init().size() + 1) };
 	ByteVector file = Build_File(sections);
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	Replay::Bytes body;
-	CHECK(reader.Read_Body(*reader.Find(TAG_INIT), body) == ReadResult::MALFORMED);
+	CHECK(reader.Get_Body(*reader.Find(TAG_INIT), body) == ReadResult::MALFORMED);
 
 	sections[2] = { "INIT", 1, From_Hex("07"), {}, std::uint64_t(6) };
 	file = Build_File(sections);
 	InputFile broken_source(file);
-	Reader broken(broken_source);
+	FileReader broken(broken_source);
 	REQUIRE(broken.Open() == ReadResult::OK);
-	CHECK(broken.Read_Body(*broken.Find(TAG_INIT), body) == ReadResult::MALFORMED);
+	CHECK(broken.Get_Body(*broken.Find(TAG_INIT), body) == ReadResult::MALFORMED);
 	CHECK(Verify_Seals(broken).Status == SealStatus::MALFORMED);
 
 	sections = Minimal_Sections();
@@ -772,7 +771,7 @@ TEST_CASE("broken deflate data and wrong raw sizes are malformed")
 	sections[4].Body = Encoded(summary);
 	file = Build_File(sections);
 	InputFile later_source(file);
-	Reader later(later_source);
+	FileReader later(later_source);
 	REQUIRE(later.Open() == ReadResult::OK);
 	CHECK_MESSAGE(Verify_Seals(later).Status == SealStatus::NOT_CHECKED, "an unknown seal version is not compared");
 }
@@ -837,7 +836,7 @@ TEST_CASE("checkpoints must ascend with no two on one frame")
 		}
 		ByteVector const file = Build_File(sections);
 		InputFile source(file);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE_MESSAGE(reader.Open() == ReadResult::OK, "Open does not read checkpoint bodies");
 		CHECK(reader.Check_Checkpoints() == Verify_Seals(reader).Error);
 		return(Verify_Seals(reader).Status);
@@ -869,10 +868,10 @@ TEST_CASE("checkpoints must ascend with no two on one frame")
 	sections.insert(sections.end() - 1, { "CKPT", 0, From_Hex("0881808080 10"), {}, {} });
 	ByteVector const file = Build_File(sections);
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	std::uint32_t frame = 0;
-	CHECK(reader.Read_Checkpoint_Frame(*reader.Checkpoints()[0], frame) == ReadResult::OK);
+	CHECK(reader.Get_Checkpoint_Frame(*reader.Checkpoints()[0], frame) == ReadResult::OK);
 	CHECK_MESSAGE(frame == 1, "a frame wider than 32 bits keeps its low bits");
 }
 
@@ -907,14 +906,14 @@ TEST_CASE("an edited record is found by the seal check")
 	edited.insert(edited.end(), file.begin() + frames.Offset + std::size_t(frames.Stored), file.end());
 
 	InputFile source(edited);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	SealReport const report = Verify_Seals(reader);
 	CHECK(report.Status == SealStatus::MISMATCH);
 	CHECK(report.FirstMismatch == 899u);
 
 	InputFile again(edited);
-	Reader whole(again);
+	FileReader whole(again);
 	FileReport const result = Verify_File(whole);
 	CHECK(result.Status == FileStatus::MISMATCH);
 	CHECK((result.Seals.has_value() && result.Seals->FirstMismatch == 899u));
@@ -926,7 +925,7 @@ namespace {
 FileStatus File_Status(ByteVector const & file)
 {
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	return(Verify_File(reader).Status);
 }
 
@@ -957,19 +956,19 @@ TEST_CASE("Verify_File applies the rules of the records that Verify_Seals does n
 		sections[1].Body = Encoded(launch);
 		ByteVector const in_launch = Build_File(Sealed_Sections(sections));
 		InputFile source(in_launch);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE(reader.Open() == ReadResult::OK);
 		CHECK_MESSAGE(Verify_Seals(reader).Status == SealStatus::VERIFIED, "the seals read LNCH only as bytes");
 		CHECK(File_Status(in_launch) == expected);
 
-		Message::Statistics country;
+		Launch::Message::Statistics country;
 		country.Houses.resize(1);
 		country.Houses[0].CountryName = text;
-		Message::Statistics crate;
+		Launch::Message::Statistics crate;
 		crate.Houses.resize(1);
 		crate.Houses[0].Crates.resize(1);
 		crate.Houses[0].Crates[0].Id = text;
-		for (Message::Statistics const & statistics : { country, crate }) {
+		for (Launch::Message::Statistics const & statistics : { country, crate }) {
 			auto with_statistics = Sealed_Sections();
 			with_statistics.insert(with_statistics.begin() + 4, RawSection{ "STAT", 0, Encoded(statistics), {}, {} });
 			ByteVector const in_statistics = Build_File(with_statistics);
@@ -995,7 +994,7 @@ TEST_CASE("the reader reads through RawFileClass what RawFileClass wrote")
 	RawFileClass input(name);
 	REQUIRE(input.Open(FileClass::READ));
 	CHECK(input.Size() == int(file.size()));
-	Reader reader(input);
+	FileReader reader(input);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	CHECK(Verify_Seals(reader).Status == SealStatus::VERIFIED);
 	input.Close();
@@ -1099,6 +1098,38 @@ TEST_CASE("a closed frame stream holds nothing after its terminator")
 }
 
 
+TEST_CASE("the frames can be read again from the first")
+{
+	ByteVector const file = Recording(120);
+	InputFile source(file);
+	FileReader reader(source);
+	REQUIRE(reader.Open() == ReadResult::OK);
+
+	auto read_rest = [&reader](void) {
+		std::vector<std::pair<std::uint32_t, Replay::Bytes>> records;
+		std::uint32_t frame = 0;
+		Message::Frame record;
+		while (reader.Get_Frame(frame, record) == FrameStep::RECORD) {
+			records.emplace_back(frame, Encoded(record));
+		}
+		return(records);
+	};
+
+	auto const first = read_rest();
+	REQUIRE(first.size() > 100);
+	reader.Rewind_Frames();
+	CHECK(read_rest() == first);
+
+	// Verify_Seals reads all frames and then goes back to the first one.
+	reader.Rewind_Frames();
+	std::uint32_t frame = 0;
+	Message::Frame record;
+	REQUIRE(reader.Get_Frame(frame, record) == FrameStep::RECORD);
+	CHECK(Verify_Seals(reader).Status == SealStatus::VERIFIED);
+	CHECK(read_rest() == first);
+}
+
+
 TEST_CASE("bytes after a closed stream's terminator fail without being read")
 {
 	auto stops_early = [](ByteVector const & body, std::uint64_t raw) {
@@ -1106,19 +1137,18 @@ TEST_CASE("bytes after a closed stream's terminator fail without being read")
 		sections[3] = { "FRMS", 1, body, {}, raw };
 		ByteVector const file = Build_File(sections);
 		CountingFile source(file);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE(reader.Open() == ReadResult::OK);
 		SectionInfo const frames_section = *reader.Find(TAG_FRMS);
 		source.Furthest = 0;
 
-		FrameReader frames(reader);
 		std::uint32_t frame = 0;
 		Message::Frame record;
 		FrameStep step;
-		while ((step = frames.Next(frame, record)) == FrameStep::RECORD) {
+		while ((step = reader.Get_Frame(frame, record)) == FrameStep::RECORD) {
 		}
 		CHECK(step == FrameStep::FAILED);
-		CHECK(frames.Error() == ReadResult::MALFORMED);
+		CHECK(reader.Frame_Error() == ReadResult::MALFORMED);
 		CHECK_MESSAGE(source.Furthest < frames_section.Offset + frames_section.Stored / 2, "read up to ", source.Furthest);
 	};
 
@@ -1163,10 +1193,10 @@ TEST_CASE("a closed section's deflate stream ends exactly at its stored size")
 	ByteVector file = Build_File(sections);
 	{
 		InputFile source(file);
-		Reader reader(source);
+		FileReader reader(source);
 		REQUIRE(reader.Open() == ReadResult::OK);
 		Replay::Bytes body;
-		CHECK(reader.Read_Body(*reader.Find(TAG_INIT), body) == ReadResult::MALFORMED);
+		CHECK(reader.Get_Body(*reader.Find(TAG_INIT), body) == ReadResult::MALFORMED);
 	}
 
 	ByteVector frames = Deflated(Closed_Frames());
@@ -1243,10 +1273,10 @@ TEST_CASE("the reader applies limits while it decodes")
 	sections[1] = { "LNCH", 1, Deflated(bomb), {}, std::uint64_t(bomb.size()) };
 	ByteVector file = Build_File(sections);
 	InputFile source(file);
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	Launch::Message::Game launch;
-	CHECK(reader.Read_Launch(launch) == ReadResult::LIMIT);
+	CHECK(reader.Get_Launch(launch) == ReadResult::LIMIT);
 	CHECK(launch.Players.size() == 64);
 
 	ByteVector info = From_Hex("6801 0a8108");
@@ -1259,10 +1289,10 @@ TEST_CASE("the reader applies limits while it decodes")
 	sections[0].Body = info;
 	file = Build_File(sections);
 	InputFile info_source(file);
-	Reader info_reader(info_source);
+	FileReader info_reader(info_source);
 	REQUIRE(info_reader.Open() == ReadResult::OK);
 	Message::RecordingInfo decoded;
-	CHECK(info_reader.Read_Info(decoded) == ReadResult::LIMIT);
+	CHECK(info_reader.Get_Info(decoded) == ReadResult::LIMIT);
 	CHECK(Verify_Seals(info_reader).Error == ReadResult::LIMIT);
 }
 
@@ -1298,35 +1328,34 @@ TEST_CASE("no call lets an allocation failure escape")
 	ByteVector const file = Recording(150);
 	ThrowingFile source(file);
 	source.Fail = true;
-	Reader failing(source);
+	FileReader failing(source);
 	CHECK(failing.Open() == ReadResult::MEMORY);
 
 	source.Fail = false;
-	Reader reader(source);
+	FileReader reader(source);
 	REQUIRE(reader.Open() == ReadResult::OK);
 	REQUIRE(reader.Checkpoints().size() == 2);
 	source.Fail = true;
 
 	Message::RecordingInfo info;
 	Launch::Message::Game launch;
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	Message::RecordingSummary summary;
 	Replay::Bytes body;
 	Message::Checkpoint checkpoint;
 	std::uint32_t frame = 0;
-	CHECK(reader.Read_Info(info) == ReadResult::MEMORY);
-	CHECK(reader.Read_Launch(launch) == ReadResult::MEMORY);
-	CHECK(reader.Read_Statistics(statistics) == ReadResult::MEMORY);
-	CHECK(reader.Read_Summary(summary) == ReadResult::MEMORY);
-	CHECK(reader.Read_Body(*reader.Find(TAG_INIT), body) == ReadResult::MEMORY);
-	CHECK(reader.Read_Checkpoint(*reader.Checkpoints()[0], checkpoint) == ReadResult::MEMORY);
-	CHECK(reader.Read_Checkpoint_Frame(*reader.Checkpoints()[1], frame) == ReadResult::MEMORY);
+	CHECK(reader.Get_Info(info) == ReadResult::MEMORY);
+	CHECK(reader.Get_Launch(launch) == ReadResult::MEMORY);
+	CHECK(reader.Get_Statistics(statistics) == ReadResult::MEMORY);
+	CHECK(reader.Get_Summary(summary) == ReadResult::MEMORY);
+	CHECK(reader.Get_Body(*reader.Find(TAG_INIT), body) == ReadResult::MEMORY);
+	CHECK(reader.Get_Checkpoint(*reader.Checkpoints()[0], checkpoint) == ReadResult::MEMORY);
+	CHECK(reader.Get_Checkpoint_Frame(*reader.Checkpoints()[1], frame) == ReadResult::MEMORY);
 	CHECK(reader.Check_Checkpoints() == ReadResult::MEMORY);
 
-	FrameReader frames(reader);
 	Message::Frame record;
-	CHECK(frames.Next(frame, record) == FrameStep::FAILED);
-	CHECK(frames.Error() == ReadResult::MEMORY);
+	CHECK(reader.Get_Frame(frame, record) == FrameStep::FAILED);
+	CHECK(reader.Frame_Error() == ReadResult::MEMORY);
 
 	SealReport const report = Verify_Seals(reader);
 	CHECK(report.Status == SealStatus::MALFORMED);
@@ -1357,7 +1386,7 @@ TEST_CASE("mutated files never crash the reader")
 		}
 
 		InputFile source(file);
-		Reader reader(source);
+		FileReader reader(source);
 		if (reader.Open() != ReadResult::OK) {
 			continue;
 		}
@@ -1365,16 +1394,16 @@ TEST_CASE("mutated files never crash the reader")
 		Message::RecordingInfo info;
 		Launch::Message::Game launch;
 		Message::RecordingSummary summary;
-		Message::Statistics statistics;
-		reader.Read_Info(info);
-		reader.Read_Launch(launch);
-		reader.Read_Summary(summary);
-		reader.Read_Statistics(statistics);
+		Launch::Message::Statistics statistics;
+		reader.Get_Info(info);
+		reader.Get_Launch(launch);
+		reader.Get_Summary(summary);
+		reader.Get_Statistics(statistics);
 		for (SectionInfo const * checkpoint : reader.Checkpoints()) {
 			std::uint32_t frame = 0;
 			Message::Checkpoint body;
-			reader.Read_Checkpoint_Frame(*checkpoint, frame);
-			reader.Read_Checkpoint(*checkpoint, body);
+			reader.Get_Checkpoint_Frame(*checkpoint, frame);
+			reader.Get_Checkpoint(*checkpoint, body);
 		}
 		Verify_Seals(reader);
 	}

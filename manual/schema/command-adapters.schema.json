@@ -50,7 +50,7 @@
         "builds": { "$ref": "#/$defs/builds" }
       }
     },
-    "launchGroup": { "enum": ["files-display", "multiplayer", "map-capture", "testing", "startup", "debug-build"] },
+    "launchGroup": { "enum": ["files-display", "multiplayer", "map-picture", "testing", "startup", "debug-build"] },
     "fixedControl": {
       "type": "object",
       "additionalProperties": false,

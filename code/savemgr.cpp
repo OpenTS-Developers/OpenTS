@@ -15,19 +15,17 @@
 #include "_rules.h"
 #include "_ui.h"
 #include "_wsproto.h"
-#include "ccfile.h"
 #include "data.h"
 #include "dbgprint.h"
 #include "gamedirs.h"
 #include "globals.h"
 #include "ipxmgr.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "msgbox.h"
 #include "netdlg.h"
 #include "netglobal.h"
-#include "rawfile.h"
 #include "rules.h"
 #include "saveload.h"
 #include "savever.h"
@@ -46,7 +44,6 @@
 #include <cstdio>
 #include <string>
 #include <thread>
-#include <vector>
 
 
 static AutosaveClass::KindType Single_Player_Kind(void)
@@ -55,7 +52,7 @@ static AutosaveClass::KindType Single_Player_Kind(void)
 }
 
 
-// Not 0: every other notice takes that, and so does a chat line from the first house.
+// ID of the "autosaving" message, which the result of the save replaces. Other messages use 0.
 static constexpr int SAVE_ANNOUNCEMENT_ID = -1;
 
 
@@ -83,9 +80,6 @@ static void Add_Save_Message(int id, int text)
 }
 
 
-/// <summary>
-/// Reports the outcome of a save, or why one was refused, in the message list.
-/// </summary>
 void SaveManagerClass::Post_Save_Notice(int text)
 {
 	Add_Save_Message(0, text);
@@ -93,14 +87,8 @@ void SaveManagerClass::Post_Save_Notice(int text)
 
 
 /// <summary>
-/// Accepts a save request at the boundary shared by every engine caller.
-/// Solo and skirmish games save immediately. A synchronized multiplayer request is held
-/// until the frame has finished retiring dead objects. A quiet request is written without
-/// the saving box; the first request of a frame settles that and what the save reports.
-/// A request while no scenario is active, such as after a refused load, is refused, since
-/// the game may be partly built.
+/// In multiplayer, true only means that the request was accepted.
 /// </summary>
-/// <returns>Returns true when the save completed or the multiplayer request was accepted.</returns>
 bool SaveManagerClass::Request_Save_Game(char const * file_name, char const * descr, bool quiet,
 	NoticeType notice)
 {
@@ -144,10 +132,6 @@ bool SaveManagerClass::Request_Save_Game(char const * file_name, char const * de
 }
 
 
-/// <summary>
-/// Writes the synchronized save request accepted during this frame, if any.
-/// The request is cleared before writing so a callback cannot cause it to be written twice.
-/// </summary>
 void SaveManagerClass::Process_Pending_Save_Game(void)
 {
 	if (!MultiplayerSavePending) return;
@@ -170,17 +154,10 @@ void SaveManagerClass::Process_Pending_Save_Game(void)
 		bool saved = Save_Game(file_name.c_str(), description.c_str());
 		box.Hide();
 		Record_Save_Outcome(notice, saved);
-		if (saved && SpawnCopyPending) {
-			Write_Spawn_Copy();
-		}
 	}
 }
 
 
-/// <summary>
-/// Holds the outcome of a completed request until the frame boundary reports it. A request
-/// with no notice of its own leaves an outcome already waiting untouched.
-/// </summary>
 void SaveManagerClass::Record_Save_Outcome(NoticeType notice, bool saved)
 {
 	if (notice == NoticeType::None) return;
@@ -190,11 +167,6 @@ void SaveManagerClass::Record_Save_Outcome(NoticeType notice, bool saved)
 }
 
 
-/// <summary>
-/// Reports the outcome of the save that completed this frame. A save the game asked for
-/// reports in place of the announcement it posted, and says nothing about a success it never
-/// announced. An outcome that cannot be shown is dropped rather than held over.
-/// </summary>
 void SaveManagerClass::Post_Pending_Notice(void)
 {
 	if (OutcomeNotice == NoticeType::None) return;
@@ -222,10 +194,6 @@ void SaveManagerClass::Post_Pending_Notice(void)
 }
 
 
-/// <summary>
-/// Opens the save boundary for a newly selected game and discards stale work from the last one.
-/// Mission restart deliberately does not call this routine.
-/// </summary>
 void SaveManagerClass::Reset_Multiplayer_Save_State(void)
 {
 	MultiplayerSavingAllowed = true;
@@ -240,7 +208,7 @@ void SaveManagerClass::Reset_Multiplayer_Save_State(void)
 
 
 /// <summary>
-/// Closes multiplayer saving for the rest of the current match and cancels pending work.
+/// Drops a pending save. Saving stays off until Reset_Multiplayer_Save_State.
 /// </summary>
 void SaveManagerClass::Disable_Multiplayer_Saving(void)
 {
@@ -252,21 +220,19 @@ void SaveManagerClass::Disable_Multiplayer_Saving(void)
 }
 
 
-/// <summary>
-/// Reports whether the current multiplayer match may still accept a save request.
-/// </summary>
 bool SaveManagerClass::Is_Multiplayer_Saving_Allowed(void) const
 {
 	return(MultiplayerSavingAllowed);
 }
 
 
-/// <summary>
-/// Arms the next automatic save when it falls due and writes an armed one through the save
-/// boundary a frame later, once its notice has been drawn.
-/// </summary>
 void SaveManagerClass::Autosave_Service(void)
 {
+	// The autosaves of a replay would overwrite those of the player.
+	if (Session.Is_Replay()) {
+		return;
+	}
+
 	bool single = Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH;
 
 	if (!single && (!MultiplayerSavingAllowed || MultiplayerLoad.Is_Pending())) return;
@@ -288,27 +254,21 @@ void SaveManagerClass::Autosave_Service(void)
 		return;
 	}
 
-	// Timed multiplayer saves require a shared launch-file interval.
-	if ((single || Launch::Is_Active()) && Autosave.Is_Due(Frame)) {
+	// In multiplayer, all players need the same interval, so it has to come from a launch file.
+	if ((single || Launcher.Has_Started()) && Autosave.Is_Due(Frame)) {
+		// Save on the next call, so that the message is drawn first.
 		Autosave.Arm();
 		Add_Save_Message(SAVE_ANNOUNCEMENT_ID, TXT_AUTOSAVING);
 	}
 }
 
 
-/// <summary>
-/// Asks for a quick save at the next frame boundary.
-/// </summary>
 void SaveManagerClass::Request_Quick_Save(void)
 {
 	QuickSaveRequested = true;
 }
 
 
-/// <summary>
-/// Writes a requested quick save once the frame has retired its dead objects, behind the box
-/// a menu save shows, and reports the outcome in the message list.
-/// </summary>
 void SaveManagerClass::Quick_Save_Service(void)
 {
 	if (!QuickSaveRequested) return;
@@ -336,14 +296,11 @@ int SaveManagerClass::Next_Multiplayer_Save_Slot(void)
 			return(slot);
 		}
 	}
+	// All slots are used, so overwrite the last one.
 	return(MULTIPLAYER_SAVE_SLOTS - 1);
 }
 
 
-/// <summary>
-/// Requests a save under the next free numbered multiplayer name, so every machine writes
-/// the same number for the same frame.
-/// </summary>
 bool SaveManagerClass::Request_Multiplayer_Save(char const * descr, bool quiet, NoticeType notice)
 {
 	return(Request_Save_Game(Multiplayer_Save_File_Name(Next_Multiplayer_Save_Slot()).c_str(), descr, quiet,
@@ -352,10 +309,7 @@ bool SaveManagerClass::Request_Multiplayer_Save(char const * descr, bool quiet, 
 
 
 /// <summary>
-/// Begins the numbered saves of a network match. A new match drops the files a previous match
-/// left, its launch-file copy included, so numbering starts at zero on every machine, and a
-/// client-launched match owes a fresh copy of its launch file at its first save. A resumed
-/// match keeps its files and carries the numbering on.
+/// Deletes all multiplayer saves of the previous match, unless this match continues one of them.
 /// </summary>
 void SaveManagerClass::Multiplayer_Saves_Begin_Match(bool resumed)
 {
@@ -373,63 +327,15 @@ void SaveManagerClass::Multiplayer_Saves_Begin_Match(bool resumed)
 	if (removed > 0) {
 		DebugString("Removed %d multiplayer saves of a previous match\n", removed);
 	}
-	if (DeleteFileA(Saved_Game_Name("spawnSG.ini").c_str())) {
-		DebugString("Removed the launch-file copy of a previous match\n");
-	}
-
-	SpawnCopyPending = Launch::Is_From_Spawn_File();
 }
 
 
-/// <summary>
-/// Copies the launch file beside the numbered saves as spawnSG.ini, which the client resumes
-/// the match from. The copy stays owed until it is written, so a failed attempt is retried at
-/// the next save.
-/// </summary>
-void SaveManagerClass::Write_Spawn_Copy(void)
-{
-	CCFileClass source("SPAWN.INI");
-	if (!source.Is_Available() || !source.Open(FileClass::READ)) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
-		return;
-	}
-	int size = source.Size();
-	std::vector<char> bytes(size > 0 ? size : 0);
-	bool read = size > 0 && source.Read(bytes.data(), size) == size;
-	source.Close();
-	if (!read) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
-		return;
-	}
-
-	// The file object keeps the name pointer, so the path must outlive it.
-	std::string copy_path = Saved_Game_Name("spawnSG.ini");
-	RawFileClass copy(copy_path.c_str());
-	bool written = copy.Open(FileClass::WRITE) && copy.Write(bytes.data(), size) == size;
-	copy.Close();
-	DebugString(written ? "Wrote spawnSG.ini beside the multiplayer saves\n" : "spawnSG.ini could not be written\n");
-	if (written) {
-		SpawnCopyPending = false;
-	}
-}
-
-
-/// <summary>
-/// May this machine ask every machine to load a multiplayer save now? Only the master of a
-/// network game may, while no load is pending.
-/// </summary>
 bool SaveManagerClass::Multiplayer_Load_Is_Allowed(void) const
 {
 	return(Session.Is_Network_Game() && Session.Am_I_Master() && !MultiplayerLoad.Is_Pending());
 }
 
 
-/// <summary>
-/// Offers the master the match's saved games and asks every machine to load the pick. The list
-/// pumps the game underneath it unless the session is suspended, so between frames the match
-/// keeps running while the master browses.
-/// </summary>
-/// <returns>bool; Was a load requested?</returns>
 bool SaveManagerClass::Multiplayer_Load_Prompt(void)
 {
 	if (!Multiplayer_Load_Is_Allowed()) {
@@ -442,10 +348,8 @@ bool SaveManagerClass::Multiplayer_Load_Prompt(void)
 
 
 /// <summary>
-/// Schedules the numbered multiplayer save on this machine and asks every other seat to do the
-/// same. The file must be here with the running version's stamp and this kind of game.
+/// Tells the other players to load the save too. True only means that the countdown has started.
 /// </summary>
-/// <returns>bool; Was the load scheduled?</returns>
 bool SaveManagerClass::Multiplayer_Load_Request(int slot)
 {
 	if (!MultiplayerLoadClass::Slot_Is_Valid(slot) || !Multiplayer_Load_Is_Allowed()) {
@@ -478,9 +382,6 @@ bool SaveManagerClass::Multiplayer_Load_Request(int slot)
 }
 
 
-/// <summary>
-/// Schedules the save the master named, once the packet has passed validation.
-/// </summary>
 void SaveManagerClass::Multiplayer_Load_Receive(int slot)
 {
 	if (!Session.Is_Network_Game()) {
@@ -511,11 +412,6 @@ bool SaveManagerClass::Multiplayer_Load_Is_In_Progress(void) const
 }
 
 
-/// <summary>
-/// Drops a seat whose player signed off while this machine was loading, when no connection
-/// exists to destroy. The seats are matched to the loaded houses afterwards, so the house
-/// passes to the computer as it does for any player who left.
-/// </summary>
 void SaveManagerClass::Multiplayer_Load_Unseat(int index)
 {
 	if (index <= 0 || index >= Session.Players.Count()) {
@@ -530,16 +426,11 @@ void SaveManagerClass::Multiplayer_Load_Unseat(int index)
 }
 
 
-/// <summary>
-/// Loads a multiplayer save in place of the running match, keeping the seats and rebuilding the
-/// connections around the loaded houses. The next frame runs the usual post-load barrier.
-/// </summary>
-/// <returns>bool; Is the loaded game ready to synchronize? On false the match is lost.</returns>
 bool SaveManagerClass::Perform_Multiplayer_Load(char const * file_name)
 {
 	DebugString("Loading %s in place of the running match\n", file_name);
 
-	// Nothing sent or received for the running match may reach the loaded one.
+	// Packets from before the load are no longer valid.
 	if (PacketTransport != NULL) {
 		PacketTransport->Discard_In_Buffers();
 		PacketTransport->Discard_Out_Buffers();
@@ -569,25 +460,21 @@ bool SaveManagerClass::Perform_Multiplayer_Load(char const * file_name)
 		return(false);
 	}
 	Ipx.Set_Timing(std::max<unsigned>(TIMER_SECOND, Ipx.Global_Response_Time() + 2), (unsigned int)-1, 10 * TIMER_SECOND);
-	Launch::Announce_Master();
+	Launcher.Announce_Master();
 
 	Reset_Multiplayer_Save_State();
+	Restore_Scenario_Input_Lock();
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 	return(true);
 }
 
 
-/// <summary>
-/// Waits out the countdown of a scheduled multiplayer load at the end of the frame, then loads
-/// the save in place of the running match. A machine whose load fails leaves the match.
-/// </summary>
 void SaveManagerClass::Process_Pending_Load_Game(void)
 {
 	if (!MultiplayerLoad.Is_Pending()) {
 		return;
 	}
 
-	// Nothing of the running match is sent or executed once the load is agreed on.
 	DoList.clear();
 	OutList.clear();
 

@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : March 13, 1995 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CreditClass::AI -- Handles updating the credit display.                                   *
- *   CreditClass::CreditClass -- Default constructor for the credit class object.              *
- *   CreditClass::Graphic_Logic -- Handles the credit redraw logic.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -208,13 +203,11 @@ void CreditClass::AI(bool forced)
 {
 	static int _last = 0;
 
-	if (!forced && Frame == _last) return;
+	// The clock of an observer can change while a replay stays at the same frame.
+	if (!forced && Frame == _last && !PlayerPtr->IsObserver) return;
 	_last = Frame;
 
-	/*
-	 * An observer has no money to count; the readout keeps the elapsed match time instead,
-	 * silently and to the second.
-	 */
+	// Observers see the elapsed time instead of credits.
 	if (PlayerPtr->IsObserver) {
 		Credits = Scen->ElapsedTimer / TIMER_SECOND;
 		if (Current != Credits) {

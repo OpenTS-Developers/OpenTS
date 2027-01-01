@@ -16,7 +16,6 @@ class UIFontEngineClass;
 class UIShellHostClass;
 
 
-// Every document needs this face; nothing can be shown without it.
 inline constexpr char const UI_SHIPPED_FONT_FILE[] = "Arimo.ttf";
 
 
@@ -48,6 +47,7 @@ class UIFontRegistryClass
 		UIShellHostClass & Host;
 		std::unique_ptr<UIFontEngineClass> Engine;
 
+		// RmlUi reads from these until Rml::Shutdown.
 		std::vector<unsigned char> SystemFontData;
 		std::vector<unsigned char> PrintFontData;
 

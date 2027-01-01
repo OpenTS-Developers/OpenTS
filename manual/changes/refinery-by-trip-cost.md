@@ -1,5 +1,5 @@
 ---
-title: Choose a refinery by what the trip really costs
+title: Harvesters now choose the nearest free refinery, or wait at a busy one if that is faster
 category: feature
 release: 0.2.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A loaded harvester now heads for the nearest free refinery of any type in its [`Dock`](/keys/dock/) list; it used to take the first listed type that had a free one. It waits at a busy refinery instead when driving there and waiting takes less time than driving to a free one. The wait is estimated from the loads the harvesters there still have to unload and the drive the docking harvester has left, so it follows a mod's [`Storage`](/keys/storage/), [`Speed`](/keys/speed/) and [`HarvesterDumpRate`](/keys/harvesterdumprate/).
+A harvester used to drive to a free refinery of the first type in its [`Dock`](/keys/dock/) list for which one was available, even if a refinery of another type was closer. Now the order of the list only matters if two are equally far away.
+
+It waits at a busy refinery if driving there and waiting takes less time than driving to a free one. The game estimates the waiting time from how much Tiberium the harvesters there still have to unload and how far the next one still has to drive. So it depends on the [`Storage`](/keys/storage/) and [`Speed`](/keys/speed/) of the harvesters and on [`HarvesterDumpRate`](/keys/harvesterdumprate/).

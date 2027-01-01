@@ -1,10 +1,11 @@
 ---
-title: Give a naval vehicle factory a rally point on water
+title: New and captured naval yards get a rally point on the water
 category: feature
 release: 0.3.0
 targets:
 - type: key
-  id: Naval
+  id: WaterBound
+  scope: buildingtype
   effect: changed
 - type: system
   id: production
@@ -13,4 +14,4 @@ credit:
 - ZivDero
 ---
 
-A vehicle factory with `Naval=yes` gets a rally point on the water beside it when it finishes building or is captured.
+A vehicle factory with [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) now gets a [rally point](/systems/production/#rally-points) on the water next to it when it is built or captured.

@@ -1,5 +1,5 @@
 ---
-title: Draw the objectives screen as a UI document
+title: Allow mods to change the look of the mission objectives, even for each side
 category: feature
 release: 0.2.0
 targets:
@@ -16,10 +16,10 @@ credit:
 - ZivDero
 ---
 
-The objectives screen, which shows the mission's written briefing, is now drawn from `restate.rml` in the `ui` directory. It keeps the side's backdrop, its buttons and their places, and the old fade: each line comes up as a white blob, then a pale shape, then text in the side's color, with a bleep as it settles.
+The screen with the [mission objectives](/systems/campaign-progression/#briefing-text) is now made with `restate.rml` in the [`ui` folder](/systems/ui-files/). The background, the buttons and the way the text appears are the same as before.
 
-Its colors come from `side-gdi.rcss` and `side-nod.rcss`: a style sheet named after the player's side, which every screen now takes after its own. A mod can give any side its own colors, or restyle any screen per side, with such a file.
+The colors of the text are in `side-gdi.rcss` and `side-nod.rcss`. With such a [style sheet for a side](/systems/ui-files/#sides), a mod can give each side its own colors, and not only on this screen.
 
-The text is set in Arial, or in the shipped Arimo where Windows' Arial is missing, instead of the game's own lettering. A word too wide for the text box is split across lines. The first line of a page no longer shows the wrong letters for a moment before it fades in, and the pointer stays on screen while a page fades in.
+The text now uses Arial instead of the game's own font, or Arimo from the `ui` folder if Windows has no Arial. A word that is too long for the text box is split. The wrong letters that appeared for a moment in the first line of a page are gone, and the mouse pointer no longer disappears while the text appears.
 
-Space, Enter, Escape or a click during the fade now finishes the page at once. The old screen ignored input until the page was done. Enter now works as Space does.
+Space, Enter, Escape or a click now shows the rest of the page immediately. Before, the player had to wait until the page was complete. Enter now does the same as Space.

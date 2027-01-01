@@ -1,5 +1,5 @@
 ---
-title: Set the reveal radius per waypoint action
+title: Allow Reveal around waypoint to set its own radius
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-Each **Reveal around waypoint** action can set a radius and skip the height test. A radius of `0` or less still uses `RevealTriggerRadius`.
+The trigger action [Reveal around waypoint](/mapping/actions/taction-reveal-some/) now has a field for the radius, and one to reveal high ground that units couldn't see from the waypoint. With a radius of `0` or less, it still uses [`RevealTriggerRadius`](/keys/revealtriggerradius/).

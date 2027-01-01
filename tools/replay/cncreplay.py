@@ -62,29 +62,20 @@ ENUM_TABLE = {
         ('MESSAGE_SCOPE_UNKNOWN', 0), ('MESSAGE_SCOPE_ALL', 1),
         ('MESSAGE_SCOPE_TEAM', 2), ('MESSAGE_SCOPE_PRIVATE', 3),
         ('MESSAGE_SCOPE_OBSERVERS', 4)),
-    'cncreplay.ObjectCategory': (
-        ('OBJECT_CATEGORY_UNKNOWN', 0), ('OBJECT_CATEGORY_BUILDING', 1),
-        ('OBJECT_CATEGORY_INFANTRY', 2), ('OBJECT_CATEGORY_VEHICLE', 3),
-        ('OBJECT_CATEGORY_AIRCRAFT', 4)),
-    'cncreplay.Outcome': (
-        ('OUTCOME_UNKNOWN', 0), ('OUTCOME_WON', 1), ('OUTCOME_LOST', 2),
-        ('OUTCOME_DRAW', 3)),
-    'cncreplay.LeaveReason': (
-        ('LEAVE_REASON_NONE', 0), ('LEAVE_REASON_RESIGNED', 1),
-        ('LEAVE_REASON_DISCONNECTED', 2)),
-    'cncreplay.CountKind': (
-        ('COUNT_KIND_UNKNOWN', 0), ('COUNT_KIND_BUILT', 1),
-        ('COUNT_KIND_KILLED', 2), ('COUNT_KIND_LOST', 3),
-        ('COUNT_KIND_CAPTURED', 4), ('COUNT_KIND_REMAINING', 5)),
     'cnclaunch.GameKind': (
         ('GAME_KIND_UNKNOWN', 0), ('GAME_KIND_CAMPAIGN', 1),
         ('GAME_KIND_SKIRMISH', 2), ('GAME_KIND_MULTIPLAYER', 3)),
+    'cnclaunch.PictureShroud': (
+        ('PICTURE_SHROUD_NONE', 0), ('PICTURE_SHROUD_PLAYER', 1)),
+    'cnclaunch.PictureArea': (
+        ('PICTURE_AREA_LOCAL', 0), ('PICTURE_AREA_FULL', 1)),
     'cnclaunch.ResultCode': (
         ('RESULT_CODE_UNKNOWN', 0), ('RESULT_CODE_OK', 1),
-        ('RESULT_CODE_REFUSED', 2), ('RESULT_CODE_FAILED', 3),
+        ('RESULT_CODE_REJECTED', 2), ('RESULT_CODE_FAILED', 3),
         ('RESULT_CODE_CRASHED', 4), ('RESULT_CODE_UNREADABLE', 5),
         ('RESULT_CODE_MAP_MISSING', 6), ('RESULT_CODE_START_MISMATCH', 7),
-        ('RESULT_CODE_HASH_MISMATCH', 8), ('RESULT_CODE_SEAL_MISMATCH', 9)),
+        ('RESULT_CODE_HASH_MISMATCH', 8), ('RESULT_CODE_SEAL_MISMATCH', 9),
+        ('RESULT_CODE_ORDER_MISMATCH', 10)),
     'cnclaunch.GameOutcome': (
         ('GAME_OUTCOME_UNKNOWN', 0), ('GAME_OUTCOME_WON', 1),
         ('GAME_OUTCOME_LOST', 2), ('GAME_OUTCOME_DRAW', 3),
@@ -94,6 +85,21 @@ ENUM_TABLE = {
         ('NOT_RECORDED_NONE', 0), ('NOT_RECORDED_DISABLED', 1),
         ('NOT_RECORDED_RESUMED', 2), ('NOT_RECORDED_CHEATS', 3),
         ('NOT_RECORDED_TIME_LIMIT', 4), ('NOT_RECORDED_WRITE_FAILED', 5)),
+    'cnclaunch.ObjectCategory': (
+        ('OBJECT_CATEGORY_UNKNOWN', 0), ('OBJECT_CATEGORY_BUILDING', 1),
+        ('OBJECT_CATEGORY_INFANTRY', 2), ('OBJECT_CATEGORY_VEHICLE', 3),
+        ('OBJECT_CATEGORY_AIRCRAFT', 4)),
+    'cnclaunch.LeaveReason': (
+        ('LEAVE_REASON_NONE', 0), ('LEAVE_REASON_RESIGNED', 1),
+        ('LEAVE_REASON_DISCONNECTED', 2)),
+    'cnclaunch.CountKind': (
+        ('COUNT_KIND_UNKNOWN', 0), ('COUNT_KIND_BUILT', 1),
+        ('COUNT_KIND_KILLED', 2), ('COUNT_KIND_LOST', 3),
+        ('COUNT_KIND_CAPTURED', 4), ('COUNT_KIND_REMAINING', 5)),
+    'cnclaunch.HouseRole': (
+        ('HOUSE_ROLE_UNKNOWN', 0), ('HOUSE_ROLE_HUMAN', 1),
+        ('HOUSE_ROLE_COMPUTER', 2), ('HOUSE_ROLE_OBSERVER', 3),
+        ('HOUSE_ROLE_NEUTRAL', 4)),
 }
 
 MESSAGE_TABLE = {
@@ -128,7 +134,7 @@ MESSAGE_TABLE = {
         (4, 'view', 'ViewState'),
         (5, 'messages', 'PlayerMessage', 'repeated'),
         (6, 'frame_micros', 'uint32', 'optional'),
-        (7, 'samples', 'HouseSample', 'repeated'),
+        (7, 'samples', 'cnclaunch.HouseSample', 'repeated'),
         (8, 'income', 'Income', 'repeated'),
         (9, 'seals', 'Seal', 'repeated'),
         (10, 'defeated', 'uint32', 'repeated'))),
@@ -156,28 +162,6 @@ MESSAGE_TABLE = {
         (5, 'scope', 'MessageScope'),
         (6, 'recipients', 'uint32', 'repeated'),
         (7, 'salt', 'bytes'))),
-    'cncreplay.HouseSample': (RESERVED_PRIVATE, (
-        (1, 'house', 'uint32'),
-        (2, 'credits', 'sint64', 'optional'),
-        (3, 'stored_value', 'sint64', 'optional'),
-        (4, 'spent', 'sint64', 'optional'),
-        (5, 'earned', 'sint64', 'optional'),
-        (6, 'power_output', 'sint32', 'optional'),
-        (7, 'power_drain', 'sint32', 'optional'),
-        (8, 'vehicles', 'uint32', 'optional'),
-        (9, 'infantry', 'uint32', 'optional'),
-        (10, 'aircraft', 'uint32', 'optional'),
-        (11, 'buildings', 'uint32', 'optional'),
-        (12, 'army_value', 'sint64', 'optional'),
-        (13, 'building_value', 'sint64', 'optional'),
-        (14, 'units_killed', 'uint32', 'optional'),
-        (15, 'buildings_killed', 'uint32', 'optional'),
-        (16, 'units_lost', 'uint32', 'optional'),
-        (17, 'buildings_lost', 'uint32', 'optional'),
-        (18, 'units_built', 'uint32', 'optional'),
-        (19, 'buildings_built', 'uint32', 'optional'),
-        (20, 'score', 'sint64', 'optional'),
-        (21, 'defeated', 'bool'))),
     'cncreplay.Income': (RESERVED_PRIVATE, (
         (1, 'house', 'uint32'),
         (2, 'kind', 'uint32'),
@@ -190,45 +174,6 @@ MESSAGE_TABLE = {
         (1, 'frame', 'uint32'),
         (2, 'crc32', 'fixed32'),
         (3, 'state', 'bytes'))),
-    # ---- STAT
-    'cncreplay.Statistics': (RESERVED_PRIVATE, (
-        (1, 'types', 'ObjectType', 'repeated'),
-        (2, 'houses', 'HouseStatistics', 'repeated'))),
-    'cncreplay.ObjectType': (RESERVED_PRIVATE, (
-        (1, 'category', 'ObjectCategory'),
-        (2, 'index', 'uint32'),
-        (3, 'id', 'string'),
-        (4, 'name', 'string'),
-        (5, 'cost', 'sint32'),
-        (6, 'icon', 'string'),
-        (7, 'naval', 'bool'),
-        (8, 'unscored', 'bool'),
-        (9, 'insignificant', 'bool'))),
-    'cncreplay.HouseStatistics': (RESERVED_PRIVATE, (
-        (1, 'house', 'uint32'),
-        (2, 'name', 'string'),
-        (3, 'country_name', 'string'),
-        (4, 'color', 'sint32'),
-        (5, 'start', 'sint32'),
-        (6, 'allies', 'uint32', 'repeated'),
-        (7, 'outcome', 'Outcome'),
-        (8, 'leave', 'LeaveReason'),
-        (9, 'final', 'HouseSample'),
-        (10, 'counts', 'TypeCount', 'repeated'),
-        (11, 'kills', 'HouseKills', 'repeated'),
-        (12, 'crates', 'CrateCount', 'repeated'))),
-    'cncreplay.TypeCount': ((), (
-        (1, 'kind', 'CountKind'),
-        (2, 'category', 'ObjectCategory'),
-        (3, 'index', 'uint32'),
-        (4, 'count', 'uint32'))),
-    'cncreplay.CrateCount': ((), (
-        (1, 'id', 'string'),
-        (2, 'count', 'uint32'))),
-    'cncreplay.HouseKills': ((), (
-        (1, 'house', 'uint32'),
-        (2, 'units', 'uint32'),
-        (3, 'buildings', 'uint32'))),
     # ---- END
     'cncreplay.RecordingSummary': (RESERVED_PRIVATE, (
         (1, 'last_frame', 'uint32', 'optional'),
@@ -275,7 +220,7 @@ MESSAGE_TABLE = {
         (3, 'load', 'Load', 'oneof verb'),
         (4, 'replay', 'Replay', 'oneof verb'),
         (5, 'verify', 'Verify', 'oneof verb'),
-        (6, 'capture', 'Capture', 'oneof verb'),
+        (6, 'picture', 'Picture', 'oneof verb'),
         (7, 'result_path', 'string'),
         (8, 'channel', 'string'),
         (9, 'request_id', 'string'))),
@@ -353,10 +298,14 @@ MESSAGE_TABLE = {
         (1, 'file', 'string'),
         (2, 'out_path', 'string'),
         (3, 'map_path', 'string'))),
-    'cnclaunch.Capture': (RESERVED_PRIVATE, (
+    'cnclaunch.Picture': (RESERVED_PRIVATE, (
         (1, 'map_path', 'string'),
         (2, 'out_path', 'string'),
-        (3, 'description_path', 'string'))),
+        (3, 'game', 'Game'),
+        (4, 'view_player', 'uint32', 'optional'),
+        (5, 'shroud', 'PictureShroud'),
+        (6, 'area', 'PictureArea'),
+        (7, 'frames', 'uint32'))),
     'cnclaunch.Result': (RESERVED_PRIVATE, (
         (1, 'request_id', 'string'),
         (2, 'code', 'ResultCode'),
@@ -374,7 +323,78 @@ MESSAGE_TABLE = {
         (3, 'completed', 'bool'),
         (4, 'last_frame', 'uint32', 'optional'),
         (5, 'replay_path', 'string'),
-        (6, 'not_recorded', 'NotRecorded'))),
+        (6, 'not_recorded', 'NotRecorded'),
+        (7, 'house', 'uint32', 'optional'),
+        (8, 'elapsed_micros', 'uint64', 'optional'),
+        (9, 'statistics', 'Statistics'))),
+    # Also the STAT section of a replay
+    'cnclaunch.Statistics': (RESERVED_PRIVATE, (
+        (1, 'types', 'ObjectType', 'repeated'),
+        (2, 'houses', 'HouseStatistics', 'repeated'))),
+    'cnclaunch.ObjectType': (RESERVED_PRIVATE, (
+        (1, 'category', 'ObjectCategory'),
+        (2, 'index', 'uint32'),
+        (3, 'id', 'string'),
+        (4, 'name', 'string'),
+        (5, 'cost', 'sint32'),
+        (6, 'icon', 'string'),
+        (7, 'naval', 'bool'),
+        (8, 'unscored', 'bool'),
+        (9, 'insignificant', 'bool'))),
+    'cnclaunch.HouseStatistics': (RESERVED_PRIVATE, (
+        (1, 'house', 'uint32'),
+        (2, 'name', 'string'),
+        (3, 'country_name', 'string'),
+        (4, 'color', 'sint32'),
+        (5, 'start', 'sint32'),
+        (6, 'allies', 'uint32', 'repeated'),
+        (7, 'outcome', 'GameOutcome'),
+        (8, 'leave', 'LeaveReason'),
+        (9, 'final', 'HouseSample'),
+        (10, 'counts', 'TypeCount', 'repeated'),
+        (11, 'kills', 'HouseKills', 'repeated'),
+        (12, 'crates', 'CrateCount', 'repeated'),
+        (13, 'role', 'HouseRole'),
+        (14, 'score_line', 'ScoreLine', 'optional'))),
+    'cnclaunch.ScoreLine': (RESERVED_PRIVATE, (
+        (1, 'score', 'sint64'),
+        (2, 'kills', 'uint32'),
+        (3, 'losses', 'uint32'),
+        (4, 'economy', 'uint32'))),
+    'cnclaunch.TypeCount': ((), (
+        (1, 'kind', 'CountKind'),
+        (2, 'category', 'ObjectCategory'),
+        (3, 'index', 'uint32'),
+        (4, 'count', 'uint32'))),
+    'cnclaunch.CrateCount': ((), (
+        (1, 'id', 'string'),
+        (2, 'count', 'uint32'))),
+    'cnclaunch.HouseKills': ((), (
+        (1, 'house', 'uint32'),
+        (2, 'units', 'uint32'),
+        (3, 'buildings', 'uint32'))),
+    'cnclaunch.HouseSample': (RESERVED_PRIVATE, (
+        (1, 'house', 'uint32'),
+        (2, 'credits', 'sint64', 'optional'),
+        (3, 'stored_value', 'sint64', 'optional'),
+        (4, 'spent', 'sint64', 'optional'),
+        (5, 'earned', 'sint64', 'optional'),
+        (6, 'power_output', 'sint32', 'optional'),
+        (7, 'power_drain', 'sint32', 'optional'),
+        (8, 'vehicles', 'uint32', 'optional'),
+        (9, 'infantry', 'uint32', 'optional'),
+        (10, 'aircraft', 'uint32', 'optional'),
+        (11, 'buildings', 'uint32', 'optional'),
+        (12, 'army_value', 'sint64', 'optional'),
+        (13, 'building_value', 'sint64', 'optional'),
+        (14, 'units_killed', 'uint32', 'optional'),
+        (15, 'buildings_killed', 'uint32', 'optional'),
+        (16, 'units_lost', 'uint32', 'optional'),
+        (17, 'buildings_lost', 'uint32', 'optional'),
+        (18, 'units_built', 'uint32', 'optional'),
+        (19, 'buildings_built', 'uint32', 'optional'),
+        (20, 'score', 'sint64', 'optional'),
+        (21, 'defeated', 'bool'))),
 }
 
 SCALAR_TYPES = frozenset({
@@ -745,7 +765,7 @@ def _decode_varint_value(field, raw, offset):
 # naming the Limits attribute. A decode applies them to every occurrence of a field.
 _COUNT_LIMITS = {
     ('cnclaunch.Game', 'players'): 'players',
-    ('cncreplay.Statistics', 'houses'): 'houses',
+    ('cnclaunch.Statistics', 'houses'): 'houses',
     ('cncreplay.Frame', 'events'): 'events',
     ('cncreplay.RecordingInfo', 'income_kinds'): 'income_kinds',
 }
@@ -776,7 +796,7 @@ def _decode_len_value(field, buf, start, end, limits, message=None):
 
 
 def decode_message(name, buf, start=0, end=None, limits=None):
-    """Decode a message. Raises MalformedError on input the format refuses.
+    """Decode a message. Raises MalformedError on input the format rejects.
 
     Fields absent on the wire are absent from the dict. Unknown fields are kept
     under `_unknown`. When a non-repeated field appears more than once the last
@@ -1371,7 +1391,7 @@ class ReplayWriter:
             out += encode_section(b'CKPT', encode_message('cncreplay.Checkpoint', ckpt),
                                   self.codec, self.deflater)
         if statistics is not None:
-            out += encode_section(b'STAT', encode_message('cncreplay.Statistics', statistics),
+            out += encode_section(b'STAT', encode_message('cnclaunch.Statistics', statistics),
                                   self.codec, self.deflater)
         for tag, body, codec in tail_private:
             out += encode_section(tag, body, codec, self.deflater)
@@ -1407,7 +1427,7 @@ SECTION_MESSAGES = {
     b'INFO': 'cncreplay.RecordingInfo',
     b'LNCH': 'cnclaunch.Game',
     b'CKPT': 'cncreplay.Checkpoint',
-    b'STAT': 'cncreplay.Statistics',
+    b'STAT': 'cnclaunch.Statistics',
     b'END ': 'cncreplay.RecordingSummary',
 }
 SHARED_TAGS = (b'INFO', b'LNCH', b'MAP ', b'INIT', b'FRMS', b'CKPT', b'STAT', b'END ')
@@ -1931,7 +1951,7 @@ def _check_contents(replay):
         path = info.get('map_path', '')
         if path and (path.startswith(('/', '\\')) or re.match(r'^[A-Za-z]:', path)
                      or '..' in re.split(r'[\\/]', path)):
-            replay.warn('map_path_refused', 'map_path %r is absolute or has a ".." segment; '
+            replay.warn('map_path_rejected', 'map_path %r is absolute or has a ".." segment; '
                         'a reader does not use it' % path, section='INFO')
         sha = info.get('map_sha256', b'')
         if sha and len(sha) != 32:
@@ -2214,7 +2234,7 @@ def listing(replay):
         if p.get('ai_level') is not None:
             entry['ai_level'] = p['ai_level']
         if house in outcomes:
-            entry['outcome'] = enum_name('cncreplay.Outcome', outcomes[house].get('outcome', 0))
+            entry['outcome'] = enum_name('cnclaunch.GameOutcome', outcomes[house].get('outcome', 0))
             entry['shown_name'] = outcomes[house].get('name', '')
         players.append(entry)
     if summary is not None:
@@ -2281,13 +2301,15 @@ def _print_listing(view, out):
         w('desync on frame %d\n' % view['desync_frame'])
     w('players:\n')
     for p in view['players']:
+        # The real names of an anonymous game aren't meant to be shown.
+        name = p.get('shown_name') or '(anonymous)' if view['anonymous'] else p['name'] or '(no name)'
         extra = ''
         if p.get('outcome'):
-            extra += ', ' + p['outcome']
+            extra += ', %s' % p['outcome']
         if p['allies']:
             extra += ', allies %s' % ','.join(str(a) for a in p['allies'])
         w('  house %d: %s, %s, %s, color %s%s\n'
-          % (p['house'], p['name'] or '(no name)', p['role'], p['country_name'] or '?', p['color'], extra))
+          % (p['house'], name, p['role'], p['country_name'] or '?', p['color'], extra))
     for d in view['defeated']:
         w('house %d defeated on frame %d\n' % (d['house'], d['frame']))
 
@@ -2520,7 +2542,7 @@ def _json_int(value, path):
 
 def from_proto_json(name, obj, path=None):
     """Convert a proto3 JSON object to a message dict. Accepts the JSON name
-    and the original field name; refuses unknown fields."""
+    and the original field name; rejects unknown fields."""
     path = path or name.split('.')[-1]
     if not isinstance(obj, dict):
         raise ValueError('%s: object expected' % path)
@@ -2600,7 +2622,7 @@ def launch_warnings(name, msg):
     if name == 'cnclaunch.Request':
         if msg.get('version', 0) != 1:
             warnings.append('version is %d; the engine knows version 1' % msg.get('version', 0))
-        if not any(msg.get(v) is not None for v in ('play', 'load', 'replay', 'verify', 'capture')):
+        if not any(msg.get(v) is not None for v in ('play', 'load', 'replay', 'verify', 'picture')):
             warnings.append('no verb is set')
     return warnings
 

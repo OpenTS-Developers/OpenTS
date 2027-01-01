@@ -27,29 +27,6 @@
  *                                                                                             *
  *                  Last Update : August 1, 1996 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   GadgetClass::Action -- Base action for gadget.                                            *
- *   GadgetClass::Clear_Focus -- Clears the focus if this gadget has it.                       *
- *   GadgetClass::Delete_List -- Deletes all gadget objects in list.                           *
- *   GadgetClass::Disable -- Disables the gadget from input processing.                        *
- *   GadgetClass::Draw_All -- Forces all gadgets in list to be redrawn.                        *
- *   GadgetClass::Draw_Me -- Gadget redraw action (flag control).                              *
- *   GadgetClass::Enable -- Enables the gadget.                                                *
- *   GadgetClass::Extract_Gadget -- Sweeps through the gadget chain to find gadget specified.  *
- *   GadgetClass::Flag_To_Redraw -- Flags this gadget to be redrawn.                           *
- *   GadgetClass::GadgetClass -- Constructor for gadget object.                                *
- *   GadgetClass::GadgetClass -- Default constructor for a gadget class object.                *
- *   GadgetClass::Get_Next -- Returns a pointer to the next gadget in the chain.               *
- *   GadgetClass::Get_Prev -- Fetches a pointer to the previous gadget.                        *
- *   GadgetClass::Has_Focus -- Checks if this object currently has the keyboard focus.         *
- *   GadgetClass::Remove -- Removes the specified gadget from the list.                        *
- *   GadgetClass::Set_Focus -- Sets focus to this gadget.                                      *
- *   GadgetClass::Sticky_Process -- Handles the sticky flag processing.                        *
- *   GadgetClass::~GadgetClass -- Destructor for gadget object.                                *
- *   GadgetClass::Is_List_To_Redraw -- tells if any gadget in the list needs redrawing         *
- *   GadgetClass::GadgetClass -- Constructor for the gadget object.                            *
- *   GadgetClass::Set_Position -- Set the coordinate position of this gadget.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -88,18 +65,12 @@ GadgetClass * GadgetClass::Focused = 0;
 const char *GadgetClass::CurrentColorScheme = DEFAULT_GADGET_SCHEME;
 
 
-/// <summary>
-/// Fetches the color scheme index that the gadgets draw with.
-/// This routine resolves the current color scheme name into the index that the drawing
-/// code works with. The scheme is a class-wide setting, so every gadget shares it.
-/// </summary>
-/// <returns>Returns with the ID of the current color scheme, or zero if the name is not
-/// recognized.</returns>
 int GadgetClass::Get_Color_Scheme(void)
 {
 	ColorScheme * scheme = Fetch_Scheme_By_Name(CurrentColorScheme);
 
 	if (scheme != NULL) {
+		// ID is the index plus 1. This is the same color with more brightness levels.
 		return(scheme->ID);
 	}
 
@@ -860,13 +831,6 @@ void GadgetClass::Set_Position(int x, int y)
 }
 
 
-/// <summary>
-/// Sets the dimensions of this gadget.
-/// This routine is the companion to Set_Position. Use it to resize the screen region
-/// that the gadget considers "its own" when a dialog lays out its controls at run time.
-/// </summary>
-/// <param name="w">The width of the gadget's region, in pixels.</param>
-/// <param name="h">The height of the gadget's region, in pixels.</param>
 void GadgetClass::Set_Size(int w, int h)
 {
 	Width = w;

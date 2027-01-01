@@ -20,6 +20,5 @@ extern PKey FastKey;
 extern PKey SlowKey;
 #endif
 
-/// This declaration is load-bearing, not just documentation: without it the
-/// const array in _pk.cpp gets internal linkage and the compiler discards it.
+// Without this line, the constant array could only be used in _pk.cpp.
 extern char const Keys[];

@@ -1,7 +1,7 @@
 ---
 format_id: multiplayer-rules
 title: MPLAYER.INI
-summary: Rules read over the others in every game that is not a campaign, so multiplayer and skirmish can differ from the single-player balance.
+summary: Rules that only apply to skirmish and multiplayer, so that missions don't change.
 kind: file
 source_files:
   - code/rules.cpp
@@ -17,51 +17,54 @@ related:
     id: opents-ini
 ---
 
-`MPLAYER.INI` is a rules file that applies only outside a campaign. It accepts everything `RULES.INI` accepts, so a deployment can give multiplayer and skirmish their own balance without a second copy of the whole rules file.
+`mplayer.ini` contains rules for skirmish and multiplayer. Missions don't use it, so you can change the balance of these matches without changing the campaign:
 
 ```ini title="mplayer.ini"
-[155mm]
-Damage=115
-ROF=150
+[MMCH]                  ; Titan
+Strength=450
+Cost=900
 ```
 
-In every game that is not a campaign, the `155mm` weapon uses these two values unless the map sets them. In a campaign it uses its `RULES.INI` values.
+It is written like `rules.ini`, but only needs the settings that are different, and the [resetting keys](/formats/ini-syntax/#resetting-keys) of the same section. It can also add [new types](/formats/rules-registries/#new-types).
 
-`MPLAYERFS.INI` is the expansion's copy. Both files are optional, and the game starts without them. The game reads them once at startup, so an edit to either file takes effect after a restart.
+`mplayerfs.ini` is the same for Firestorm: the game only uses it when Firestorm is enabled. Both files are optional, and [`opents.ini`](/formats/opents-ini/#the-files-it-reads) can give them other names.
 
 ## When they are read
 
-`MPLAYER.INI` applies in every game that is not a campaign, including skirmish against the computer. `MPLAYERFS.INI` applies on the same terms, and only while Firestorm is enabled.
+The game reads both files when it starts, so restart it after a change. In each match, it uses the rules in this order:
 
-Each time a scenario loads, the game applies the rules files in this order, and a later file overrides an earlier one:
+1. `rules.ini`
+2. `langrule.ini`
+3. `firestrm.ini`, with Firestorm
+4. `langfs.ini`
+5. `mplayer.ini`
+6. `mplayerfs.ini`, with Firestorm
+7. the [map](/systems/mission-settings/#rules-in-maps)
 
-1. `RULES.INI`
-2. `LANGRULE.INI`
-3. `FIRESTRM.INI`, when Firestorm is enabled
-4. `LANGFS.INI`
-5. `MPLAYER.INI`, outside a campaign
-6. `MPLAYERFS.INI`, outside a campaign and with Firestorm enabled
-7. the scenario's overrides
-
-A scenario that sets one of these values therefore overrides both files, as it overrides every other rules file.
-
-Each time a scenario loads, the game rebuilds its object types from the rules files: vehicles, infantry, aircraft, structures, weapons, warheads, projectiles, superweapons, animations, voxel animations, particles, particle systems, overlays, terrain objects, smudges, Tiberium types, countries, sides and the colors in `[Colors]`. It also returns the settings in sections such as `[General]`, `[CombatDamage]` and `[Powerups]`, and the land type sections such as `[Clear]`, to the values they had before the first scenario. A value `MPLAYER.INI` or `MPLAYERFS.INI` sets in any of them therefore does not reach a campaign started later without restarting the game; the campaign uses the value the other rules files give the key, or its default. `[MultiplayerDefaults]` is the exception: the game also reads that section from `MPLAYER.INI` before the first scenario, so its values there reach a campaign too.
-
-`MultiplayerRules=` and `MultiplayerRulesExpansion=` in [`OPENTS.INI`](/formats/opents-ini/#the-files-it-reads) name the two files. The game looks for them in the same folders, in the same order, as every other file it opens. Only the named file is read; no wildcard gathers other multiplayer rules files.
+If several of them have the same setting, the last one is used. So a value in `mplayer.ini` also replaces the one from `firestrm.ini`. If Firestorm needs a different value, enter it in `mplayerfs.ini`.
 
 ## What they cannot do
 
-- **Declare a theater or change its settings:** `[Theaters]` and each theater's section are read once at startup, from `RULES.INI` and `FIRESTRM.INI` only. [Rules registration](/formats/rules-registries/) explains why the list of theaters cannot change after that.
-- **Set `[Maximums]`:** that section is read only from `RULES.INI`.
-- **Add a country a player can pick:** the countries a player chooses from are read from `RULES.INI` alone, so a country declared only here is missing from that list. The country does exist once the scenario loads, and a map may place houses of it. `FIRESTRM.INI` has the same limit.
-- **Set the lobby's starting values from the expansion:** `[MultiplayerDefaults]` in `MPLAYER.INI` sets the starting credits, unit count, tech level and match options a host sees, because the game reads that file before the menus. `MPLAYERFS.INI` cannot change them, and neither can `FIRESTRM.INI`, because the game does not know whether Firestorm is enabled until later. The section is still read from every rules file when a scenario loads, so a key that acts during the match, such as [`BuildOffAllyAnyStructure=`](/keys/buildoffallyanystructure/), takes effect from either file.
+A few settings are only read from certain files:
 
-Anything else `RULES.INI` can do, these files can do. Object types that only these files declare exist in the multiplayer game and are stored in its saves, so loading such a save restores them even when the file is no longer on disk.
+| Setting | Where to enter it |
+| --- | --- |
+| [Theaters](/formats/rules-registries/#theaters), both the list and their sections | `rules.ini` or `firestrm.ini` |
+| `[Maximums]` | `rules.ini` |
+| `[VariableNames]`, the names of global variables | `rules.ini` |
+| `ToTile` of [pavement](/systems/base-adjacency/#pavement) | `rules.ini` |
+| [New countries](/systems/countries/#new-countries) that players can choose | `rules.ini` |
+| [New sides](/systems/countries/#new-sides) with their own sidebar and EVA | `rules.ini` |
+| The [options](/systems/starting-forces/#default-options) that the menus select first, in `[MultiplayerDefaults]` | `rules.ini` or `mplayer.ini`, but not `mplayerfs.ini` |
 
-## Every player needs the same copy
+## Same files for everyone
 
-In a game hosted from the game's own network lobby, the host compares a checksum of its rules with each joining player's. The checksum covers `RULES.INI` and `MPLAYER.INI`, plus `FIRESTRM.INI` and `MPLAYERFS.INI` while Firestorm is enabled. A player whose copy of any of them differs is refused, including a player who has one of these files where the host does not.
+All players in a match need the same rules files. In a LAN game, a player can't join with another version of the game, or if one of these files is different from the host's:
 
-A file that is absent from every machine, or that has no sections, changes no checksum.
+- `rules.ini` and `mplayer.ini`
+- `art.ini` and `ai.ini`
+- with Firestorm, also `firestrm.ini`, `mplayerfs.ini`, `artfs.ini` and `aifs.ini`
 
-A game started by an external client does not make this comparison. Give every player the same files there, because a difference is not detected when the game starts.
+Different comments don't matter, but the order of the sections and settings does, so give everyone a copy of the same files. The game doesn't compare `langrule.ini` and `langfs.ini`. Only use them for [translated names](/using/configuration-files/#translations), because other differences can make the match go out of sync.
+
+If a client starts the match, the game doesn't compare any files. With different rules, the match can go out of sync.

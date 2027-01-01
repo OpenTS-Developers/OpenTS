@@ -18,7 +18,7 @@ enum UIImageResult
 {
 	UI_IMAGE_LOADED,
 	UI_IMAGE_MISSING,
-	UI_IMAGE_UNREADABLE
+	UI_IMAGE_UNREADABLE	// The file is damaged or has an unsupported format.
 };
 
 

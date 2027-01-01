@@ -22,6 +22,12 @@ typedef unsigned char uint8_t;
 typedef unsigned short uint16_t;
 typedef unsigned int uint32_t;
 
+// Each of these functions draws one frame from the blocks in the codebook. The names give the
+// color mode and the block size. C0 has 8-bit colors, C1 and C4 have 16-bit colors. TRANS leaves
+// out color 0, KEY draws it, and HALF draws the frame at half size.
+//
+// The highest bits of each word in pointers are a command. The other bits are a number of blocks,
+// a color or an index in the codebook.
 void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer, size_t blocksperrow, size_t numrows, size_t bufwidth)
 {
 	bufwidth *= 2u;
@@ -46,8 +52,8 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 		switch (tag) {
 
 		case 0x0000u: {
-			uint32_t n = 2u * count; /* dwords per 4x4 block run per row */
-			/* fill count blocks with a single 16-bit color */
+			// Fill count blocks with one color.
+			uint32_t n = 2u * count;
 			uint32_t w = *src;
 			uint32_t v = (w << 16) | w;
 
@@ -86,26 +92,23 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 				}
 			}
 
-			dst += 8u * count; /* advance horizontally by count blocks */
+			dst += 8u * count;
 		} break;
 
 		case 0x1000u: {
-			/* skip count blocks */
+			// Skip count blocks.
 			dst += 8u * count;
 		} break;
 
 		case 0x2000u: {
-			/* cb = codebook + 32 * *(uint16_t*)pointers; pointers += 2; */
 			const uint8_t * cb = codebook + ((uint32_t)*src << 5);
 			src += 1;
 
 			for (uint32_t r = 0; r < 4; r++) {
 
-				/* lo = assembled from two 16-bit loads */
 				uint32_t lo = ((uint32_t)*(const uint16_t *)(cb + 2) << 16) | *(const uint16_t *)(cb + 0);
 				cb += 4;
 
-				/* write left dword of each block across the row (stride 8) */
 				uint32_t i;
 				{
 					uint8_t * p = dst;
@@ -116,11 +119,9 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 					}
 				}
 
-				/* hi = assembled from two 16-bit loads */
 				uint32_t hi = ((uint32_t)*(const uint16_t *)(cb + 2) << 16) | *(const uint16_t *)(cb + 0);
 				cb += 4;
 
-				/* write right dword (dst + 4) */
 				{
 					uint8_t * p = dst + 4;
 
@@ -133,12 +134,11 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 				dst += bufwidth;
 			}
 
-			/* final pointer correction: dst += count*8 - bufwidth*4 */
 			dst += (ptrdiff_t)(count * 8u) - (ptrdiff_t)block_row_stride;
 		} break;
 
 		case 0x3000u: {
-			/* 4x4 from codebook, but each 16-bit entry can be "masked" by high bit */
+			// Draw one codebook block count times. Pixels with the highest bit set are transparent.
 			uint16_t cb_index = *src;
 			const uint8_t * cb = codebook + 32u * (uint32_t)cb_index;
 			uint32_t r;
@@ -174,11 +174,10 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 
 		case 0x5000u: {
-			/* 0x5000: draw `count` solid 4x4 blocks,
-			   each block uses the next 16-bit color from the stream. */
+			// Fill count blocks, each with its own color.
 			uint32_t i;
 
-			/* the row step is deliberately rounded down to a multiple of 4 */
+			// Unlike bufwidth, this is always a multiple of 4.
 			uint32_t step = 4u * (bufwidth >> 2);
 			for (i = 0; i < count; i++) {
 
@@ -187,7 +186,6 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 				uint32_t r = 4;
 				uint8_t * p;
 
-				/* load 16-bit color and replicate to 32-bit */
 				{
 					uint32_t w = *src;
 					v = (w << 16) | w;
@@ -196,7 +194,6 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 				p = dst;
 
-				/* write 4 rows of the 4x4 solid block */
 				for (j = 0; j < r; j++) {
 					*(uint32_t *)(p + 0) = v;
 					*(uint32_t *)(p + 4) = v;
@@ -210,16 +207,14 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 		case 0x6000u: {
 
-			/* 0x6000: draw `count` consecutive 4x4 blocks, each block has its own
-			   codebook index in the pointer stream (no horizontal replication of one index). */
+			// Draw count different codebook blocks.
 
 			uint32_t i;
 
-			/* the row step is deliberately rounded down to a multiple of 4 */
+			// Unlike bufwidth, this is always a multiple of 4.
 			uint32_t step = 4u * (bufwidth >> 2);
 			for (i = 0; i < count; i++) {
 
-				/* cb = codebook + 32 * *(uint16_t*)pointers; pointers += 2; */
 				const uint8_t * cb = codebook + ((uint32_t)*src << 5);
 				src += 1;
 
@@ -228,12 +223,10 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 					uint32_t lo;
 					uint32_t hi;
 
-					/* lo = assembled from two 16-bit loads */
 					lo = ((uint32_t)*(const uint16_t *)(cb + 2) << 16) | *(const uint16_t *)(cb + 0);
 					cb += 4;
 					*(uint32_t *)(p + 0) = lo;
 
-					/* hi = assembled from two 16-bit loads */
 					hi = ((uint32_t)*(const uint16_t *)(cb + 2) << 16) | *(const uint16_t *)(cb + 0);
 					cb += 4;
 					*(uint32_t *)(p + 4) = hi;
@@ -278,7 +271,7 @@ void __cdecl UnVQ2_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 		}
 
 
-		/* wrap to next 4-row macro-row after blocksperrow blocks */
+		// Continue in the next row of blocks.
 		if (dst == row_end) {
 			row_base += block_row_stride;
 			dst = row_base;
@@ -310,9 +303,7 @@ void __cdecl UnVQ1_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 		switch (command) {
 
-		/* ------------------------------------------------------------ */
-		/* 0x0000 - unmasked 4x4 from codebook                          */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block.
 		case 0x0000u: {
 			const uint8_t * cb = (const uint8_t *)codebook + (cb_index << 5);
 
@@ -334,9 +325,7 @@ void __cdecl UnVQ1_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)8 - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x2000 - masked 4x4 from codebook (0x8000 = transparent)     */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block. Pixels with 0x8000 are transparent.
 		case 0x2000u: {
 			const uint8_t * cb = (const uint8_t *)codebook + (cb_index << 5);
 
@@ -360,21 +349,16 @@ void __cdecl UnVQ1_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)8 - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x4000 - horizontal skip of one 4x4 block                    */
-		/* ------------------------------------------------------------ */
+		// Skip one block.
 		case 0x4000u: {
 			dst += 8;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* default - fall-through                                       */
-		/* ------------------------------------------------------------ */
 		default:
 			break;
 		}
 
-		/* macro-row wrap */
+		// Continue in the next row of blocks.
 		if (dst == row_end) {
 			row_base += block_row_stride;
 			dst = row_base;
@@ -408,9 +392,7 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 		switch (command) {
 
-		/* ------------------------------------------------------------ */
-		/* 0x4000 - patterned column replicate                          */
-		/* ------------------------------------------------------------ */
+		// Draw one block and then 2 to 64 others. Each index is only one byte.
 		case 0x4000u: {
 			const uint8_t * cb = codebook + (*(src - 2) << 5);
 			uint8_t * rowp = dst;
@@ -454,9 +436,7 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			src = cursor;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x2000 - vertical run fill (0xA000 shares the body)          */
-		/* ------------------------------------------------------------ */
+		// Draw one of the first 256 codebook blocks 2 to 64 times.
 		case 0x2000u: {
 			code = cb_index;
 			code &= 0xFFFFu;
@@ -473,16 +453,12 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			goto label_vertical_fill;
 		}
 
-		/* ------------------------------------------------------------ */
-		/* 0x0000 - skip N blocks horizontally                          */
-		/* ------------------------------------------------------------ */
+		// Skip up to 255 blocks.
 		case 0x0000u: {
 			dst += 8u * (uint8_t)cb_index;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x6000 - unmasked solid 4x4 (no pointer read)                */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block.
 		case 0x6000u: {
 			const uint8_t * cb = codebook + ((cb_index & 0xFFFFu) << 5);
 
@@ -501,9 +477,8 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)8 - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0xC000 - masked vertical run                                 */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block several times. The next word is the number. Pixels with 0x8000
+		// are transparent.
 		case 0xC000u: {
 			height = *src;
 			src += 1;
@@ -535,15 +510,10 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)(8u * height) - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0xA000 - masked vertical, shares the 0x2000 run-length head  */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block several times. The next word is the number.
 		case 0xA000u:
 			goto label_run_length;
 
-		/* ------------------------------------------------------------ */
-		/* shared 0x2000/0xA000 vertical run fill                       */
-		/* ------------------------------------------------------------ */
 		label_masked_index:
 			cb_index = (uint8_t)code;
 
@@ -584,9 +554,7 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			}
 			break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x8000 - masked 4x4 (0x8000 = transparent)                   */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block. Pixels with 0x8000 are transparent.
 		case 0x8000u: {
 			const uint8_t * cb = codebook + (32u * (uint16_t)cb_index);
 
@@ -608,9 +576,7 @@ void __cdecl UnVQ2_C4_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 		} break;
 		}
 
-		/* ------------------------------------------------------------ */
-		/* macro-row wrap                                               */
-		/* ------------------------------------------------------------ */
+		// Continue in the next row of blocks.
 		if (dst == row_end) {
 			row_base += block_row_stride;
 			dst = row_base;
@@ -642,9 +608,7 @@ void __cdecl UnVQ1_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 		switch (command) {
 
-		/* ------------------------------------------------------------ */
-		/* 0x0000 - unmasked 4x4 from codebook                          */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block.
 		case 0x0000u: {
 			const uint8_t * cb = (const uint8_t *)codebook + (cb_index << 4);
 
@@ -666,9 +630,7 @@ void __cdecl UnVQ1_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)8 - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x2000 - masked 4x4 from codebook (0x8000 = transparent)     */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block. Pixels with 0x8000 are transparent.
 		case 0x2000u: {
 			const uint8_t * cb = (const uint8_t *)codebook + (cb_index << 4);
 
@@ -692,21 +654,16 @@ void __cdecl UnVQ1_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)8 - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x4000 - horizontal skip of one 4x4 block                    */
-		/* ------------------------------------------------------------ */
+		// Skip one block.
 		case 0x4000u: {
 			dst += 8;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* default - fall-through                                       */
-		/* ------------------------------------------------------------ */
 		default:
 			break;
 		}
 
-		/* macro-row wrap */
+		// Continue in the next row of blocks.
 		if (dst == row_end) {
 			row_base += block_row_stride;
 			dst = row_base;
@@ -740,9 +697,7 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 		switch (command) {
 
-		/* ------------------------------------------------------------ */
-		/* 0x4000 - patterned column replicate                          */
-		/* ------------------------------------------------------------ */
+		// Draw one block and then 2 to 64 others. Each index is only one byte.
 		case 0x4000u: {
 			const uint8_t * cb = codebook + (*(src - 2) << 4);
 			uint8_t * rowp = dst;
@@ -787,9 +742,7 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			src = cursor;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x2000 - vertical run fill (0xA000 shares the body)          */
-		/* ------------------------------------------------------------ */
+		// Draw one of the first 256 codebook blocks 2 to 64 times.
 		case 0x2000u: {
 			code = cb_index;
 			code &= 0xFFFFu;
@@ -807,16 +760,12 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 
 		}
 
-		/* ------------------------------------------------------------ */
-		/* 0x0000 - skip N blocks horizontally                          */
-		/* ------------------------------------------------------------ */
+		// Skip up to 255 blocks.
 		case 0x0000u: {
 			dst += 8u * (uint8_t)cb_index;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x6000 - unmasked solid 4x2 (no pointer read)                */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block.
 		case 0x6000u: {
 			const uint8_t * cb = codebook + ((cb_index & 0xFFFFu) << 4);
 
@@ -835,9 +784,8 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)8 - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0xC000 - masked vertical run                                 */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block several times. The next word is the number. Pixels with 0x8000
+		// are transparent.
 		case 0xC000u: {
 			height = *src;
 			src += 1;
@@ -868,15 +816,10 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			dst += (ptrdiff_t)(8u * height) - (ptrdiff_t)block_row_stride;
 		} break;
 
-		/* ------------------------------------------------------------ */
-		/* 0xA000 - masked vertical, shares the 0x2000 run-length head  */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block several times. The next word is the number.
 		case 0xA000u:
 			goto label_run_length;
 
-		/* ------------------------------------------------------------ */
-		/* shared 0x2000/0xA000 vertical run fill                       */
-		/* ------------------------------------------------------------ */
 		label_masked_index:
 			cb_index = (uint8_t)code;
 
@@ -917,9 +860,7 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 			}
 			break;
 
-		/* ------------------------------------------------------------ */
-		/* 0x8000 - masked 4x2 (0x8000 = transparent)                   */
-		/* ------------------------------------------------------------ */
+		// Draw one codebook block. Pixels with 0x8000 are transparent.
 		case 0x8000u: {
 			const uint8_t * cb = codebook + (16u * (uint16_t)cb_index);
 
@@ -941,9 +882,7 @@ void __cdecl UnVQ2_C4_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buff
 		} break;
 		}
 
-		/* ------------------------------------------------------------ */
-		/* macro-row wrap                                               */
-		/* ------------------------------------------------------------ */
+		// Continue in the next row of blocks.
 		if (dst == row_end) {
 			row_base += block_row_stride;
 			dst = row_base;
@@ -978,7 +917,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 						switch (op) {
 
 						case 0xB000: {
-							/* 0xB000 - solid color fill, count in bits 8-11 */
+							// Fill up to 15 blocks with one color.
 							uint32_t count = ((uint32_t)word >> 8) & 0xFu;
 							int r;
 
@@ -1002,7 +941,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 						} break;
 
 						case 0xA000: {
-							/* 0xA000 - read a second word, select sub-mode */
+							// Draw count blocks. The next word says what to draw.
 							uint16_t word2 = src[1];
 							src += 1;
 							uint32_t count = word & 0xFFFu;
@@ -1014,7 +953,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 								switch (sub) {
 
 								case 0xC000: {
-									/* transparent codebook run */
+									// One codebook block. Color 0 is transparent.
 									const uint8_t * cb = codebook + ((uint32_t)(word2 & 0xFFFu) << 4);
 
 									for (r = 0; r < 4; ++r) {
@@ -1042,7 +981,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 								} break;
 
 								case 0x8000: {
-									/* solid color run, color = low byte of word2 */
+									// One color.
 									if ((uint8_t)word2) {
 										uint32_t n = 4u * count;
 
@@ -1065,7 +1004,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 								}
 
 							} else {
-								/* opaque codebook run */
+								// One codebook block.
 								const uint8_t * cb = codebook + ((uint32_t)word2 << 4);
 
 								for (r = 0; r < 4; ++r) {
@@ -1091,7 +1030,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 						}
 
 					} else {
-						/* 0xC000 - paired solid colors, two blocks per stream word */
+						// Fill count blocks. Each of the next words has the colors of two blocks.
 						uint32_t count = word & 0xFFFu;
 						int r;
 						src += 1;
@@ -1140,7 +1079,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 					switch (op) {
 
 					case 0xF000: {
-						/* 0xF000 - solid single block, color = low byte */
+						// Fill one block.
 						int r;
 						if ((uint8_t)word) {
 							for (r = 0; r < 4; ++r) {
@@ -1159,7 +1098,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 					} break;
 
 					case 0xE000: {
-						/* 0xE000 - transparent single block from codebook */
+						// Draw one codebook block. Color 0 is transparent.
 						const uint8_t * cb = codebook + ((uint32_t)(word & 0xFFFu) << 4);
 						int r;
 
@@ -1186,7 +1125,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 				}
 
 			} else {
-				/* high bit clear - opaque single block from codebook */
+				// Draw one codebook block.
 				const uint8_t * cb = codebook + ((uint32_t)*src << 4);
 				int r;
 
@@ -1205,7 +1144,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 				blocks += 1;
 			}
 
-			/* macro-row wrap */
+			// Continue in the next row of blocks.
 			if (blocks % blocksperrow == 0u) {
 				dst = row_base + 4u * bufwidth;
 				row_base = dst;
@@ -1244,7 +1183,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 						switch (op) {
 
 						case 0xB000: {
-						/* 0xB000 - solid color fill, count in bits 8-11 */
+						// Fill up to 15 blocks with one color.
 						uint32_t count = ((uint32_t)word >> 8) & 0xFu;
 						int r;
 
@@ -1267,7 +1206,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 
 
 						case 0xA000: {
-						/* 0xA000 - read a second word, select sub-mode */
+						// Draw count blocks. The next word says what to draw.
 						int16_t word2 = (int16_t)src[1];
 						src += 1;
 						uint32_t count = word & 0xFFFu;
@@ -1279,7 +1218,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 							if (sub != 0x8000) {
 
 								if (sub == 0xC000) {
-									/* opaque codebook run, masked index */
+									// One codebook block.
 									const uint8_t * cb = codebook + ((uint32_t)(word2 & 0xFFF) << 4);
 
 									for (r = 0; r < 4; ++r) {
@@ -1303,7 +1242,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 								}
 
 							} else {
-								/* solid color run, color = low byte of word2 */
+								// One color.
 								uint32_t n = 4u * count;
 
 								for (r = 0; r < 4; ++r) {
@@ -1322,7 +1261,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 							}
 
 						} else {
-							/* opaque codebook run */
+							// One codebook block.
 							const uint8_t * cb = codebook + ((uint32_t)*src << 4);
 
 							for (r = 0; r < 4; ++r) {
@@ -1350,7 +1289,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 
 					} else {
 
-						/* 0xC000 - paired solid colors, two blocks per stream word */
+						// Fill count blocks. Each of the next words has the colors of two blocks.
 						uint32_t count = word & 0xFFFu;
 						int r;
 
@@ -1396,7 +1335,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 					switch (op) {
 
 					case 0xF000: {
-						/* 0xF000 - solid single block, color = low byte */
+						// Fill one block.
 						int r;
 
 						for (r = 0; r < 4; ++r) {
@@ -1415,7 +1354,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 					} break;
 
 					case 0xE000: {
-						/* 0xE000 - opaque single block from codebook */
+						// Draw one codebook block.
 						const uint8_t * cb = codebook + ((uint32_t)(word & 0xFFFu) << 4);
 						int r;
 
@@ -1438,7 +1377,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 				}
 
 			} else {
-				/* high bit clear - opaque single block from codebook */
+				// Draw one codebook block.
 				const uint8_t * cb = codebook + ((uint32_t)*src << 4);
 				int r;
 
@@ -1457,7 +1396,7 @@ void __cdecl UnVQ2_C0_4x4_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 				blocks += 1;
 			}
 
-			/* macro-row wrap */
+			// Continue in the next row of blocks.
 			if (blocks % blocksperrow == 0u) {
 				dst = row_base + 4u * bufwidth;
 				row_base = dst;
@@ -1496,7 +1435,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 						switch (op) {
 
 						case 0xB000: {
-							/* 0xB000 - solid color fill, count in bits 8-11 */
+							// Fill up to 15 blocks with one color.
 							uint32_t count = ((uint32_t)word >> 8) & 0xFu;
 							int r;
 
@@ -1520,7 +1459,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 						} break;
 
 						case 0xA000: {
-							/* 0xA000 - read a second word, select sub-mode */
+							// Draw count blocks. The next word says what to draw.
 							uint16_t word2 = src[1];
 							src += 1;
 							uint32_t count = word & 0xFFFu;
@@ -1532,7 +1471,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 								switch (sub) {
 
 								case 0xC000: {
-									/* transparent codebook run */
+									// One codebook block. Color 0 is transparent.
 									const uint8_t * cb = codebook + ((uint32_t)(word2 & 0xFFFu) << 4);
 
 									for (r = 0; r < 2; ++r) {
@@ -1560,7 +1499,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 								} break;
 
 								case 0x8000: {
-									/* solid color run, color = low byte of word2 */
+									// One color.
 									if ((uint8_t)word2) {
 										uint32_t n = 2u * count;
 
@@ -1583,7 +1522,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 								}
 
 							} else {
-								/* opaque codebook run */
+								// One codebook block.
 								const uint8_t * cb = codebook + ((uint32_t)word2 << 4);
 
 								for (r = 0; r < 2; ++r) {
@@ -1610,7 +1549,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 						}
 
 					} else {
-						/* 0xC000 - paired solid colors, two blocks per stream word */
+						// Fill count blocks. Each of the next words has the colors of two blocks.
 						uint32_t count = word & 0xFFFu;
 						int r;
 						src += 1;
@@ -1659,7 +1598,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 					switch (op) {
 
 					case 0xF000: {
-						/* 0xF000 - solid single block, color = low byte */
+						// Fill one block.
 						uint32_t r;
 						if ((uint8_t)word) {
 							for (r = 0; r < 2; ++r) {
@@ -1678,7 +1617,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 					} break;
 
 					case 0xE000: {
-						/* 0xE000 - transparent single block from codebook */
+						// Draw one codebook block. Color 0 is transparent.
 						const uint8_t * cb = codebook + ((uint32_t)(word & 0xFFFu) << 4);
 						int r;
 
@@ -1705,7 +1644,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 				}
 
 			} else {
-				/* high bit clear - opaque single block from codebook */
+				// Draw one codebook block.
 				const uint8_t * cb = codebook + ((uint32_t)*src << 4);
 				int r;
 
@@ -1725,7 +1664,7 @@ void __cdecl UnVQ2_C0_4x4_TRANS_HALF(uint8_t * codebook, uint8_t * pointers, uin
 				blocks += 1;
 			}
 
-			/* macro-row wrap */
+			// Continue in the next row of blocks.
 			if (blocks % blocksperrow == 0u) {
 				dst = row_base + 2u * bufwidth;
 				row_base = dst;
@@ -1764,7 +1703,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 						switch (op) {
 
 						case 0xB000: {
-							/* 0xB000 - solid color fill, count in bits 8-11 */
+							// Fill up to 15 blocks with one color.
 							uint32_t count = ((uint32_t)word >> 8) & 0xFu;
 							int r;
 
@@ -1788,7 +1727,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 						} break;
 
 						case 0xA000: {
-							/* 0xA000 - read a second word, select sub-mode */
+							// Draw count blocks. The next word says what to draw.
 							src += 1;
 							uint16_t word2 = *src;
 							uint32_t count = word & 0xFFFu;
@@ -1800,7 +1739,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 								switch (sub) {
 
 								case 0xC000: {
-									/* transparent codebook run */
+									// One codebook block. Color 0 is transparent.
 									const uint8_t * cb = codebook + ((uint32_t)(word2 & 0xFFFu) << 3);
 
 									for (r = 0; r < 2; ++r) {
@@ -1828,7 +1767,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 								} break;
 
 								case 0x8000: {
-									/* solid color run, color = low byte of word2 */
+									// One color.
 									if ((uint8_t)word2) {
 										uint32_t n = 4u * count;
 
@@ -1851,7 +1790,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 								}
 
 							} else {
-								/* opaque codebook run */
+								// One codebook block.
 								const uint8_t * cb = codebook + ((uint32_t)word2 << 3);
 
 								for (r = 0; r < 2; ++r) {
@@ -1877,7 +1816,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 						}
 
 					} else {
-						/* 0xC000 - paired solid colors, two blocks per stream word */
+						// Fill count blocks. Each of the next words has the colors of two blocks.
 						uint32_t count = word & 0xFFFu;
 						int r;
 						src += 1;
@@ -1928,7 +1867,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 					switch (op) {
 
 					case 0xF000: {
-						/* 0xF000 - solid single block, color = low byte */
+						// Fill one block.
 						int r;
 						if ((uint8_t)word) {
 							for (r = 0; r < 2; ++r) {
@@ -1947,7 +1886,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 					} break;
 
 					case 0xE000: {
-						/* 0xE000 - transparent single block from codebook */
+						// Draw one codebook block. Color 0 is transparent.
 						const uint8_t * cb = codebook + ((uint32_t)(word & 0xFFFu) << 3);
 						int r;
 
@@ -1974,7 +1913,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 				}
 
 			} else {
-				/* high bit clear - opaque single block from codebook */
+				// Draw one codebook block.
 				const uint8_t * cb = codebook + ((uint32_t)*src << 3);
 				int r;
 
@@ -1993,7 +1932,7 @@ void __cdecl UnVQ2_C0_4x2_TRANS(uint8_t * codebook, uint8_t * pointers, uint8_t 
 				blocks += 1;
 			}
 
-			/* macro-row wrap */
+			// Continue in the next row of blocks.
 			if (blocks % blocksperrow == 0u) {
 				dst = row_base + 2u * bufwidth;
 				row_base = dst;
@@ -2032,7 +1971,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 						switch (op) {
 
 						case 0xB000: {
-						/* 0xB000 - solid color fill, count in bits 8-11 */
+						// Fill up to 15 blocks with one color.
 						uint32_t count = ((uint32_t)word >> 8) & 0xFu;
 						int r;
 
@@ -2055,7 +1994,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 
 
 						case 0xA000: {
-						/* 0xA000 - read a second word, select sub-mode */
+						// Draw count blocks. The next word says what to draw.
 						int16_t word2 = (int16_t)src[1];
 						src += 1;
 						uint32_t count = word & 0xFFFu;
@@ -2067,7 +2006,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 							if (sub != 0x8000) {
 
 								if (sub == 0xC000) {
-									/* opaque codebook run, masked index */
+									// One codebook block.
 									const uint8_t * cb = codebook + ((uint32_t)(word2 & 0xFFF) << 3);
 
 									for (r = 0; r < 2; ++r) {
@@ -2091,7 +2030,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 								}
 
 							} else {
-								/* solid color run, color = low byte of word2 */
+								// One color.
 								uint32_t n = 4u * count;
 
 								for (r = 0; r < 2; ++r) {
@@ -2110,7 +2049,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 							}
 
 						} else {
-							/* opaque codebook run */
+							// One codebook block.
 							const uint8_t * cb = codebook + ((uint32_t)*src << 3);
 
 							for (r = 0; r < 2; ++r) {
@@ -2138,7 +2077,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 
 					} else {
 
-						/* 0xC000 - paired solid colors, two blocks per stream word */
+						// Fill count blocks. Each of the next words has the colors of two blocks.
 						uint32_t count = word & 0xFFFu;
 						int r;
 
@@ -2184,7 +2123,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 					switch (op) {
 
 					case 0xF000: {
-						/* 0xF000 - solid single block, color = low byte */
+						// Fill one block.
 						int r;
 
 						for (r = 0; r < 2; ++r) {
@@ -2203,7 +2142,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 					} break;
 
 					case 0xE000: {
-						/* 0xE000 - opaque single block from codebook */
+						// Draw one codebook block.
 						const uint8_t * cb = codebook + ((uint32_t)(word & 0xFFFu) << 3);
 						int r;
 
@@ -2226,7 +2165,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 				}
 
 			} else {
-				/* high bit clear - opaque single block from codebook */
+				// Draw one codebook block.
 				const uint8_t * cb = codebook + ((uint32_t)*src << 3);
 				int r;
 
@@ -2245,7 +2184,7 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 				blocks += 1;
 			}
 
-			/* macro-row wrap */
+			// Continue in the next row of blocks.
 			if (blocks % blocksperrow == 0u) {
 				dst = row_base + 2u * bufwidth;
 				row_base = dst;
@@ -2257,6 +2196,5 @@ void __cdecl UnVQ2_C0_4x2_KEY(uint8_t * codebook, uint8_t * pointers, uint8_t * 
 		}
 	}
 }
-
 
 

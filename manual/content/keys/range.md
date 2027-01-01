@@ -1,4 +1,4 @@
 ---
 key: Range
-summary: How far the weapon may be fired, in cells, or how far from the view a sound is still heard.
+summary: How far a weapon can fire, or how far away a sound can be heard.
 ---

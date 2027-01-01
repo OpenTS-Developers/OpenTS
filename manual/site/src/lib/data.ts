@@ -147,6 +147,14 @@ export function enumForValueType(valueType: string): EnumRecord | undefined {
 export function enumForParameterType(parameterType: string): EnumRecord | undefined {
 	return [...allEnums().values()].find((record) => record.bindings.scripting_parameter_types.includes(parameterType));
 }
+
+/** The parameter's type in words, or an empty string when its name already says it. */
+export function parameterTypeNote(parameter: TriggerParameter): string {
+	const type = parameter.type === 'floating-point' ? 'float' : parameter.type.replaceAll('-', ' ');
+	const words = type.split(' ');
+	return parameter.name.toLowerCase().split(' ').every((word) => words.includes(word)) ? '' : type;
+}
+
 export interface TombstoneRecord {
 	type: LifecycleEntityType;
 	id: string;
@@ -348,6 +356,7 @@ export interface TriggerParameter {
 
 interface RawTriggerRecord {
 	id: string;
+	engine_id?: string;
 	index: number;
 	editor_name?: string | null;
 	editor_description?: string | null;
@@ -423,11 +432,21 @@ export function tombstoneFor(reference: EntityReference): TombstoneRecord | unde
 	return tombstones().find((record) => record.type === reference.type && record.id === reference.id);
 }
 
+/** Old and new ids of merged systems, the same as MERGED_SYSTEMS in tools/versioning.py. */
+export const MERGED_SYSTEMS: Readonly<Record<string, string>> = { 'route-search': 'movement-and-terrain', 'ai-team-execution': 'ai-team-production', 'multiplayer-movies': 'starting-forces', 'diplomacy': 'chat', 'shared-control': 'chat', 'multiplayer-score-screen': 'leaving-a-match', 'out-of-sync-recovery': 'reconnect-dialog' };
+
+/** The scope of a key reference. A released change record may name one that was merged since. */
+function publishedScope(reference: EntityReference): string | undefined {
+	const scopes = allKeys().get(reference.id)?.scopes ?? [];
+	return scopes.some((scope) => scope.route_id === reference.scope) ? reference.scope : undefined;
+}
+
 export function entityHref(reference: EntityReference): string | undefined {
 	if (reference.type === 'key') {
 		const key = allKeys().get(reference.id);
 		if (key) {
-			const fragment = reference.scope ? `#scope-${reference.scope}` : '';
+			const scope = publishedScope(reference);
+			const fragment = scope && key.scopes.length > 1 ? `#scope-${scope}` : '';
 			return `/keys/${key.route_id}/${fragment}`;
 		}
 	} else if (reference.type === 'format') {
@@ -438,7 +457,7 @@ export function entityHref(reference: EntityReference): string | undefined {
 		const record = allEnums().get(reference.id);
 		if (record) return `/reference/enums/${record.slug}/`;
 	} else if (reference.type === 'system') {
-		return `/systems/${reference.id}/`;
+		return `/systems/${MERGED_SYSTEMS[reference.id] ?? reference.id}/`;
 	} else if (reference.type === 'guide') {
 		return `/guides/${reference.id}/`;
 	} else if (reference.type === 'using') {
@@ -460,7 +479,8 @@ export function requireEntityHref(reference: EntityReference, context: string): 
 
 export function entityLabel(reference: EntityReference): string {
 	if (reference.type === 'key') {
-		return reference.scope ? `${reference.id} [${reference.scope}]` : reference.id;
+		const scope = publishedScope(reference);
+		return scope ? `${reference.id} [${scope}]` : reference.id;
 	}
 	if (reference.type === 'format') return formatLabel(reference.id) ?? reference.id;
 	if (reference.type === 'command') return commandLabel(reference.id);

@@ -1,24 +1,14 @@
 ---
 key: Powered
-summary: Whether the structure stops working while its house cannot meet its drain.
-see_also: ["system:power"]
+summary: Whether the building needs power for its weapons and some other functions.
+section: power#buildings-that-need-power
 when_omitted:
   kind: value
   value: "no"
 ---
 
-While its house is short of power, a structure stops firing if its type is both `Powered=yes` and has a negative [`Power=`](/keys/power/#scope-buildingtype). If its type also keeps the default [`TogglePower=yes`](/keys/togglepower/), the structure goes out of service as well. Its spotlight and laser fence go down, its cloak field shrinks away, and its powered animations pause. Setting only one of the two keys spares the structure from these shutdowns.
+`Powered=yes` normally only has an effect during low power if the building also has a negative [`Power`](/keys/power/#scope-buildingtype). There are two exceptions: a building that [produces cash](/systems/produce-cash/) stops, and a [cloak generator](/systems/cloaking/) normally can't start its field.
 
-Other effects of a shortfall, such as the loss of radar and the pause in superweapon charging, do not read `Powered=`. [What low power costs](/systems/power/#what-low-power-costs) lists each effect and the keys it reads.
+It also lets the player [switch off](/systems/power/#switching-buildings-off) a building that uses no power. The trigger action [Turn off building](/mapping/actions/taction-turn-off-attached/) needs one of the two as well: `Powered=yes` or a negative `Power`.
 
-```ini title="rules.ini"
-[MYOBELISK] ; example laser defense that goes dark at low power
-Power=-150
-Powered=yes
-```
-
-Three effects of `Powered=yes` need no drain:
-
-- The structure can be switched off. The power cursor and the [Turn off building](/mapping/actions/taction-turn-off-attached/) trigger action accept a structure that either drains power or is `Powered=yes`. The power cursor also requires [`TogglePower=yes`](/keys/togglepower/).
-- A structure that [produces cash](/systems/produce-cash/#power) pauses its income while its house is short of power or while it is switched off.
-- A [`CloakGenerator=yes`](/keys/cloakgenerator/) structure waits for its house to have full power before it rebuilds its field. At `Powered=no` it rebuilds the field during a shortfall.
+On an [upgrade](/keys/powersupbuilding/), `Powered` has no effect. To stop the weapon of an upgrade during low power, set `Powered=yes` and a negative `Power` on the building that it is placed on.

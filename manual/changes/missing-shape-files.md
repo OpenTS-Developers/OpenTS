@@ -1,5 +1,5 @@
 ---
-title: Leave out artwork whose shape file is missing
+title: Fix crashes when an SHP file is missing
 category: fix
 release: 0.3.0
 targets:
@@ -19,18 +19,18 @@ credit:
 - ZivDero
 ---
 
-A shape file that cannot be found no longer crashes the game when it is drawn or measured. Nothing is drawn in its place, and the game keeps running. These missing files used to crash the game:
+If an SHP file is missing, the picture is now invisible and the game goes on. These missing files crashed the game before:
 
-- The image of a non-voxel unit with `Turret=yes`.
-- A terrain object's image, when the object was destroyed or, for a Tiberium-spawning tree, when its animation ended. A terrain object without an image is now removed at its first animation step after it starts to crumble.
-- A structure's image, when the structure was drawn under fog of war.
-- The animation that a Tiberium overlay's `CellAnim=` names, when the radar colored the cell.
-- The theater's `VEINHOLE` file.
-- The side's sidebar backdrop, tab, power bar or radar files, or `SIDEBAR.PAL`. If any one of `SIDE1.SHP`, `SIDE2.SHP` and `SIDE3.SHP` is missing, all three are taken from `SIDEGDI1.SHP` to `SIDEGDI3.SHP`.
-- A map selection or World Domination Tour animation, or a score screen picture or font.
-- The theater's `SLOP01Z` to `SLOP04Z` files. Without them, overlays on slopes are depth sorted as if the ground were flat.
-- `C_SHADOW.SHP`. Without it, cell shadows are not drawn.
+- The SHP of a unit with `Turret=yes` that isn't a voxel.
+- The SHP of a terrain object, when it was destroyed, or when the animation of a Tiberium tree ended. A terrain object without an SHP is now removed as soon as it starts to crumble.
+- The SHP of a building, when it was under the fog of war.
+- The animation in the `CellAnim` of a Tiberium overlay, when the radar showed the cell.
+- The `VEINHOLE` file of the theater.
+- The files of the [sidebar](/systems/sidebar/#sidebar-artwork) for the background, tabs, power bar and radar, or `SIDEBAR.PAL`. If `SIDE1.SHP`, `SIDE2.SHP` or `SIDE3.SHP` is missing, `SIDEGDI1.SHP` to `SIDEGDI3.SHP` are now used for all three.
+- An animation of the map selection or the World Domination Tour, or a picture or font of the score screen.
+- `SLOP01Z` to `SLOP04Z` of the theater. Without them, overlays on slopes are sorted as if the ground were flat.
+- `C_SHADOW.SHP`. Without it, [cliffs cast no shadow](/systems/theaters/#cliff-shadows).
 
-A cameo file that cannot be found after a saved game is loaded now shows `XXICON.SHP`, as it does in a new game. Before, the cameo was blank, and a selected factory producing that object crashed the game when the player had infiltrated it with a spy or was observing.
+If the file of a cameo is missing after a saved game is loaded, `XXICON.SHP` is now shown, as in a new game. Before, the cameo was empty. If the player was an observer or had a spy in the factory, selecting this factory while it produced the unit crashed the game.
 
-If the dropship loadout screen's art is missing, the screen is skipped and no units are loaded into the dropships.
+If artwork for the [dropship loadout](/systems/mission-settings/#dropship-loadout) is missing, the screen is skipped and the dropships stay empty.

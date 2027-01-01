@@ -11,5 +11,4 @@
 
 #include "wwfile.h"
 
-// The pixels are the 16 bit 565 the surfaces hold, and the stride is in bytes.
 bool Write_PNG_File(FileClass & file, int width, int height, int stride, unsigned short const * pixels);

@@ -14,7 +14,6 @@
 
 namespace
 {
-
 struct UIKeyMapping
 {
 	int VirtualKey;
@@ -105,6 +104,7 @@ void Build(void)
 
 	for (int code = 0; code < 256; code++) {
 		int key = (int)_Identifiers[code];
+		// VK_SHIFT and VK_LSHIFT have the same identifier. Keep the first one.
 		if (key != Rml::Input::KI_UNKNOWN && key < 256 && _VirtualKeys[key] == 0) {
 			_VirtualKeys[key] = code;
 		}
@@ -140,6 +140,10 @@ int UI_Virtual_Key(Rml::Input::KeyIdentifier key)
 }
 
 
+/// <summary>
+/// Returns the number that KEYBOARD.INI uses for a key, or 0 for an unknown key and for Shift, Ctrl
+/// and Alt themselves.
+/// </summary>
 int UI_Key_Number(Rml::Input::KeyIdentifier key, bool shift, bool ctrl, bool alt)
 {
 	switch (key) {

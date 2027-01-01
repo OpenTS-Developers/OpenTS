@@ -25,13 +25,8 @@ DynamicVectorClass<WarheadTypeClass *> Warheads;
 
 
 /// <summary>
-/// Converts a warhead name into a warhead type.
-/// This routine is used when the rules are read in and a warhead is referred to by name.
-/// A name that has not been encountered before will have a warhead type object created
-/// for it, so an unknown name is not treated as an error.
+/// Creates the warhead if it doesn't exist. WarheadTypeClass::From_Name returns NULL instead.
 /// </summary>
-/// <returns>Returns with the warhead type that matches the name. Otherwise, WARHEAD_NONE
-/// is returned.</returns>
 WarheadType Warhead_From_Name(char const * name)
 {
 	if (name != NULL && stricmp(name, "<none>") != 0 && stricmp(name, "none") != 0) {
@@ -48,12 +43,6 @@ WarheadType Warhead_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the name of the specified warhead.
-/// This routine is used when a warhead must be written back out to an INI file or
-/// displayed, since the rules refer to warheads by name rather than by index.
-/// </summary>
-/// <returns>Returns with a pointer to the warhead's name. Otherwise, NULL is returned.</returns>
 char const * Warhead_Name(WarheadType warhead)
 {
 	if (warhead == WARHEAD_NONE || (unsigned)warhead >= (unsigned)Warheads.Count()) return(NULL);

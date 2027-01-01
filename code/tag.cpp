@@ -29,13 +29,6 @@
 DynamicVectorClass<TagClass *> Tags;
 
 
-/// <summary>
-/// Creates a tag from the specified tag type.
-/// The new tag joins the global tag list and builds a trigger for every trigger type
-/// that its tag type names, so it is ready to spring the moment it is attached to
-/// something.
-/// </summary>
-/// <param name="type">The tag type that this tag is built from.</param>
 TagClass::TagClass(TagTypeClass *type) :
 	BASECLASS(),
 	Class(type),
@@ -55,6 +48,7 @@ TagClass::TagClass(TagTypeClass *type) :
 
 			TriggerClass *trigger = new TriggerClass(tt);
 
+			// This reverses the order of the triggers.
 			trigger->LinkedTo = Trigger;
 			Trigger = trigger;
 
@@ -64,16 +58,11 @@ TagClass::TagClass(TagTypeClass *type) :
 }
 
 
-/// <summary>
-/// Destroys this tag and severs everything that pointed at it.
-/// The triggers hanging off this tag are queued for destruction, the tag is pulled from
-/// the global tag list, and if it was one of the allow-win tags then its house is given
-/// back the victory it was holding up.
-/// </summary>
 TagClass::~TagClass(void)
 {
 	Detach_This_From_All(this, true);
 
+	// LogicClass::AI could be in its loop over LogicTags. Adjust its index.
 	if (GameActive && ScenarioActive &&
 		Class != NULL && (Class->Attaches_To() & ATTACH_GENERAL) != 0) {
 		if (LogicTriggerID >= LogicTags.ID(this)) {
@@ -84,6 +73,7 @@ TagClass::~TagClass(void)
 		}
 	}
 
+	// The same for MapTags and FootClass.
 	if (GameActive && ScenarioActive &&
 		Class != NULL && (Class->Attaches_To() & ATTACH_MAP) != 0) {
 		if (MapTriggerID >= MapTags.ID(this)) {
@@ -94,6 +84,8 @@ TagClass::~TagClass(void)
 		}
 	}
 
+	// TACTION_ALLOWWIN has no function of its own. The house can win when all tags with this action
+	// are gone.
 	if (GameActive && ScenarioActive &&
 		Trigger != NULL && Trigger->Class != NULL && Trigger->Class->House != NULL && Class->Is_Allow_Win()) {
 		HouseClass *hptr = Trigger->Class->House;
@@ -101,7 +93,6 @@ TagClass::~TagClass(void)
 		if (hptr->Blockage) hptr->Blockage--;
 		hptr->BorrowedTime = TICKS_PER_SECOND*4;
 	}
-	//////////////////////////////////////////////////
 
 	TriggerClass *trigger = Trigger;
 	while (trigger != NULL) {
@@ -119,11 +110,6 @@ TagClass::~TagClass(void)
 }
 
 
-/// <summary>
-/// Condemns this tag to destruction.
-/// The tag is not deleted on the spot; it is queued so that it goes away at a point in
-/// the game logic where nothing is still walking the tag list.
-/// </summary>
 void TagClass::Mark_To_Delete(void)
 {
 	IsToDie = true;
@@ -131,10 +117,6 @@ void TagClass::Mark_To_Delete(void)
 }
 
 
-/// <summary>
-/// Has this tag been condemned?
-/// </summary>
-/// <returns>bool; Is this tag waiting to be destroyed?</returns>
 bool TagClass::Is_Marked_To_Delete(void) const
 {
 	return(IsToDie);
@@ -142,13 +124,8 @@ bool TagClass::Is_Marked_To_Delete(void) const
 
 
 /// <summary>
-/// Fetches the tag of the specified type, creating one if need be.
-/// Use this routine when something needs a tag of a given type and does not care whether
-/// the scenario has already brought one into existence.
+/// Returns an existing tag of the type, even if it is already attached to something else.
 /// </summary>
-/// <param name="type">The tag type that the tag should be built from.</param>
-/// <returns>Returns with a pointer to the tag of that type. It is created if none
-/// existed.</returns>
 TagClass * Find_Or_Make(TagTypeClass *type)
 {
 	for (int index = 0; index < Tags.Count(); index++) {
@@ -162,63 +139,36 @@ TagClass * Find_Or_Make(TagTypeClass *type)
 }
 
 
-/// <summary>
-/// Fetches the map cell that this tag rides on.
-/// </summary>
-/// <returns>Returns with the cell the tag is attached to. CELL_NONE means it is not on
-/// the map.</returns>
 Cell TagClass::Get_Position(void) const
 {
 	return(CellID);
 }
 
 
-/// <summary>
-/// Is this tag watching for a vertical line crossing?
-/// </summary>
-/// <returns>bool; Was the tag type declared as a vertical crossing tag?</returns>
 bool TagClass::Is_Cross_Vertical(void) const
 {
 	return(Class->Is_Cross_Vertical());
 }
 
 
-/// <summary>
-/// Is this tag watching for a horizontal line crossing?
-/// </summary>
-/// <returns>bool; Was the tag type declared as a horizontal crossing tag?</returns>
 bool TagClass::Is_Cross_Horizontal(void) const
 {
 	return(Class->Is_Cross_Horizontal());
 }
 
 
-/// <summary>
-/// Is this tag watching for something entering its zone?
-/// </summary>
-/// <returns>bool; Was the tag type declared as an enters-zone tag?</returns>
 bool TagClass::Is_Enters_Zone(void) const
 {
 	return(Class->Is_Enters_Zone());
 }
 
 
-/// <summary>
-/// Is this one of the tags that gates the player's victory?
-/// A house cannot declare victory while any of its allow-win tags is still waiting to
-/// be sprung.
-/// </summary>
-/// <returns>bool; Does this tag hold up its house from winning?</returns>
 bool TagClass::Is_Allow_Win(void) const
 {
 	return(Class->Is_Allow_Win());
 }
 
 
-/// <summary>
-/// Is the specified trigger hanging off this tag?
-/// </summary>
-/// <returns>bool; Is the trigger a member of this tag's chain?</returns>
 bool TagClass::Is_Trigger_Attached(TriggerClass *trigger) const
 {
 	TriggerClass * trigptr = Trigger;
@@ -232,27 +182,13 @@ bool TagClass::Is_Trigger_Attached(TriggerClass *trigger) const
 }
 
 
-/// <summary>
-/// Springs this tag in response to a game event.
-/// Every trigger hanging off this tag is offered the event and any that recognize it
-/// will fire their actions. The tag type's persistence decides what becomes of the tag
-/// afterwards -- it may detach itself from whatever it was riding on and queue itself
-/// for destruction, or it may stay behind to fire again.
-/// </summary>
-/// <param name="event">The event that has occurred.</param>
-/// <param name="object">The object the event happened to. This may be NULL.</param>
-/// <param name="cell">The cell the event happened at, or CELL_NONE if it was not cell
-/// based.</param>
-/// <param name="forced">Should the triggers fire without regard to their own event tests?</param>
-/// <param name="source">The object that caused the event, if there was one.</param>
-/// <returns>bool; Did any attached trigger fire?</returns>
-/// <remarks>A tag will refuse to spring while it is already in the middle of springing.</remarks>
 bool TagClass::Spring(TEventType event, ObjectClass * object, Cell cell, bool forced, TechnoClass *source)
 {
-	bool res = false; /// was handled
-	bool die = false; /// to delete
-	bool det = false; /// to detach
+	bool res = false;	// At least one trigger was sprung.
+	bool die = false;	// Delete the tag.
+	bool det = false;	// Remove the tag from the object and the cell.
 
+	// An action of this tag can cause another event for it.
 	if (IsCurrentlySprung) {
 		return(false);
 	}
@@ -273,6 +209,7 @@ bool TagClass::Spring(TEventType event, ObjectClass * object, Cell cell, bool fo
 					det = true;
 					break;
 
+				// Spring only when the last object or cell that has the tag gets the event.
 				case SEMIPERSISTENT:
 					if (AttachCount == 1) {
 						trigger->Spring(object, cell);
@@ -316,22 +253,12 @@ bool TagClass::Spring(TEventType event, ObjectClass * object, Cell cell, bool fo
 }
 
 
-/// <summary>
-/// Records the map cell that this tag rides on.
-/// </summary>
-/// <param name="cell">The cell the tag is attached to, or CELL_NONE if it rides on an
-/// object.</param>
 void TagClass::Set_Position(Cell cell)
 {
 	CellID = cell;
 }
 
 
-/// <summary>
-/// Destroys every tag in the game.
-/// This routine is called when a scenario is torn down so that no tag from the previous
-/// mission survives into the next one.
-/// </summary>
 void TagClass::Delete_All(void)
 {
 	while (Tags.Count() > 0) {
@@ -340,23 +267,14 @@ void TagClass::Delete_All(void)
 }
 
 
-/// <summary>
-/// Restarts this tag's elapsed time events tied to a global flag.
-/// </summary>
-/// <param name="global">The global flag that just changed.</param>
 void TagClass::Timer_Global_Reset(int global)
 {
-	// A tag outlives a destroyed trigger with no link to take its place.
 	if (Trigger != nullptr) {
 		Trigger->Reset_Global_Linked_Timed_Events(global);
 	}
 }
 
 
-/// <summary>
-/// Restarts this tag's elapsed time events tied to a local variable.
-/// </summary>
-/// <param name="local">The local variable that just changed.</param>
 void TagClass::Timer_Local_Reset(int local)
 {
 	if (Trigger != nullptr) {
@@ -365,10 +283,6 @@ void TagClass::Timer_Local_Reset(int local)
 }
 
 
-/// <summary>
-/// Adds a trigger to this tag's trigger chain.
-/// </summary>
-/// <param name="trigger">The trigger to attach to this tag.</param>
 void TagClass::Link(TriggerClass *trigger)
 {
 	trigger->LinkedTo = Trigger;
@@ -376,12 +290,6 @@ void TagClass::Link(TriggerClass *trigger)
 }
 
 
-/// <summary>
-/// Removes a trigger from this tag's trigger chain.
-/// The trigger itself is left intact -- only its membership in this tag is severed.
-/// </summary>
-/// <param name="trigger">The trigger to detach from this tag.</param>
-/// <returns>bool; Was the trigger found and unlinked?</returns>
 bool TagClass::Unlink(TriggerClass *trigger)
 {
 	if (trigger != NULL) {
@@ -402,14 +310,6 @@ bool TagClass::Unlink(TriggerClass *trigger)
 }
 
 
-/// <summary>
-/// Removes all references to the object specified.
-/// This routine is called when an object is leaving the game. Should the tag lose the
-/// tag type it was built from, it marks itself to die as well, since a tag with no type
-/// has nothing left to do.
-/// </summary>
-/// <param name="target">The object that is going away.</param>
-/// <param name="all">Is the target disappearing for good rather than merely hiding?</param>
 void TagClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -434,18 +334,11 @@ ClassID TagClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Submits this tag's state to the game CRC.
-/// This routine is used by the network sync check to prove that every machine agrees
-/// about the tags currently in play.
-/// </summary>
-/// <param name="crc">The CRC engine to feed this tag's values into.</param>
 void TagClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 
 	crc(Class->HeapID);
-	// A trigger is never given an ID, so its type's heap position is hashed, or -1 for none.
 	crc(Trigger != NULL ? Trigger->Class->Fetch_Heap_ID() : -1);
 	crc(AttachCount);
 	crc(CellID.X);
@@ -455,10 +348,6 @@ void TagClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Lists the members this tag carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TagClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -472,14 +361,6 @@ void TagClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Determines if this tag may be handed over to another object.
-/// A tag is transferable if any of the triggers hanging off it was marked as such by
-/// its trigger type. Such a tag will be passed along to the new owner when an object
-/// is captured, and to the crew that survives a destroyed vehicle, rather than being
-/// lost with the object it started out on.
-/// </summary>
-/// <returns>bool; May this tag be handed over to another object?</returns>
 bool TagClass::Is_To_Inherit(void) const
 {
 	TriggerClass *trigger = Trigger;
@@ -493,12 +374,6 @@ bool TagClass::Is_To_Inherit(void) const
 }
 
 
-/// <summary>
-/// Restarts the elapsed time events tied to a global flag.
-/// This routine is called when a global flag changes value, so that every tag in the
-/// scenario gets a chance to restart the timers that were waiting on it.
-/// </summary>
-/// <param name="global">The global flag that just changed.</param>
 void TagClass::All_Timer_Global_Reset(int global)
 {
 	for (int index = 0; index < Tags.Count(); index++) {
@@ -507,12 +382,6 @@ void TagClass::All_Timer_Global_Reset(int global)
 }
 
 
-/// <summary>
-/// Restarts the elapsed time events tied to a local variable.
-/// This routine is called when a local variable changes value, so that every tag in the
-/// scenario gets a chance to restart the timers that were waiting on it.
-/// </summary>
-/// <param name="local">The local variable that just changed.</param>
 void TagClass::All_Timer_Local_Reset(int local)
 {
 	for (int index = 0; index < Tags.Count(); index++) {
@@ -521,12 +390,6 @@ void TagClass::All_Timer_Local_Reset(int local)
 }
 
 
-/// <summary>
-/// Is this the only tag built from its tag type?
-/// This routine is used when something needs to know whether the tag type it is looking
-/// at has been instantiated more than once during the scenario.
-/// </summary>
-/// <returns>bool; Is this the sole tag of its type?</returns>
 bool TagClass::Is_One_Of_A_Kind(void)
 {
 	for (int i = 0; i < Tags.Count(); i++) {

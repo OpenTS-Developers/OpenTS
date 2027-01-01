@@ -1,4 +1,4 @@
 ---
 key: DeploySound
-summary: The sound a structure makes as its build-up begins, and the sound played when the player orders a selection to deploy.
+summary: Sound when the construction animation of a building starts, or when the player deploys vehicles with the hotkey.
 ---

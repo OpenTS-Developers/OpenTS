@@ -335,7 +335,7 @@ class LifecycleEntityExpansionTests(unittest.TestCase):
                 entities={"command": {}})
             self.assertEqual(errors, [])
 
-            # A tombstone answers only for the entity itself, never for a scope of one.
+            # The targets of a released note can't be changed, so a removed key covers its scopes, too.
             (manual / "changes" / "old-behavior.md").write_text(
                 "---\n"
                 "title: Change the old key\n"
@@ -361,8 +361,7 @@ class LifecycleEntityExpansionTests(unittest.TestCase):
             versioning.validate_changes(
                 errors, manual, registry, {}, {}, {}, tombstones,
                 entities={"command": {}})
-            self.assertTrue(
-                any("unknown active entity" in error for error in errors))
+            self.assertEqual(errors, [])
 
     def test_command_deltas_ignore_provenance_and_require_lifecycle(self):
         base = {

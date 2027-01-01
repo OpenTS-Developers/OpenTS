@@ -18,6 +18,7 @@ MANUAL = ROOT / "manual"
 TOOLS = MANUAL / "tools"
 DATA = MANUAL / "data"
 SITE = MANUAL / "site"
+MANUAL_URL = "https://opents-developers.github.io/OpenTS"
 
 
 def _version_output(executable, argument="--version"):
@@ -180,19 +181,19 @@ def scaffold_key(identifier, scope=None):
     suffix = f"--{scope}" if scope else ""
     path = MANUAL / "content" / "keys" / f"{route}{suffix}.md"
     if scope:
-        # Reference tables read only unscoped summaries; a scoped overlay
-        # carries a label, which renders as its section heading.
+        # The label renders as the section heading of the scope.
         frontmatter = {
             "key": identifier,
             "scope": scope,
-            "label": f"TODO: Capitalized scope label for {identifier}",
+            "label": f"TODO: Name what {identifier} is set on, such as Animations",
+            "summary": f"TODO: Explain what {identifier} does there.",
         }
     else:
         frontmatter = {
             "key": identifier,
             "summary": f"TODO: Explain what {identifier} controls.",
         }
-    _write(path, frontmatter, f"TODO: Explain `{identifier}` with a practical example.")
+    _write(path, frontmatter, f"TODO: Write what only concerns `{identifier}`, or delete this line.")
 
 
 def scaffold_scripting(identifier):
@@ -299,7 +300,7 @@ def release_notes(version, tag=None):
     for path in sorted((MANUAL / "changes").glob("*.md")):
         data = validate_manual.frontmatter(path)
         if data.get("release") == version:
-            records.append(data)
+            records.append({**data, "id": path.stem})
     return _render_records(version, records)
 
 
@@ -340,7 +341,8 @@ def _tagged_release_notes(version, tag):
     except manage_engine.ManualCommandError as error:
         raise ValueError(str(error)) from error
 
-    full = _render_records(version, [record["data"] for record in records.values()])
+    full = _render_records(version, [
+        {**record["data"], "id": record_id} for record_id, record in records.items()])
     if previous is None:
         return full
 
@@ -363,8 +365,7 @@ def _tagged_release_notes(version, tag):
 
     if label is None:
         return f"{full}\n{updated_section}"
-    return (f"{updated_section}\n<details>\n<summary>All changes in {version}</summary>\n\n"
-            f"{full}\n</details>\n")
+    return f"{updated_section}\n{full}"
 
 
 def _render_records(version, records):
@@ -376,12 +377,17 @@ def _render_records(version, records):
         (row for row in records if row.get("breaking")),
         key=lambda row: row["title"])
     if breaking:
-        lines += ["### Breaking changes", ""]
+        lines += [
+            "### Breaking changes", "",
+            "Check these if you have a mod, maps or your own settings.", ""]
         for row in breaking:
-            lines.append(f"- {row['title']}")
+            lines.append(f"- [{row['title']}]({MANUAL_URL}/changes/{row['id']}/)")
+            # Links such as (/keys/dock/) only work on the site of the manual.
             lines.extend(
-                f"  - Migration: {step}" for step in row.get("migration", ()))
+                "  - " + step.replace("](/", f"]({MANUAL_URL}/")
+                for step in row.get("migration", ()))
         lines.append("")
+    lines += ["<details>", f"<summary>All changes ({len(records)})</summary>", ""]
     for category, heading in RELEASE_NOTE_SECTIONS:
         rows = sorted(
             (row for row in records if row.get("category") == category),
@@ -389,4 +395,4 @@ def _render_records(version, records):
         if not rows:
             continue
         lines += [f"### {heading}", "", *map(_note_line, rows), ""]
-    return "\n".join(lines).rstrip() + "\n"
+    return "\n".join([*lines, "</details>"]) + "\n"

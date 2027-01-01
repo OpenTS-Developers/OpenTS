@@ -1,5 +1,5 @@
 ---
-title: Filter a mixed selection by rank or health, and drop one unit from it
+title: Add hotkeys to filter the selection by rank or health, or remove one unit
 category: feature
 release: 0.2.0
 targets:
@@ -21,10 +21,10 @@ targets:
 credit: [ZivDero, hacklex, dkeeton]
 ---
 
-`VeterancyFilter` narrows a mixed selection to its highest rank; each further press selects the next lower rank from the selection it started with, returning to the highest after the lowest. `HealthFilter` does the same with the red, yellow and green health bands, most damaged first. `VeterancyFilterAddLower` and `HealthFilterAddLower` add the next rank or band to a filtered selection instead of replacing it. Neither filter works while a structure is being placed.
+[Veterancy Filter](/commands/veterancyfilter/) keeps only the units with the highest rank in the selection. Each further press selects the next lower rank instead, and after the lowest one the highest again. [Health Filter](/commands/healthfilter/) does the same with red, yellow and green health, starting with red. [Veterancy Filter (Add Lower)](/commands/veterancyfilteraddlower/) and [Health Filter (Add Lower)](/commands/healthfilteraddlower/) then add the next level to the selection instead of replacing it. These hotkeys don't work while the player is placing a building.
 
-`SelectOneLess` deselects the most recently selected unarmed object, such as a harvester. When every selected object is armed, it deselects the one selected first.
+[Select One Less](/commands/selectoneless/) removes one unit from the selection. Units whose primary weapon does no damage, such as harvesters and medics, are removed first, starting with the one that was selected last. The others follow in the order in which they were selected.
 
-None of the five has a default key. Bind them in the keyboard options or under `[Hotkey]` in `KEYBOARD.INI`.
+The five hotkeys have no default keys. Assign them on the [Keyboard screen](/formats/keyboard-ini/#keyboard-screen) or in the `[Hotkey]` section of `keyboard.ini`, as `VeterancyFilter`, `VeterancyFilterAddLower`, `HealthFilter`, `HealthFilterAddLower` and `SelectOneLess`.
 
-hacklex is credited for the Vinifera filters this follows and dkeeton for the ts-patches command that removes one unit.
+hacklex is credited for the Vinifera filters that this follows, and dkeeton for the ts-patches hotkey that removes one unit.

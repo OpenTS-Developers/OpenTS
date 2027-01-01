@@ -3,21 +3,19 @@ import sys
 import tempfile
 import unittest
 
-import yaml
-
-
 TOOLS = Path(__file__).resolve().parents[1]
 MANUAL = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
 import formats
+from io_utils import load_yaml
 import schema_validation
 
 
 class CurrentFormatCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.keys = yaml.safe_load(
+        cls.keys = load_yaml(
             (MANUAL / "data" / "ini-keys.yaml").read_text(encoding="utf-8"))
         cls.catalog = formats.load_formats()
 

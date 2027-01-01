@@ -26,52 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 6, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CellClass::Adjacent_Cell -- Determines the adjacent cell according to facing.             *
- *   CellClass::Adjust_Threat -- Allows adjustment of threat at cell level                     *
- *   CellClass::Can_Tiberium_Germinate -- Determines if Tiberium can begin growth in the cell. *
- *   CellClass::Can_Tiberium_Grow -- Determines if Tiberium can grow in this cell.             *
- *   CellClass::Can_Tiberium_Spread -- Determines if Tiberium can spread from this cell.       *
- *   CellClass::CellClass -- Constructor for cell objects.                                     *
- *   CellClass::Cell_Building -- Return with building at specified cell.                       *
- *   CellClass::Cell_Color   -- Determine what radar color to use for this cell.               *
- *   CellClass::Cell_Coord -- Returns the coordinate of this cell.                             *
- *   CellClass::Cell_Find_Object -- Returns ptr to RTTI type occupying cell                    *
- *   CellClass::Cell_Infantry -- Returns with pointer of first infantry unit.                  *
- *   CellClass::Cell_Object -- Returns with clickable object in cell.                          *
- *   CellClass::Cell_Techno -- Return with the unit/building at specified cell.                *
- *   CellClass::Cell_Terrain -- Determines terrain object in cell.                             *
- *   CellClass::Cell_Unit -- Returns with pointer to unit occupying cell.                      *
- *   CellClass::Cell_Vessel -- Returns with pointer to a vessel located in the cell.           *
- *   CellClass::Clear_Icon -- Calculates what the clear icon number should be.                 *
- *   CellClass::Closest_Free_Spot -- returns free spot closest to given coord                  *
- *   CellClass::Concrete_Calc -- Calculates the concrete icon to use for the cell.             *
- *   CellClass::Draw_It -- Draws the cell imagery at the location specified.                   *
- *   CellClass::Flag_Place -- Places a house flag down on the cell.                            *
- *   CellClass::Flag_Remove -- Removes the house flag from the cell.                           *
- *   CellClass::Goodie_Check -- Performs crate discovery logic.                                *
- *   CellClass::Grow_Tiberium -- Grows the tiberium in the cell.                               *
- *   CellClass::Incoming -- Causes objects in cell to "run for cover".                         *
- *   CellClass::Is_Bridge_Here -- Checks to see if this is a bridge occupied cell.             *
- *   CellClass::Is_Clear_To_Build -- Determines if cell can be built upon.                     *
- *   CellClass::Is_Clear_To_Move -- Determines if the cell is generally clear for travel       *
- *   CellClass::Occupy_Down -- Flag occupation of specified cell.                              *
- *   CellClass::Occupy_Up -- Removes occupation flag from the specified cell.                  *
- *   CellClass::Overlap_Down -- This routine is used to mark a cell as being spilled over (over*
- *   CellClass::Overlap_Unit -- Marks cell as being overlapped by unit.                        *
- *   CellClass::Overlap_Up -- Removes overlap flag for the cell.                               *
- *   CellClass::Read -- Reads a particular cell value from a save game file.                   *
- *   CellClass::Recalc_Attributes -- Recalculates the ground type attributes for the cell.     *
- *   CellClass::Redraw_Objects -- Redraws all objects overlapping this cell.                   *
- *   CellClass::Reduce_Tiberium -- Reduces the tiberium in the cell by the amount specified.   *
- *   CellClass::Reduce_Wall -- Damages a wall, if damage is high enough.                       *
- *   CellClass::Reserve_Cell -- Marks a cell as being occupied by the specified unit ID.       *
- *   CellClass::Shimmer -- Causes all objects in the cell to shimmer.                          *
- *   CellClass::Spot_Index -- returns cell sub-coord index for given COORDINATE                *
- *   CellClass::Spread_Tiberium -- Spread Tiberium from this cell to an adjacent cell.         *
- *   CellClass::Tiberium_Adjust -- Adjust the look of the Tiberium for smooth.                 *
- *   CellClass::Wall_Update -- Updates the imagery for wall objects in cell.                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -99,6 +53,7 @@
 #include "draw.h"
 #include "dsurface.h"
 #include "fog.h"
+#include "foot.h"
 #include "globals.h"
 #include "houstype.h"
 #include "incdec.h"
@@ -147,18 +102,12 @@
 static OverlayType Tiberium_Overlay_Here(CellClass const & cell, TiberiumClass const & tiberium);
 
 
-/// <summary>
-/// Fetches the ground height at a point within this cell.
-/// A ramp cell slopes across its own width, so a single height for the whole cell will not
-/// serve. Use this routine whenever something must be made to sit on the ground exactly.
-/// </summary>
-/// <param name="point">The position within the cell to sample.</param>
-/// <returns>Returns with the height of the ground at that position, in leptons.</returns>
 LEPTON CellClass::Get_Height(Point2D const & point) const
 {
 	static double _level_height = LEVEL_LEPTON_H;
 	static double _level_slope = _level_height / CELL_LEPTON_W;
 
+	// One entry per RampType.
 	static struct {
 		double XChange;
 		double YChange;
@@ -211,11 +160,6 @@ LEPTON CellClass::Get_Height(Point2D const & point) const
 }
 
 
-/// <summary>
-/// Destroys the cell object.
-/// This routine throws away the list of objects fogged over this cell and gives up the cell's
-/// claim on the shared drawer it was using.
-/// </summary>
 CellClass::~CellClass(void)
 {
 	if (FoggedObjects) {
@@ -326,13 +270,8 @@ CellClass::CellClass(void) :
 
 
 /// <summary>
-/// Fetches the color this cell shows on the map preview.
-/// This routine is used when building the small preview image that is stored with a map. A
-/// visible building shows in its owner's color, a bridge in the bridge color, and everything
-/// else in the colors of the terrain tile itself.
+/// Returns two 16-bit pixels, with the low color of the tile in the upper half.
 /// </summary>
-/// <param name="terrainonly">Should buildings be ignored so that only the terrain shows?</param>
-/// <returns>Returns with the pair of preview pixels for this cell, packed into one value.</returns>
 int CellClass::Preview_Cell_Color(unsigned char & unknown, bool terrainonly) const
 {
 	unknown = 0;
@@ -399,18 +338,12 @@ int CellClass::Preview_Cell_Color(unsigned char & unknown, bool terrainonly) con
  *=============================================================================================*/
 void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 {
-	/*
-	 * A terrain object (tree, etc.) overrides the cell color with its own radar color.
-	 */
 	TerrainClass * tptr = Cell_Terrain();
 	if (tptr != NULL) {
 		highcolor = lowcolor = tptr->Class->RadarColor;
 		return;
 	}
 
-	/*
-	 * Cells covered by a (high) bridge use the bridge overlay radar color.
-	 */
 	if (IsUnderBridge) {
 		highcolor = lowcolor = OverlayTypes[OVERLAY_BRIDGE1]->Get_Radar_Color(0);
 		return;
@@ -422,9 +355,6 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 	if (overlay != OVERLAY_NONE && overlay != OVERLAY_LOWBRIDGE_27 && overlay != OVERLAY_LOWBRIDGE_28) {
 		OverlayTypeClass * otype = OverlayTypes[overlay];
 
-		/*
-		 * Non-tiberium overlays draw with their own radar color.
-		 */
 		if (!otype->IsTiberium) {
 			if (overlay >= OVERLAY_LOWBRIDGE_01 && overlay <= OVERLAY_LOWBRIDGE_26) {
 				highcolor = lowcolor = OverlayTypes[overlay]->Get_Radar_Color(1);
@@ -434,25 +364,16 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 			return;
 		}
 
-		/*
-		 * Tiberium overlays that have a cell animation use the animation's palette color.
-		 */
 		ShapeSet const * animshape = otype->CellAnim != NULL ? (ShapeSet const *)otype->CellAnim->Get_Image_Data() : NULL;
 		if (animshape != NULL) {
 			highcolor = lowcolor = animshape->Get_Color(OverlayData);
 			return;
 		}
 
-		/*
-		 * Tiberium present in this cell. Pick the overlay shape for the tiberium type
-		 * (taking ramp/variety into account) and use its palette color. The high and
-		 * low colors are swapped for the second and third tiberium types and veinholes.
-		 */
 		TiberiumType tib = Tiberium_Type_Here();
 		if (tib != TIBERIUM_NONE) {
 			TiberiumClass * tiberium = Tiberiums[tib];
 
-			// A slope the set draws nothing on still takes the color of one of its flat overlays.
 			OverlayType index = Tiberium_Overlay_Here(*this, *tiberium);
 			if (index == OVERLAY_NONE) {
 				index = OverlayType(tiberium->Overlay->HeapID + CellID.X * CellID.Y % tiberium->Variety);
@@ -462,6 +383,7 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 			if (shape != NULL) {
 				RGBClass color = shape->Get_Color(OverlayData);
 
+				// These overlays are drawn with green and blue swapped.
 				if ((Overlay >= OVERLAY_TIBERIUM2_01 && Overlay <= OVERLAY_TIBERIUM2_12) ||
 					(Overlay >= OVERLAY_TIBERIUM3_01 && Overlay <= OVERLAY_TIBERIUM3_12)) {
 					color = RGBClass(color.Get_Red(), color.Get_Blue(), color.Get_Green());
@@ -473,10 +395,6 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 		}
 	}
 
-	/*
-	 * No object or overlay color applies. Use the iso tile's stored low/high terrain
-	 * colors, scaled by theater and interpolated toward a brighter shade by cell height.
-	 */
 	int tile = 0;
 	if (ITType != ISOTILE_NONE) {
 		if (itype->NumTileTypesInSet > 1) {
@@ -502,13 +420,13 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 
 		TheaterClass const & theater = TheaterClass::As_Reference(Scen->Theater);
 
-		lowest = RGBClass().Set(lowest, theater.LowRadarBrightness);
-		highest = RGBClass().Set(highest, theater.LowRadarBrightness);
+		lowest = RGBClass().Set(lowest, theater.BrightnessStart);
+		highest = RGBClass().Set(highest, theater.BrightnessStart);
 
 		RGBClass lowres;
 		RGBClass hires;
-		lowres.Set(lowest, theater.HighRadarBrightness);
-		hires.Set(highest, theater.HighRadarBrightness);
+		lowres.Set(lowest, theater.BrightnessEnd);
+		hires.Set(highest, theater.BrightnessEnd);
 
 		lowcolor = RGBClass().Lerp(lowest, lowres, (double)Height / 12.0);
 		highcolor = RGBClass().Lerp(highest, hires, (double)Height / 12.0);
@@ -738,6 +656,7 @@ bool CellClass::Is_Clear_To_Build(SpeedType loco, BuildingTypeClass * what, Hous
 					return(false);
 				}
 
+				// Infantry and vehicles.
 				if ((Flag.Composite & 0x3F) != 0) {
 					return(false);
 				}
@@ -755,10 +674,6 @@ bool CellClass::Is_Clear_To_Build(SpeedType loco, BuildingTypeClass * what, Hous
 
 		} else {
 
-			/*
-			 * A laser fence post or gate may only be placed on an empty cell or
-			 * on top of an existing laser fence section owned by the same house.
-			 */
 			ObjectClass * obj = Cell_Object();
 			if (obj != NULL) {
 				if (obj->RTTI != RTTI_BUILDING) {
@@ -854,19 +769,12 @@ bool CellClass::Is_Clear_To_Build(SpeedType loco, BuildingTypeClass * what, Hous
 
 
 /// <summary>
-/// Re-evaluates this cell's LAT (lookahead transition) tile after the terrain has
-/// changed. For each LAT family (rough, sand, green, pave, crystal, swamp, blue mold)
-/// the four orthogonal neighbors are examined and the tile is replaced with the
-/// transition piece that matches the neighbor pattern; ramp tiles are smoothed
-/// against the neighboring ramps. The tile art is loaded if the tile was changed.
+/// Picks the tile that joins the ground of this cell to its neighbors. Returns true if the tile has
+/// changed.
 /// </summary>
-/// <returns>true if the cell's tile type was changed by this call.</returns>
 bool CellClass::Fixup_LAT(void)
 {
-	/*
-	 * Fetch the ranges of the LAT transition tile sets. A range is invalid
-	 * (and its family is skipped) if the theater lacks the tile set.
-	 */
+	// First and last tile of the sets that join two kinds of ground, 16 tiles each.
 	IsometricTileType cleartorough1 = IsometricTileTypeClass::ClearToRoughLat;
 	IsometricTileType cleartorough2 = IsometricTileType(cleartorough1 + 15);
 	if (cleartorough1 == ISOTILE_INVALID) {
@@ -941,9 +849,6 @@ bool CellClass::Fixup_LAT(void)
 
 	IsometricTileType old_ittype = ITType;
 
-	/*
-	 * Fix up rough LAT transition tiles.
-	 */
 	if (old_ittype == IsometricTileTypeClass::RoughTile || old_ittype >= cleartorough1 && old_ittype <= cleartorough2) {
 		int offset = 0;
 		unsigned int facing = 0;
@@ -962,9 +867,6 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Fix up sand LAT transition tiles.
-	 */
 	IsometricTileType type;
 	if (cleartosand1 != ISOTILE_INVALID) {
 		type = ITType;
@@ -987,9 +889,6 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Fix up green LAT transition tiles.
-	 */
 	if (cleartogreen1 != ISOTILE_INVALID) {
 		type = ITType;
 		if (type == IsometricTileTypeClass::GreenTile || type >= cleartogreen1 && type <= cleartogreen2) {
@@ -1011,10 +910,7 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Fix up pavement LAT transition tiles. Miscellaneous pavement, medians,
-	 * and paved roads all count as pavement for neighbor purposes.
-	 */
+	// Roads and medians count as pavement.
 	if (cleartopave1 != ISOTILE_INVALID) {
 		type = ITType;
 		if (type == IsometricTileTypeClass::PaveTile || type >= cleartopave1 && type <= cleartopave2) {
@@ -1040,10 +936,6 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Fix up crystal LAT transition tiles. Crystal cliff pieces count as
-	 * crystal on the appropriate half of the cliff tile.
-	 */
 	type = ITType;
 	if (type == IsometricTileTypeClass::CrystalTile || type >= crystal1 && type <= crystal2) {
 		int offset = 0;
@@ -1070,9 +962,6 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Fix up swamp LAT transition tiles.
-	 */
 	type = ITType;
 	if (type == IsometricTileTypeClass::SwampTile || type >= watertoswamp1 && type <= watertoswamp2) {
 		int offset = 0;
@@ -1092,9 +981,6 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Fix up blue mold LAT transition tiles.
-	 */
 	type = ITType;
 	if (type == IsometricTileTypeClass::BlueMoldTile || type >= mold1 && type <= mold2) {
 		int offset = 0;
@@ -1114,9 +1000,7 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * Smooth ramp tiles against the neighboring ramps along the ramp's axis.
-	 */
+	// Use the smooth ramps next to flat ground.
 	type = ITType;
 	if (type >= ramp1 && type <= ramp2 || type >= rampsmooth1 && type <= rampsmooth2) {
 		int offset = 0;
@@ -1169,9 +1053,6 @@ bool CellClass::Fixup_LAT(void)
 		}
 	}
 
-	/*
-	 * If the tile was changed, make sure its art is loaded.
-	 */
 	if (old_ittype != ITType) {
 		IsometricTileTypeClass * ttype = IsometricTileTypes[ITType];
 		if (ttype->Get_Image_Data() == NULL) {
@@ -1182,12 +1063,7 @@ bool CellClass::Fixup_LAT(void)
 }
 
 
-/// <summary>
-/// Assigns ownership of the wall in this cell.
-/// A wall answers to whichever wall owning house has the closest building to it that can claim walls.
-/// Use this routine when a wall section appears, or when the buildings around one have changed,
-/// so that the wall ends up crediting the right house. Cells without a wall are skipped.
-/// </summary>
+// The wall gets the owner of the nearest building that can own walls.
 void CellClass::Set_Wall_Owner(void)
 {
 	if (Overlay != OVERLAY_NONE && OverlayTypes[Overlay]->IsWall) {
@@ -1214,8 +1090,8 @@ void CellClass::Set_Wall_Owner(void)
 
 
 /// <summary>
-/// Removes Tiberium a map placed on a corner, steep or double slope. Call it after the overlays
-/// are read and before the Tiberium growth and spread lists are built.
+/// Call this after the overlays of a map have been read, but before the lists of cells where
+/// Tiberium grows and spreads are built.
 /// </summary>
 void CellClass::Remove_Steep_Slope_Tiberium(void)
 {
@@ -1264,6 +1140,7 @@ void CellClass::Recalc_Attributes(int cell_height)
 				IsometricTileTypeClass * itype = IsometricTileTypes[ITType];
 				Ramp = itype->Ramp_Type(SubTile);
 			}
+			// Close cells that are hidden behind a cliff.
 			if (Rule->CliffBackImpassability != 0) {
 				if (Height + 4 <= Map[CellID + Cell(+0, -1)].Height
 				|| (Height + 4 <= Map[CellID + Cell(-1, +0)].Height)
@@ -1296,6 +1173,7 @@ void CellClass::Recalc_Attributes(int cell_height)
 		IsometricTileTypeClass * itype = IsometricTileTypes[ITType];
 		bool valid = itype->Is_Tile_Index_Valid(SubTile, false);
 
+		// The tile may not be loaded yet.
 		if (Ramp != RAMP_NONE && !valid) {
 			valid = itype->Is_Tile_Index_Valid(SubTile, true);
 		}
@@ -1328,6 +1206,7 @@ void CellClass::Recalc_Attributes(int cell_height)
 		Fixup_LAT();
 		if (Overlay != OVERLAY_NONE) {
 			if (Tiberium_Type_Here() != TIBERIUM_NONE) {
+				// Tiberium only grows on simple slopes.
 				if (Ramp > RAMP_SOUTH) {
 					Land = itype->Land_Type(SubTile);;
 					Overlay = OVERLAY_NONE;
@@ -1342,6 +1221,7 @@ void CellClass::Recalc_Attributes(int cell_height)
 			Land = itype->Land_Type(SubTile);
 		}
 
+		// Create the tunnel that starts here.
 		if (Land == LAND_TUNNEL) {
 			if (Tube < TUBE_FIRST || Tube >= Tubes.Count()) {
 				int tile = ISOTILE_INVALID;
@@ -1375,6 +1255,7 @@ void CellClass::Recalc_Attributes(int cell_height)
 			Height = cell_height;
 		}
 
+		// Start the animation of the tile.
 		int width;
 		int height;
 		itype->Get_Tile_Pixel_Dimensions(SubTile, width, height);
@@ -1386,6 +1267,7 @@ void CellClass::Recalc_Attributes(int cell_height)
 			IsAnimAttached = true;
 		}
 
+		// Mark the cells in the shadow of the tile.
 		if (itype->IsShadowCaster) {
 			const Cell * list = itype->Shadow_Caster_List();
 			if (list) {
@@ -1431,12 +1313,9 @@ void CellClass::Recalc_Attributes(int cell_height)
 
 
 /// <summary>
-/// Destroys the bridge deck passing over this cell.
-/// Anything standing on the deck is killed outright and anything hanging beneath it is turned
-/// loose to fall, then the cell is queued up for the map to knock the span down. Debris and an
-/// explosion usually accompany the collapse.
+/// Kills everything under the bridge and lets the units on it fall. The flags of the cell don't
+/// change.
 /// </summary>
-/// <remarks>Nothing happens at all while the map editor is running.</remarks>
 void CellClass::Destroy_Bridge(void)
 {
 	if (!Debug_Map) {
@@ -1454,6 +1333,7 @@ void CellClass::Destroy_Bridge(void)
 			occupier = next;
 		}
 
+		// MapClass::Damage_Bridge then kills the units that are about to drive onto the bridge.
 		Map.PendingBridgeCells.Add(CellID);
 
 		if (Rule->BridgeExplosions.Count() > 0 && Random_Double(0.0, 1.0) < 0.95) {
@@ -1463,7 +1343,9 @@ void CellClass::Destroy_Bridge(void)
 			coord.Y += Random_Double(-0.5, 0.5) * 50;
 
 			if (Random_Double(0.0, 1.0) < 0.5) {
-				new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count() - 1)], coord);
+				if (Rule->MetallicDebris.Count() > 0) {
+					new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count() - 1)], coord);
+				}
 			}
 
 			new AnimClass(Rule->BridgeExplosions[Random_Pick(0, Rule->BridgeExplosions.Count() - 1)], coord, Random_Pick(1, 5));
@@ -1473,33 +1355,18 @@ void CellClass::Destroy_Bridge(void)
 
 
 /// <summary>
-/// Marks the cells that one high-bridge deck piece occupies and overshadows.
-/// The deck sprite is wider than the cell that hosts it, so this routine reaches out to the
-/// neighboring cells and flags each one as being under the bridge, as walk-on bridge surface,
-/// or as merely overshadowed, according to how far the deck stretches over it. It is called
-/// once for each bridge overlay cell as the span is laid down or taken away.
+/// Call this for the middle cell. If state is false, the bridge is destroyed.
 /// </summary>
-/// <param name="facing">The axis across the deck's width, not the direction traffic travels.
-/// Only FACING_N (east-west bridge) and FACING_W (north-south bridge) are ever used.</param>
-/// <param name="state">Is the bridge being placed? False clears the flags and tears the
-/// bridge down here.</param>
+/// <param name="facing">Direction across the bridge. FACING_N for a bridge that runs from east to
+/// west.</param>
 void CellClass::Set_Under_Bridge(FacingType facing, bool state)
 {
-	/*
-	 * Preload this deck cell's overlay frame for the bridge orientation. This is
-	 * immediately overwritten by the assignment below, so it is redundant.
-	 */
 	if (facing == FACING_N) {
 		OverlayData = OVERLAYDATA_BRIDGE_EW_FULL1;
 	} else {
 		OverlayData = OVERLAYDATA_BRIDGE_NS_FULL1;
 	}
 
-	/*
-	 * This cell hosts the raised bridge deck piece: mark it as the deck, under the
-	 * bridge, traversable, drawn surface, and overshadowed. WasUnderBridge is the
-	 * inverse of IsUnderBridge so a destroyed span can be found and repaired later.
-	 */
 	IsBridgeDeck = state;
 	IsUnderBridge = state;
 	IsBridgeTraversable = state;
@@ -1515,11 +1382,6 @@ void CellClass::Set_Under_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(CellID);
 
-	/*
-	 * One cell across the deck (a single step in the `facing` direction): under the
-	 * deck, part of the walkable surface, and traversable. Every cell other than the
-	 * deck cell points its BridgeDeckCell back at this deck.
-	 */
 	CellClass * across1 = &Adjacent_Cell(facing);
 	across1->BridgeDeckCell = state ? this : NULL;
 	across1->IsUnderBridge = state;
@@ -1536,11 +1398,7 @@ void CellClass::Set_Under_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(across1->CellID);
 
-	/*
-	 * Two cells across -- the far edge of the under-bridge strip. Under the deck and
-	 * part of the surface, but deliberately NOT traversable: a unit cannot step off
-	 * the far edge of the deck here.
-	 */
+	// The outer row, which units on the bridge can't enter.
 	CellClass * across2 = &across1->Adjacent_Cell(facing);
 	across2->BridgeDeckCell = state ? this : NULL;
 	across2->IsUnderBridge = state;
@@ -1557,19 +1415,9 @@ void CellClass::Set_Under_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(across2->CellID);
 
-	/*
-	 * Three cells across -- only the raised deck surface reaches this far. The surface
-	 * strip is the under-bridge strip shifted one cell along `facing` (the deck is
-	 * drawn lifted), so this edge is surface-only.
-	 */
 	CellClass * across3 = &across2->Adjacent_Cell(facing);
 	across3->IsBridgeSurface = state;
 
-	/*
-	 * One cell across the deck on the opposite side (a step against `facing`): under
-	 * the deck and traversable (the approach cell where a unit steps onto the bridge),
-	 * but not part of the drawn surface.
-	 */
 	CellClass * back = &Adjacent_Cell(Facing_Sub(facing, FACING_180));
 	back->BridgeDeckCell = state ? this : NULL;
 	back->IsUnderBridge = state;
@@ -1586,13 +1434,7 @@ void CellClass::Set_Under_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(back->CellID);
 
-	/*
-	 * A north-south bridge (FACING_W) reaches one cell further across on the opposite
-	 * side than an east-west bridge does: its isometric footprint overshadows a second
-	 * cell beyond `back`. Flag that cell as overshadowed and link it to this deck. It is
-	 * shadow-only -- not under the bridge, not surface, not traversable. An east-west
-	 * bridge (FACING_N) does not reach this far and has no equivalent cell.
-	 */
+	// The shadow of these bridges is one cell wider.
 	if (facing == FACING_W) {
 		CellClass * back2 = &back->Adjacent_Cell(FACING_E);
 		back2->BridgeDeckCell = state ? this : NULL;
@@ -1602,32 +1444,16 @@ void CellClass::Set_Under_Bridge(FacingType facing, bool state)
 
 
 /// <summary>
-/// Marks the cells that one rail high-bridge deck piece occupies and overshadows.
-/// This is the train bridge counterpart of Set_Under_Bridge and covers the same strip of
-/// cells in the same way. It is called once for each rail bridge overlay cell as the span
-/// is laid down or taken away.
+/// Works like Set_Under_Bridge.
 /// </summary>
-/// <param name="facing">The axis across the deck's width, not the direction traffic travels.
-/// Only FACING_N (east-west bridge) and FACING_W (north-south bridge) are ever used.</param>
-/// <param name="state">Is the bridge being placed? False clears the flags and tears the
-/// bridge down here.</param>
 void CellClass::Set_Under_Rail_Bridge(FacingType facing, bool state)
 {
-	/*
-	 * Preload this deck cell's overlay frame for the bridge orientation. This is
-	 * immediately overwritten by the assignment below, so it is redundant.
-	 */
 	if (facing == FACING_N) {
 		OverlayData = OVERLAYDATA_BRIDGE_EW_FULL1;
 	} else {
 		OverlayData = OVERLAYDATA_BRIDGE_NS_FULL1;
 	}
 
-	/*
-	 * This cell hosts the raised bridge deck piece: mark it as the deck, under the
-	 * bridge, traversable, drawn surface, and overshadowed. WasUnderBridge is the
-	 * inverse of IsUnderBridge so a destroyed span can be found and repaired later.
-	 */
 	IsBridgeDeck = state;
 	IsUnderBridge = state;
 	IsBridgeTraversable = state;
@@ -1643,11 +1469,6 @@ void CellClass::Set_Under_Rail_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(CellID);
 
-	/*
-	 * One cell across the deck (a single step in the `facing` direction): under the
-	 * deck, part of the walkable surface, and traversable. Every cell other than the
-	 * deck cell points its BridgeDeckCell back at this deck.
-	 */
 	CellClass * across1 = &Adjacent_Cell(facing);
 	across1->BridgeDeckCell = state ? this : NULL;
 	across1->IsUnderBridge = state;
@@ -1664,11 +1485,6 @@ void CellClass::Set_Under_Rail_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(across1->CellID);
 
-	/*
-	 * Two cells across -- the far edge of the under-bridge strip. Under the deck and
-	 * part of the surface, but deliberately NOT traversable: a unit cannot step off
-	 * the far edge of the deck here.
-	 */
 	CellClass * across2 = &across1->Adjacent_Cell(facing);
 	across2->BridgeDeckCell = state ? this : NULL;
 	across2->IsUnderBridge = state;
@@ -1685,19 +1501,9 @@ void CellClass::Set_Under_Rail_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(across2->CellID);
 
-	/*
-	 * Three cells across -- only the raised deck surface reaches this far. The surface
-	 * strip is the under-bridge strip shifted one cell along `facing` (the deck is
-	 * drawn lifted), so this edge is surface-only.
-	 */
 	CellClass * across3 = &across2->Adjacent_Cell(facing);
 	across3->IsBridgeSurface = state;
 
-	/*
-	 * One cell across the deck on the opposite side (a step against `facing`): under
-	 * the deck and traversable (the approach cell where a unit steps onto the bridge),
-	 * but not part of the drawn surface.
-	 */
 	CellClass * back = &Adjacent_Cell(Facing_Sub(facing, FACING_180));
 	back->BridgeDeckCell = state ? this : NULL;
 	back->IsUnderBridge = state;
@@ -1714,13 +1520,6 @@ void CellClass::Set_Under_Rail_Bridge(FacingType facing, bool state)
 	}
 	Map.Radar_Background(back->CellID);
 
-	/*
-	 * A north-south bridge (FACING_W) reaches one cell further across on the opposite
-	 * side than an east-west bridge does: its isometric footprint overshadows a second
-	 * cell beyond `back`. Flag that cell as overshadowed and link it to this deck. It is
-	 * shadow-only -- not under the bridge, not surface, not traversable. An east-west
-	 * bridge (FACING_N) does not reach this far and has no equivalent cell.
-	 */
 	if (facing == FACING_W) {
 		CellClass * back2 = &back->Adjacent_Cell(FACING_E);
 		back2->BridgeDeckCell = state ? this : NULL;
@@ -1882,11 +1681,6 @@ UnitClass * CellClass::Cell_Unit(bool bridge) const
 }
 
 
-/// <summary>
-/// Fetches the aircraft occupying this cell.
-/// </summary>
-/// <param name="bridge">Should the bridge deck be searched rather than the ground?</param>
-/// <returns>Returns with a pointer to the aircraft found, or NULL if there is none.</returns>
 AircraftClass * CellClass::Cell_Aircraft(bool bridge) const
 {
 	return((AircraftClass*)Cell_Find_Object(RTTI_AIRCRAFT, bridge));
@@ -1916,16 +1710,8 @@ InfantryClass * CellClass::Cell_Infantry(bool bridge) const
 
 
 /// <summary>
-/// Draws the building placement cursor over this cell.
-/// This routine is called for each cell the placement cursor covers while the player carries a
-/// pending building around the map. It decides whether the building may legally sit here --
-/// weighing upgrades, proximity and shroud as the case demands -- and draws the valid cursor
-/// or the blocked one to suit.
+/// Returns true if the building can be placed on this cell.
 /// </summary>
-/// <param name="xpoint">The pixel position to draw the cell at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="zeroalpha">Should the cursor be drawn with the zero alpha blend?</param>
-/// <returns>bool; May the pending building be placed on this cell?</returns>
 bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & cliprect, bool zeroalpha)
 {
 	Point2D point;
@@ -1934,19 +1720,11 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 	bool ok = false;
 	if (IsCursorHere) {
 
-		/*
-		 * Fetch the locomotion type of the object being placed. It is needed by
-		 * the clear-to-build test below to validate the building footing.
-		 */
 		SpeedType loco = SPEED_NONE;
 		if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
 			loco = ((BuildingClass *)Map.PendingObjectPtr)->Class->Speed;
 		}
 
-		/*
-		 * Compute the vertical draw offsets. The cursor is lifted according to
-		 * the cell's height level and nudged up further on ramp (sloped) cells.
-		 */
 		int lift = LEVEL_PIXEL_H_1 * Height;
 		point.Y = -1 - lift;
 		int height_offset = -2 - lift;
@@ -1954,9 +1732,6 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 			height_offset -= 10;
 		}
 
-		/*
-		 * Only a building type can ever be placed; anything else stays illegal.
-		 */
 		if (Map.PendingObject->RTTI == RTTI_BUILDINGTYPE) {
 
 			Coord coord(CellID, 0);
@@ -1966,10 +1741,6 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 
 			if (Map.Is_Shrouded(coord)) {
 
-				/*
-				 * Under shroud, only a tile-laying building (e.g. a base node) may
-				 * be placed, and only when the proximity requirement is satisfied.
-				 */
 				if (Map.ProximityCheck && Map.PendingObject != NULL
 						&& Map.PendingObject->RTTI == RTTI_BUILDINGTYPE
 						&& ptype->ToTile != NULL) {
@@ -1980,10 +1751,6 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 
 			} else if (!ptype->PowersUpBuilding.empty()) {
 
-				/*
-				 * This object is an upgrade. It may be placed only onto an existing
-				 * building in this cell that is able to accept the upgrade.
-				 */
 				BuildingClass * building = (BuildingClass *)Cell_Object();
 				if (building != NULL && building->RTTI == RTTI_BUILDING
 						&& building->Can_Upgrade(ptype, PlayerPtr)) {
@@ -1992,10 +1759,6 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 
 			} else {
 
-				/*
-				 * Normal placement. The footprint must be clear to build, and a
-				 * tile-laying building may not be placed on top of a road.
-				 */
 				if (Map.ProximityCheck && Map.PendingObject != NULL
 						&& Map.PendingObject->RTTI == RTTI_BUILDINGTYPE
 						&& Is_Clear_To_Build(loco, ptype, PlayerPtr)
@@ -2005,10 +1768,6 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 			}
 		}
 
-		/*
-		 * Draw the cursor shape -- the valid cursor for a legal placement, or the
-		 * cell's blocked/ramp cursor otherwise.
-		 */
 		ShapeFlags_Type flags = ShapeFlags_Type(zeroalpha
 			? SHAPE_ZERO_ALPHA|SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_TRANSLUCENT50
 			: SHAPE_NONZERO_ALPHA|SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_TRANSLUCENT50);
@@ -2026,23 +1785,14 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 }
 
 
-/// <summary>
-/// Draws one shroud shape into the alpha buffer.
-/// The artwork comes from the fog shape set when the scenario is playing with fog of war and
-/// from the shroud set otherwise. Unlike the fog pass, the shape is laid straight over
-/// whatever the alpha buffer already held.
-/// </summary>
-/// <param name="drawpoint">The pixel position to draw the shape at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="shapenum">The shroud shape to draw.</param>
 void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
 {
-	static bool shapes_loaded = false;
+	static int removed_count = -1;
 	static ShapeSet const * shadow_shapes = NULL;
 	static ShapeSet const * fog_shapes = NULL;
 
-	if (!shapes_loaded) {
-		shapes_loaded = true;
+	if (removed_count != MFCD::RemovedCount) {
+		removed_count = MFCD::RemovedCount;
 		shadow_shapes = (ShapeSet const *)MFCD::Retrieve("SHROUD.SHP");
 		fog_shapes = (ShapeSet const *)MFCD::Retrieve("FOG.SHP");
 	}
@@ -2077,11 +1827,12 @@ void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const &
 	unsigned short * alphaptr = AlphaBuffer->Get_Buffer_Offset(Point2D(inter_left, inter_top - TacticalRect.Y));
 
 	unsigned char * shapeptr = (unsigned char *)&shapedata[src_x + src_y * shaperect.Width];
+	// The alpha buffer is a ring buffer. This slower loop is for shapes that go past its end.
 	if (&alphaptr[inter_right - inter_left + (inter_bottom - inter_top) * AlphaBuffer->Get_Buffer_Width() + 2] >= AlphaBuffer->Get_Buffer_End()) {
 		for (int i = inter_top; i < inter_bottom; i++) {
 			for (int j = inter_left; j < inter_right; j++) {
 				unsigned char pixel = *shapeptr++;
-				if (pixel != 0xFE) {
+				if (pixel != 0xFE) {	// transparent
 					*alphaptr = pixel;
 				}
 				alphaptr++;
@@ -2107,22 +1858,13 @@ void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const &
 }
 
 
-/// <summary>
-/// Draws one fog shape into the alpha buffer.
-/// Fog dims what is under it rather than hiding it, so this routine blends the shape against
-/// the alpha buffer instead of writing straight over it. Use Draw_Shroud_Or_Fog_Shape for the
-/// opaque shroud pass.
-/// </summary>
-/// <param name="drawpoint">The pixel position to draw the shape at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="shapenum">The fog shape to draw.</param>
 void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
 {
-	static bool shapes_loaded = false;
+	static int removed_count = -1;
 	static ShapeSet const * shapes = NULL;
 
-	if (!shapes_loaded) {
-		shapes_loaded = true;
+	if (removed_count != MFCD::RemovedCount) {
+		removed_count = MFCD::RemovedCount;
 		shapes = (ShapeSet const *)MFCD::Retrieve("FOG.SHP");
 	}
 	if (shapes == NULL) return;
@@ -2189,14 +1931,12 @@ void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect,
 }
 
 
-/// <summary>
-/// The overlay that draws this type's Tiberium in the cell, or OVERLAY_NONE where its set has
-/// no artwork for the cell's slope.
-/// </summary>
 static OverlayType Tiberium_Overlay_Here(CellClass const & cell, TiberiumClass const & tiberium)
 {
 	int overlay = tiberium.Overlay->HeapID;
 	if (cell.Ramp != RAMP_NONE) {
+		// There are only pictures for the four simple slopes, which come after the ones for flat
+		// ground.
 		if (cell.Ramp > RAMP_SOUTH || tiberium.RampVariety < 4) {
 			return(OVERLAY_NONE);
 		}
@@ -2221,26 +1961,19 @@ static ShapeSet const * Tiberium_Overlay_Image(CellClass const & cell, TiberiumC
 }
 
 
-/// <summary>
-/// Draws the shadow cast by the overlay on this cell.
-/// This routine is the darkened companion pass to Draw_Overlay, drawing the shadow artwork
-/// the overlay's shape set carries alongside the overlay itself.
-/// </summary>
-/// <param name="xpoint">The pixel position to draw the cell at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprect)
 {
 	int yoffset = LEVEL_PIXEL_H_1 * Height;
 
 	OverlayTypeClass const * overlay = OverlayTypes[Overlay];
+	ShapeSet const * shape = (ShapeSet const *)overlay->Get_Image_Data();
 	if (overlay->IsTiberium) {
 		TiberiumType tibtype = Tiberium_Type_Here();
 		if (tibtype == TIBERIUM_NONE) return;
-		ShapeSet const * tiberium_image = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
-		if (tiberium_image == NULL || OverlayData >= tiberium_image->Get_Count() / 2) return;
+		shape = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
+		if (shape == NULL || OverlayData >= shape->Get_Count() / 2) return;
 	}
 
-	ShapeSet *shape = (ShapeSet *)overlay->Get_Image_Data();
 	if (shape == NULL) return;
 
 	Point2D point = Overlay_Draw_Offset();
@@ -2260,7 +1993,7 @@ void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprec
 		*LogicalSurface,
 		*Drawer,
 		shape,
-		OverlayData + shape->Get_Count() / 2,
+		OverlayData + shape->Get_Count() / 2,	// The second half of the frames are shadows.
 		point,
 		cliprect,
 		ShapeFlags_Type(SHAPE_ZWRITE|SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_DARKEN),
@@ -2270,14 +2003,6 @@ void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprec
 }
 
 
-/// <summary>
-/// Draws the overlay that sits on this cell.
-/// This routine handles every flavor of overlay -- bridge decks, tiberium, walls, veins and
-/// ordinary ground clutter -- each of which wants its own color scheme, lighting and depth
-/// treatment. Veinholes are left to the veinhole monster to draw.
-/// </summary>
-/// <param name="xpoint">The pixel position to draw the cell at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 {
 	if (Overlay == OVERLAY_VEINHOLE || Overlay == OVERLAY_VEINHOLE_DUMMY) {
@@ -2302,9 +2027,8 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 		if (LastBridgeDrawFrame != Frame || LastBridgeDrawRedraws != Map.Redraws || LastBridgeDrawRect != cliprect) {
 
 			int shapenum = OverlayData;
+			// Undamaged pieces have four variations.
 			if (shapenum == 0 || shapenum == 9) {
-				/// A 4x4 variation lookup keyed on the low bits of the cell position. It nudges
-				/// the bridge overlay frame by 0 - 3 so that a run of them does not visibly repeat.
 				static int _bridge_variation[16] = {
 					0, 1, 2, 3,
 					3, 2, 1, 0,
@@ -2362,14 +2086,6 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Fetches the screen rectangle this cell's overlay occupies.
-/// This routine is used by the tactical map when working out how much of the display an
-/// overlay redraw will dirty. Tiberium resolves to the growth variety this particular cell
-/// shows, so that the rectangle agrees with the artwork that will actually be drawn.
-/// </summary>
-/// <returns>Returns with the screen rectangle the overlay draws into. An empty rectangle is
-/// returned if the cell has no overlay.</returns>
 Rect CellClass::Overlay_Render_Rect(void) const
 {
 	if (Overlay == OVERLAY_NONE) {
@@ -2407,26 +2123,19 @@ Rect CellClass::Overlay_Render_Rect(void) const
 }
 
 
-/// <summary>
-/// Fetches the screen rectangle this cell's overlay shadow occupies.
-/// This routine is used by the tactical map when working out how much of the display an
-/// overlay redraw will dirty. It is the companion to Overlay_Render_Rect.
-/// </summary>
-/// <returns>Returns with the screen rectangle the shadow draws into. An empty rectangle is
-/// returned if the cell has no overlay artwork.</returns>
 Rect CellClass::Overlay_Shadow_Render_Rect(void) const
 {
 	ShapeSet const * image = NULL;
 
 	if (Overlay != OVERLAY_NONE) {
 		OverlayTypeClass const * overlay = OverlayTypes[Overlay];
+		image = (ShapeSet const *)overlay->Get_Image_Data();
 		if (overlay->IsTiberium) {
 			TiberiumType tibtype = Tiberium_Type_Here();
 			if (tibtype == TIBERIUM_NONE) return(Rect(0, 0, 0, 0));
-			ShapeSet const * tiberium_image = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
-			if (tiberium_image == NULL || OverlayData >= tiberium_image->Get_Count() / 2) return(Rect(0, 0, 0, 0));
+			image = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
+			if (image == NULL || OverlayData >= image->Get_Count() / 2) return(Rect(0, 0, 0, 0));
 		}
-		image = (ShapeSet const *)overlay->Get_Image_Data();
 	}
 
 	if (!image) {
@@ -2451,13 +2160,6 @@ Rect CellClass::Overlay_Shadow_Render_Rect(void) const
 }
 
 
-/// <summary>
-/// Fetches the screen rectangle this cell's terrain occupies.
-/// This routine is used by the tactical map when working out how much of the display a cell
-/// redraw will dirty. Tile artwork that reaches up out of its own cell grows the rectangle
-/// upward so that the overhang is covered too.
-/// </summary>
-/// <returns>Returns with the screen rectangle the cell draws into.</returns>
 Rect CellClass::Cell_Render_Rect(void) const
 {
 	Point2D point;
@@ -2499,12 +2201,6 @@ Rect CellClass::Cell_Render_Rect(void) const
 }
 
 
-/// <summary>
-/// Fetches the pixel offset this cell's overlay is drawn at.
-/// This routine takes the offset that belongs to the overlay type and adjusts it for the
-/// cell's height level and, on a bridge deck, for the lift of the raised roadway.
-/// </summary>
-/// <returns>Returns with the offset to apply to the cell's draw position.</returns>
 Point2D CellClass::Overlay_Draw_Offset(void) const
 {
 	Point2D offset = ::Overlay_Draw_Offset(Overlay);
@@ -2521,31 +2217,20 @@ Point2D CellClass::Overlay_Draw_Offset(void) const
 
 
 /// <summary>
-/// Wipes this cell's footprint out of the depth buffer.
-/// This routine is used ahead of a cell redraw so that whatever the previous frame wrote to
-/// the depth buffer here cannot reject the artwork that is about to be drawn over it.
+/// Draws nothing. Only resets the depth buffer in this cell.
 /// </summary>
-/// <param name="point">The pixel position of the cell.</param>
-/// <param name="cliprect">The clipping rectangle to work within.</param>
 void CellClass::Wipe_Depth(Point2D const & point, Rect const & cliprect)
 {
 	IsometricTileTypes[ISOTILE_CLEAR]->Draw_Tile(TileDrawers[0], 0, *LogicalSurface, point.X, point.Y, cliprect, Height, TileBrightness, 1, 0, false, true, false, false);
 }
 
 
-/// <summary>
-/// Draws the shroud and the fog covering this cell.
-/// This routine asks the tactical map which shroud and fog frames the cell currently needs and
-/// then renders them into the alpha buffer. The fog pass is skipped when fog of war is not in
-/// play, or once the player has been given the whole map.
-/// </summary>
-/// <param name="point">The pixel position to draw the cell at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void CellClass::Draw_Shroud_And_Fog(Point2D const & point, Rect const & cliprect)
 {
 	ShadowFrame = TacticalMap->Cell_Shadow(CellID, false, PlayerPtr);
 
 	int shadow_frame = ShadowFrame;
+	// Frame 15 is completely black, frame 0 completely clear.
 	if (shadow_frame == -2) {
 		shadow_frame = 15;
 	} else if (shadow_frame == -1) {
@@ -2571,13 +2256,6 @@ void CellClass::Draw_Shroud_And_Fog(Point2D const & point, Rect const & cliprect
 }
 
 
-/// <summary>
-/// Draws the shadow cast by this cell's terrain tile.
-/// This routine is called by the tactical map's terrain pass. Tile artwork that is not marked
-/// as a shadow caster draws nothing.
-/// </summary>
-/// <param name="point">The pixel position to draw the cell at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void CellClass::Draw_Shadow_Cast(Point2D const & point, Rect const & cliprect)
 {
 	int subtile;
@@ -2592,16 +2270,7 @@ void CellClass::Draw_Shadow_Cast(Point2D const & point, Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Fetches the isometric tile artwork this cell displays.
-/// This routine is the common lookup shared by the cell drawing routines. A cell with no tile
-/// assigned to it falls back to the clear tile.
-/// </summary>
-/// <param name="ittype">Set to the isometric tile type this cell draws with.</param>
-/// <param name="subtile">Set to the sub-tile within that tile type.</param>
-/// <param name="icon">Set to the tile variation to draw.</param>
-/// <param name="doicon">Should the tile variation be fetched as well?</param>
-/// <remarks>The icon pointer is only written when doicon is true; pass NULL otherwise.</remarks>
+// icon is only set if doicon is true and the tile has variations.
 inline void CellClass::Fetch_Icon(IsometricTileTypeClass *& ittype, int & subtile, int * icon, bool doicon) const
 {
 	if (ITType != ISOTILE_NONE) {
@@ -2688,14 +2357,8 @@ void CellClass::Draw_It(Point2D const & xdrawpoint, Rect const & cliprect, bool 
 
 
 /// <summary>
-/// Checks if this cell continues a wall of the type specified.
-/// A gate structure stands in for the wall it is built into, so this routine answers true for
-/// a gate that faces the right way as well as for the wall overlay itself. It is used by the
-/// wall building and wall drawing code when deciding how a run of wall joins up.
+/// With OVERLAY_NONE, finds only GDI and Nod walls, no gates.
 /// </summary>
-/// <param name="type">The wall overlay being matched, or OVERLAY_NONE to test for any wall.</param>
-/// <param name="facing">The direction the wall runs, used to pick out a matching gate.</param>
-/// <returns>bool; Does this cell continue the wall?</returns>
 bool CellClass::Has_Wall_Or_Gate(OverlayType type, FacingType facing) const
 {
 	if (Overlay == type && Overlay != OVERLAY_NONE) {
@@ -3055,16 +2718,9 @@ int CellClass::Spot_Index(Coord const & coord)
 }
 
 
-/// <summary>
-/// Determines if one of this cell's occupancy spots is vacant.
-/// A cell is divided into spots so that several infantry can share it. Use this routine when
-/// looking for somewhere in the cell to put a passenger down.
-/// </summary>
-/// <param name="spot_index">The occupancy spot to examine.</param>
-/// <param name="bridge">Should the bridge deck be examined rather than the ground?</param>
-/// <returns>bool; Is the spot free to be occupied?</returns>
 bool CellClass::Is_Spot_Free(int spot_index, bool bridge) const
 {
+	// Infantry never stops in the center or the north-west corner.
 	if (spot_index == 0 || spot_index == 1) {
 		return(false);
 	}
@@ -3197,12 +2853,6 @@ Coord CellClass::Closest_Free_Spot(Coord const & xcoord, bool any, bool bridge) 
 }
 
 
-/// <summary>
-/// Fetches the gate building that occupies this cell.
-/// This routine is used when a unit needs to know whether the structure barring its way is
-/// something that might open for it.
-/// </summary>
-/// <returns>Returns with a pointer to the gate in this cell, or NULL if there is none.</returns>
 BuildingClass * CellClass::Get_Gate(void) const
 {
 	BuildingClass * building = Cell_Building();
@@ -3213,14 +2863,12 @@ BuildingClass * CellClass::Get_Gate(void) const
 }
 
 
-// The scenario's clear-tile pattern, picked from the visual random numbers at its first use.
 static bool ClearIconPatternBuilt = false;
 static int ClearIconPattern[64];
 
 
 /// <summary>
-/// Makes the next Clear_Icon call build the clear-tile pattern again, from the visual random
-/// numbers current at that call, as the first call in a new process does.
+/// The next call of Clear_Icon creates a new random pattern.
 /// </summary>
 void CellClass::Reset_Clear_Icon_Pattern(void)
 {
@@ -3254,6 +2902,7 @@ int CellClass::Clear_Icon(IsometricTileType type, int seq_length) const
 		{-1,-1}, {0,-1}, {1,-1}, {-1,0}, {1,0}, {-1,1}, {0,1}, {1,1}
 	};
 
+	// Fill 8x8 cells with random variations, so that neighbors differ.
 	if (!ClearIconPatternBuilt) {
 		ClearIconPatternBuilt = true;
 		memset(ClearIconPattern, 0xFF, sizeof(ClearIconPattern));
@@ -3285,6 +2934,7 @@ int CellClass::Clear_Icon(IsometricTileType type, int seq_length) const
 	}
 
 	Cell cell = Fetch_CellID();
+	// All cells of a large tile use the same variation.
 	if (SubTile != 0) {
 		IsometricTileTypeClass const * isotype = IsometricTileTypes[type];
 		if (isotype->Get_Image_Data() == NULL) {
@@ -3527,7 +3177,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		int total_shares = 0;
 		int index;
 		for (index = CRATE_FIRST; index < CRATE_COUNT; index++) {
-			total_shares += Rule->CrateShares[index];
+			total_shares += Rule->CratePowerups[index].Shares;
 		}
 
 		/*
@@ -3550,18 +3200,16 @@ bool CellClass::Goodie_Check(FootClass * object)
 				powerup = Rule->WoodCrate;
 			}
 
-#if NEVER
 			if (OverlayTypes[Overlay] == Rule->WaterCrateImg) {
 				powerup = Rule->WaterCrate;
 			}
-#endif
 
 		} else {
 			int pick = Random_Pick(1, total_shares);
 
 			int share_count = 0;
 			for (powerup = CRATE_FIRST; powerup < CRATE_COUNT; powerup++) {
-				share_count += Rule->CrateShares[powerup];
+				share_count += Rule->CratePowerups[powerup].Shares;
 				if (pick <= share_count) break;
 			}
 			assert(powerup != CRATE_COUNT);
@@ -3628,6 +3276,11 @@ bool CellClass::Goodie_Check(FootClass * object)
 				case CRATE_MONEY:
 					break;
 			}
+
+			if (Land_Type() == LAND_WATER && powerup < CRATE_COUNT && !Rule->CratePowerups[powerup].IsWaterAllowed) {
+				powerup = CRATE_MONEY;
+			}
+
 			/*
 			**	If the powerup is money but there is insufficient money to build a refinery but there is a construction
 			**	yard available, then force the money to be enough to rebuild the refinery.
@@ -3660,7 +3313,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		/*
 		**	Keep track of the number of each type of crate found
 		*/
-		object->House->TotalCrates->Increment_Unit_Total(powerup);
+		object->House->Stats.Crates.Increment(powerup);
 
 		/*
 		**	Remove the crate from the map.
@@ -3686,13 +3339,10 @@ bool CellClass::Goodie_Check(FootClass * object)
 		/*
 		**	Create the effect requested.
 		*/
-		double data = Rule->CrateData[powerup];
+		double data = Rule->CratePowerups[powerup].Data;
 		bool tospeak = false;
 		switch (powerup) {
 
-			/*
-			 * A cloud of poison gas damages the crate cell and all adjacent cells.
-			 */
 			case CRATE_GAS: {
 				DebugString("Crate at %d,%d contains poison gas\n", CellID.X, CellID.Y);
 				WarheadTypeClass * gas = WarheadTypeClass::From_Name("GAS");
@@ -3704,9 +3354,6 @@ bool CellClass::Goodie_Check(FootClass * object)
 				break;
 			}
 
-			/*
-			 * A patch of tiberium is created at and scattered around the crate.
-			 */
 			case CRATE_TIBERIUM: {
 				DebugString("Crate at %d,%d contains tiberium\n", CellID.X, CellID.Y);
 				TiberiumType tibtype = (TiberiumType)Random_Pick(0, Tiberiums.Count()-1);
@@ -3779,12 +3426,12 @@ bool CellClass::Goodie_Check(FootClass * object)
 				auto qualifies = [&](UnitTypeClass const * candidate) {
 					return candidate->IsCrateGoodie && (candidate->Ownable & object->Owner_HouseClass()->Acted_Mask()) != 0 && (Session.Options.Bases || !Rule->BaseUnit.Is_In_List(candidate));
 				};
+				// Without a single matching unit, the loop below would never end.
 				bool any_goodie = false;
 				for (int index = UNIT_FIRST; index < UnitTypes.Count() && !any_goodie; index++) {
 					any_goodie = qualifies(UnitTypes[index]);
 				}
 
-				// Redrawing with nothing to draw would never end.
 				while (utp == NULL && any_goodie) {
 					utp = UnitTypes[Random_Pick(UNIT_FIRST, (UnitType)(UnitTypes.Count()-1))];
 					if (!qualifies(utp)) {
@@ -3867,7 +3514,9 @@ crate_money:
 					Coord frag_coord = Coord_Scatter(Cell_Coord(), Random_Pick(0, 2 * CELL_LEPTON));
 					Explosion_Damage(frag_coord, damage, NULL, Rule->C4Warhead);
 					AnimTypeClass const * anim = Combat_Anim(damage, Rule->C4Warhead, LAND_CLEAR, frag_coord);
-					new AnimClass(anim, frag_coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(frag_coord));
+					if (anim != NULL) {
+						new AnimClass(anim, frag_coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(frag_coord));
+					}
 					Combat_Lighting(frag_coord, damage, Rule->C4Warhead, false);
 				}
 				break;
@@ -3901,9 +3550,6 @@ crate_money:
 				}
 				break;
 
-			/*
-			 * All techno objects within a certain range gain veterancy.
-			 */
 			case CRATE_VETERAN:
 				DebugString("Crate at %d,%d contains veterancy(TM)\n", CellID.X, CellID.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
@@ -3914,8 +3560,8 @@ crate_money:
 						for (int count = 0; count < data; count++) {
 							VeterancyClass * vet = &((TechnoClass *)obj)->Veterancy;
 							if (vet->Is_Veteran()) vet->Set_Elite();
-							if (vet->Is_Rookie()) vet->Set_Veteran();
-							if (vet->Is_Dumbass()) vet->Set_Rookie();
+							if (vet->Is_Regular()) vet->Set_Veteran();
+							if (vet->Is_Green()) vet->Set_Regular();
 						}
 					}
 				}
@@ -4019,9 +3665,9 @@ crate_money:
 				break;
 		}
 
-		if (Rule->CrateAnims[powerup] != ANIM_NONE) {
+		if (Rule->CratePowerups[powerup].Anim != ANIM_NONE) {
 			coord = Cell_Coord() + Coord(0, 0, 200);
-			new AnimClass(AnimTypes[Rule->CrateAnims[powerup]], coord);
+			new AnimClass(AnimTypes[Rule->CratePowerups[powerup].Anim], coord);
 		}
 	}
 
@@ -4427,27 +4073,19 @@ bool CellClass::Can_Tiberium_Germinate(TiberiumClass const * tiberium) const
 }
 
 
-/// <summary>
-/// Lists the members this cell carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void CellClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(CellID);
 
-	// Post_Load installs the cell in the array slot this coordinate names, so a coordinate
-	// that names none is refused here, while the record can still be thrown away whole.
+	// Post_Load uses the coordinates as an index into the map, so stop here if a damaged save has
+	// wrong ones.
 	if (stream.Is_Loading() && Map.Cell_Slot(CellID) < 0) {
 		stream.Fail();
 		return;
 	}
 
-	/*
-	 * The snapshot list is built only once something standing here has been fogged over,
-	 * so whether the cell has one at all travels ahead of its contents.
-	 */
 	bool hasfogged = (FoggedObjects != NULL);
 	stream.Serialize(hasfogged);
 	if (stream.Is_Loading() && hasfogged) {
@@ -4457,14 +4095,13 @@ void CellClass::Serialize(SaveStreamClass & stream)
 		stream.Serialize(*FoggedObjects);
 	}
 
+	// Drawer and Passability are not saved, because they can be calculated again.
 	stream.Serialize(BridgeDeckCell);
-	// Drawer -- no save has ever carried it; a shared object the cell picks again when it is lit.
 	stream.Serialize(ITType);
 	stream.Serialize(Tag);
 	stream.Serialize(Overlay);
 	stream.Serialize(Smudge);
-	// Passability -- no save has ever carried it either; derived from the terrain and whatever is
-	// standing here.
+	stream.Serialize(Passability);
 	stream.Serialize(Owner);
 	stream.Serialize(InfType);
 	stream.Serialize(BridgeInfType);
@@ -4498,10 +4135,6 @@ void CellClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(FogFrame);
 	stream.Serialize(AdjacentObjectCount);
 
-	/*
-	 * Each set of sub position flags is carried as the composite byte it shares storage
-	 * with, which is every one of its eight bits in a single trip.
-	 */
 	stream.Serialize(Flag.Composite);
 	stream.Serialize(BridgeFlag.Composite);
 
@@ -4533,12 +4166,6 @@ void CellClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Hands the cell back to the map's cell array.
-/// A cell is loaded as a free standing object, so the array slot its own coordinate names
-/// has to be pointed at it -- and whatever placeholder was there thrown away -- before
-/// anything can reach the cell by position.
-/// </summary>
 void CellClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -4556,14 +4183,9 @@ void CellClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Adds the cell's terrain, contents, and movement state to a checksum. Fog snapshots,
-/// lighting, drawing records, and what each house has seen are left out.
-/// </summary>
-/// <param name="crc">The checksum the values are added to.</param>
+// Leaves out the light and what the players have uncovered.
 void CellClass::Compute_CRC(CRCEngine & crc) const
 {
-	// The cell's position identifies it, so the ID AbstractClass would add is skipped.
 	crc((int)CellID.X);
 	crc((int)CellID.Y);
 	crc(BridgeDeckCell != NULL ? (int)BridgeDeckCell->CellID.X : -1);
@@ -4603,12 +4225,6 @@ void CellClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Recalculates the movement passability of this cell.
-/// This routine boils the cell's terrain, overlay and occupiers down to the single
-/// passability value that the zone builder and the pathfinder work from. Call it whenever
-/// something that could block or unblock the cell has changed.
-/// </summary>
 void CellClass::Recalc_Passability(void)
 {
 	if (!Map.In_Local_Radar(CellID)) {
@@ -4657,6 +4273,7 @@ void CellClass::Recalc_Passability(void)
 						return;
 					}
 				} else if (((BuildingClass *)occupier)->Class->IsLaserFence) {
+					// These are the frames of a fence that is switched off.
 					if (((BuildingClass *)occupier)->LaserFenceFrame != 12 && ((BuildingClass *)occupier)->LaserFenceFrame != 8) {
 						Passability = PASSABLE_NO;
 					}
@@ -4664,6 +4281,7 @@ void CellClass::Recalc_Passability(void)
 				break;
 
 			case RTTI_TERRAIN:
+				// 7 means that all infantry spots are blocked.
 				if (((TerrainClass *)occupier)->Occupation_Bits() != 7) {
 					Passability = PASSABLE_PARTIALLY_BLOCKED;
 					return;
@@ -4680,15 +4298,8 @@ void CellClass::Recalc_Passability(void)
 
 
 /// <summary>
-/// Sets up the drawer and lighting values that this cell draws with.
-/// Pass a drawer to force the cell onto it, or NULL to have the cell work its own lighting
-/// out from the scenario and claim whichever shared drawer suits. Cells off the edge of the
-/// map fall back to plain daylight.
+/// If drawer is NULL, the light is calculated here and the other parameters are ignored.
 /// </summary>
-/// <param name="drawer">The drawer to force onto the cell, or NULL to pick one to suit.</param>
-/// <remarks>The lighting values passed in are only honored when a drawer is supplied as
-/// well. Otherwise they are recomputed from the scenario and whatever was passed is
-/// discarded.</remarks>
 void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambient, int brightness, int tile_brightness, int alt_brightness)
 {
 	bool got_drawer = false;
@@ -4696,16 +4307,10 @@ void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambie
 
 	if (drawer != NULL) {
 
-		/*
-		 * We got a drawer passed in, so use it.
-		 */
 		Dec_Drawer_Ref_Count(Drawer);
 		Drawer = drawer;
 		Inc_Drawer_Ref_Count(Drawer);
 
-		/*
-		 * Use the tint values from the drawer.
-		 */
 		red_tint = Drawer->NormalRedTint;
 		green_tint = Drawer->NormalGreenTint;
 		blue_tint = Drawer->NormalBlueTint;
@@ -4714,15 +4319,8 @@ void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambie
 
 	} else if (CellID != Cell(0, 0) && CellID != Cell(-1, -1)) {
 
-		/*
-		 * No drawer provided, so let's try to find or make one.
-		 * First, adjust the light values based on the current light conditions.
-		 */
 		Init_Light(intensity, ambient, brightness, tile_brightness, alt_brightness, red_tint, green_tint, blue_tint);
 
-		/*
-		 * Check if the current drawer fits out requirements. If not, dispose of it.
-		 */
 		if (Drawer != NULL) {
 			int r_clamped = red_tint, g_clamped = green_tint, b_clamped = blue_tint;
 			Clamp_Tile_RGB(r_clamped, g_clamped, b_clamped);
@@ -4734,9 +4332,6 @@ void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambie
 			}
 		}
 
-		/*
-		 * If now we don't have a drawer, find or make one with the required properties.
-		 */
 		if (Drawer == NULL) {
 			Drawer = IsometricTileTypeClass::Find_Or_Make_Drawer(red_tint, green_tint, blue_tint);
 			if (Drawer != NULL) {
@@ -4747,9 +4342,6 @@ void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambie
 		got_drawer = true;
 	}
 
-	/*
-	 * We've got a drawer, so set the color properties.
-	 */
 	if (got_drawer) {
 		Intensity = intensity;
 		Ambient = ambient;
@@ -4762,9 +4354,6 @@ void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambie
 		return;
 	}
 
-	/*
-	 * Fallback: make a default drawer.
-	 */
 	Drawer = IsometricTileTypeClass::Find_Or_Make_Drawer(NORMAL_LIGHT, NORMAL_LIGHT, NORMAL_LIGHT);
 	if (Drawer != NULL) {
 		Inc_Drawer_Ref_Count(Drawer);
@@ -4780,14 +4369,6 @@ void CellClass::Init_Drawer(LightConvertClass * drawer, int intensity, int ambie
 }
 
 
-/// <summary>
-/// Works out which drawer and lighting values this cell would use.
-/// This routine makes the same choice as Init_Drawer but leaves the cell alone, so a caller
-/// can ask what a cell's lighting would come to without committing it to anything.
-/// </summary>
-/// <param name="drawer">Receives the drawer the cell would draw through.</param>
-/// <param name="tile_brightness">Receives the brightness to draw the ground tile with.</param>
-/// <param name="alt_brightness">Receives the brightness to use at bridge deck height.</param>
 void CellClass::Pick_Drawer(LightConvertClass * & drawer, int & intensity, int & ambient, int & brightness, int & tile_brightness, int & alt_brightness) const
 {
 	intensity = 0x10000;
@@ -4800,14 +4381,8 @@ void CellClass::Pick_Drawer(LightConvertClass * & drawer, int & intensity, int &
 
 	if (CellID != Cell(0, 0) && CellID != Cell(-1, -1)) {
 
-		/*
-		 * First, adjust the light values based on the current light conditions.
-		 */
 		Init_Light(intensity, ambient, brightness, tile_brightness, alt_brightness, red_tint, green_tint, blue_tint);
 
-		/*
-		 * Check if the current drawer fits out requirements.
-		 */
 		bool new_drawer = false;
 		if (Drawer != NULL) {
 			int r_clamped = red_tint, g_clamped = green_tint, b_clamped = blue_tint;
@@ -4823,9 +4398,6 @@ void CellClass::Pick_Drawer(LightConvertClass * & drawer, int & intensity, int &
 			new_drawer = true;
 		}
 
-		/*
-		 * We need a new drawer, find or make one with the required properties.
-		 */
 		if (new_drawer) {
 			drawer = IsometricTileTypeClass::Find_Or_Make_Drawer(red_tint, green_tint, blue_tint);
 		}
@@ -4836,16 +4408,6 @@ void CellClass::Pick_Drawer(LightConvertClass * & drawer, int & intensity, int &
 }
 
 
-/// <summary>
-/// Computes the lighting values that apply to this cell.
-/// This routine gathers the scenario's ambient light, every light source within reach of
-/// the cell, and the height based level lighting, then folds them all into one set of
-/// brightness and tint values. Cells off the edge of the map are given plain daylight.
-/// </summary>
-/// <param name="intensity">Receives the light intensity scale, as a 16.16 fixed point
-/// value.</param>
-/// <param name="tile_brightness">Receives the brightness to draw the ground tile with.</param>
-/// <param name="alt_brightness">Receives the brightness to use at bridge deck height.</param>
 void CellClass::Init_Light(int & intensity, int & ambient, int & brightness, int & tile_brightness, int & alt_brightness, int & red_tint, int & green_tint, int & blue_tint) const
 {
 	if (CellID != Cell(0, 0) && CellID != Cell(-1, -1)) {
@@ -4916,10 +4478,8 @@ void CellClass::Init_Light(int & intensity, int & ambient, int & brightness, int
 
 
 /// <summary>
-/// Recomputes this cell's lighting from the current scenario conditions.
-/// This routine is called when the ambient light changes -- an ion storm rolling in, or a
-/// scripted lighting change -- so that the cell's brightness follows along without having
-/// to go looking for a new drawer.
+/// Call this when the light of the whole map has changed. If a light source or the tint has
+/// changed, call Init_Drawer instead.
 /// </summary>
 void CellClass::Recalc_Light(void)
 {
@@ -4948,13 +4508,10 @@ void CellClass::Recalc_Light(void)
 
 
 /// <summary>
-/// Determines which way something should bounce off this cell.
-/// This routine is used when a projectile or a piece of debris arrives at this cell from
-/// the specified origin. The heights of the cells flanking the approach decide whether the
-/// deflection comes straight back or veers off to one side.
+/// Returns the direction from xorigin into the obstacle, or FACING_NONE if xorigin is in this cell.
+/// The direction of the bounce is calculated from it.
 /// </summary>
-/// <param name="xorigin">The coordinate the object arrived from.</param>
-/// <returns>Returns with the facing the object should bounce toward.</returns>
+/// <param name="xorigin">Has to be in this cell or next to it.</param>
 FacingType CellClass::Bounce_Direction(Coord const & xorigin) const
 {
 	Cell origin = Map[xorigin].CellID;
@@ -4995,25 +4552,12 @@ FacingType CellClass::Bounce_Direction(Coord const & xorigin) const
 }
 
 
-/// <summary>
-/// Claims a reference to the specified tile drawer.
-/// Drawers are shared between all the cells that light identically, so a cell must claim
-/// one before it starts drawing through it.
-/// </summary>
-/// <param name="convert">The drawer being claimed.</param>
 void CellClass::Inc_Drawer_Ref_Count(LightConvertClass * convert) const
 {
 	convert->Add_Reference();
 }
 
 
-/// <summary>
-/// Releases this cell's claim on the specified tile drawer.
-/// Drawers are shared between all the cells that light identically, so a cell must give up
-/// its reference when it stops using one. The release is skipped while the game is shutting
-/// down, since the drawers are being torn down regardless.
-/// </summary>
-/// <param name="convert">The drawer being given up.</param>
 void CellClass::Dec_Drawer_Ref_Count(LightConvertClass * convert) const
 {
 	if (GameActive) {
@@ -5022,22 +4566,13 @@ void CellClass::Dec_Drawer_Ref_Count(LightConvertClass * convert) const
 }
 
 
-/// <summary>
-/// Does a tunnel run through this cell?
-/// </summary>
-/// <returns>bool; Is this cell part of a tunnel?</returns>
 bool CellClass::Has_Tunnel(void) const
 {
 	return(Tube >= TUBE_FIRST && Tube < Tubes.Count() && Land == LAND_TUNNEL);
 }
 
 
-/// <summary>
-/// Is there a tunnel at this cell or close by to the north west?
-/// This is the north west counterpart of Is_Near_Tunnel_ES, used to keep the approach to a
-/// tunnel mouth clear.
-/// </summary>
-/// <returns>bool; Is a tunnel near enough to the north west to matter?</returns>
+// Checks up to two cells to the north and up to two to the west.
 bool CellClass::Is_Near_Tunnel_NW(void) const
 {
 	if (Has_Tunnel()) {
@@ -5081,12 +4616,6 @@ bool CellClass::Is_Near_Tunnel_NW(void) const
 }
 
 
-/// <summary>
-/// Is there a tunnel at this cell or close by to the south east?
-/// A tunnel mouth needs clear ground in front of it, and this routine reports whether an
-/// approach from the south east is spoken for.
-/// </summary>
-/// <returns>bool; Is a tunnel near enough to the south east to matter?</returns>
 bool CellClass::Is_Near_Tunnel_ES(void) const
 {
 	if (Has_Tunnel()) {
@@ -5115,21 +4644,12 @@ bool CellClass::Is_Near_Tunnel_ES(void) const
 }
 
 
-/// <summary>
-/// May the specified object enter the tunnel at this cell?
-/// The tunnel system turns nobody away, so this routine always agrees. It exists as the
-/// hook the movement code consults before committing an object to a tube.
-/// </summary>
 bool CellClass::Can_Enter_Tunnel(FootClass const * foot) const
 {
 	return(true);
 }
 
 
-/// <summary>
-/// Fetches the tunnel that passes through this cell.
-/// </summary>
-/// <returns>Returns with a pointer to the tube, or NULL if no tunnel runs here.</returns>
 TubeClass * CellClass::Get_Tunnel(void) const
 {
 	if (Tube >= TUBE_FIRST && Tube < Tubes.Count()) {
@@ -5139,12 +4659,6 @@ TubeClass * CellClass::Get_Tunnel(void) const
 }
 
 
-/// <summary>
-/// Forces this cell's occupiers to re-orient to its slope.
-/// This routine is called after the terrain here has been reshaped, so that any vehicle or
-/// aircraft standing on the cell settles onto the new ramp instead of hanging at the angle
-/// it was given by the old one.
-/// </summary>
 void CellClass::Force_New_Slope_For_Occupiers(void) const
 {
 	int count = 0;
@@ -5168,10 +4682,6 @@ void CellClass::Force_New_Slope_For_Occupiers(void) const
 }
 
 
-/// <summary>
-/// Fetches the name of the tiberium associated with this cell.
-/// </summary>
-/// <returns>Returns with the tiberium's name, or NULL if there is no tiberium here.</returns>
 char const * CellClass::Tiberium_Name(void) const
 {
 	TiberiumType tib = Tiberium_Type_Here();
@@ -5185,11 +4695,8 @@ char const * CellClass::Tiberium_Name(void) const
 
 
 /// <summary>
-/// Fetches the kind of tiberium associated with this cell.
-/// A tiberium overlay answers directly. Failing that, a tiberium spawning terrain object
-/// standing here -- a blossom tree -- answers with whatever it seeds the ground with.
+/// A tree that spawns Tiberium counts as Tiberium.
 /// </summary>
-/// <returns>Returns with the tiberium type found, or TIBERIUM_NONE if there is none.</returns>
 TiberiumType CellClass::Tiberium_Type_Here(void) const
 {
 	TiberiumType tib = Which_Tiberium_Type(Overlay);
@@ -5207,12 +4714,6 @@ TiberiumType CellClass::Tiberium_Type_Here(void) const
 }
 
 
-/// <summary>
-/// Determines what the tiberium growing here is worth.
-/// The harvesters and the computer's value estimates use this routine. The worth scales
-/// with how much has grown, so a fully ripened cell fetches the most.
-/// </summary>
-/// <returns>Returns with the credit value of this cell's tiberium, or zero if bare.</returns>
 int CellClass::Tiberium_Value(void) const
 {
 	TiberiumType tib = Which_Tiberium_Type(Overlay);
@@ -5225,29 +4726,17 @@ int CellClass::Tiberium_Value(void) const
 }
 
 
-/// Handy macro to shorten all the tileset checks
 #define IS_SET_VALID(setname) (IsometricTileTypeClass::setname != ISOTILE_INVALID)
 #define IS_TILE_IN_SET(setname, setsize) (ITType >= IsometricTileTypeClass::setname && ITType < IsometricTileTypeClass::setname + setsize)
 #define IS_TILE_IN_VALID_SET(setname, setsize) (IS_SET_VALID(setname) && IS_TILE_IN_SET(setname, setsize))
 
 
-/// <summary>
-/// Is the tile on this cell open water?
-/// </summary>
-/// <returns>bool; Is this a water tile?</returns>
 bool CellClass::Is_Tile_Water(void) const
 {
 	return(IS_TILE_IN_SET(WaterSet, WATER_COUNT));
 }
 
 
-/// <summary>
-/// Fetches the height of whatever occupies this cell.
-/// The height is measured to the top of the cell's contents, so a building reports its own
-/// bulk while a passing unit reports a nominal amount. Use this routine when something has
-/// to clear the cell's contents rather than just its ground.
-/// </summary>
-/// <returns>Returns with the height, in leptons, of the top of this cell's contents.</returns>
 LEPTON CellClass::Occupier_Height(void) const
 {
 	Coord coord(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2, 0);
@@ -5268,13 +4757,6 @@ LEPTON CellClass::Occupier_Height(void) const
 }
 
 
-/// <summary>
-/// Removes every reference this cell holds to the specified object.
-/// This routine is called when an object is about to be destroyed, so that the cell is not
-/// left pointing at it. The trigger tag, the bridge deck link and any fogged object record
-/// are all severed.
-/// </summary>
-/// <param name="target">The object that is going away.</param>
 void CellClass::Detach(AbstractClass const * target)
 {
 	if (Tag == target) {
@@ -5301,21 +4783,12 @@ ClassID CellClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Sets the map location that this cell object represents.
-/// </summary>
 void CellClass::Set_CellID(Cell const & cell)
 {
 	CellID = cell;
 }
 
 
-/// <summary>
-/// Attaches a trigger tag to this cell.
-/// Any tag already attached is released first. The map keeps a list of tagged cells for
-/// the trigger logic to walk, and this routine maintains that list.
-/// </summary>
-/// <param name="tag">The tag to attach, or NULL to merely release the current one.</param>
 void CellClass::Attach_Tag(TagClass *tag)
 {
 	if (Tag != NULL) {
@@ -5330,11 +4803,6 @@ void CellClass::Attach_Tag(TagClass *tag)
 }
 
 
-/// <summary>
-/// Registers this cell's screen area for redraw.
-/// This routine hands the cell's tile rectangle to the tactical map so that whatever has
-/// changed here is repainted on the next render pass.
-/// </summary>
 void CellClass::Register_As_Dirty(void)
 {
 	Point2D point;
@@ -5345,12 +4813,7 @@ void CellClass::Register_As_Dirty(void)
 }
 
 
-/// <summary>
-/// Fetches the vein overlay frame for this cell.
-/// A vein patch has to join up with the veins around it, so the drawing code uses this
-/// routine to pick the piece that fits the cell's cardinal neighbors.
-/// </summary>
-/// <returns>Returns with the frame index to draw the vein overlay with.</returns>
+// One bit for each side with fully grown veins or a veinhole: north, east, south, west.
 int CellClass::Get_Vein_Frame(void) const
 {
 	int frame = 0;
@@ -5367,13 +4830,6 @@ int CellClass::Get_Vein_Frame(void) const
 }
 
 
-/// <summary>
-/// May veins spread onto this cell?
-/// This routine is used by the veinhole growth logic to decide where the vein field is
-/// allowed to creep next. Water, rock, ice and beach turn it away, as does any overlay
-/// that is not itself vein, and the cardinal neighbors must be just as hospitable.
-/// </summary>
-/// <returns>bool; May veins be placed here?</returns>
 bool CellClass::Can_Place_Veins(void)
 {
 	if (Ramp <= RAMP_SOUTH) {
@@ -5402,36 +4858,24 @@ bool CellClass::Can_Place_Veins(void)
 
 
 /// <summary>
-/// Recomputes the vein overlay imagery for this cell and its four cardinal
-/// neighbors after a vein change, and registers every affected screen and
-/// radar area for redraw.
+/// Despite the name, this makes the veins here thin or removes them, and updates the thin veins
+/// around them.
 /// </summary>
 void CellClass::Redraw_Veins(void)
 {
-	/*
-	 * Remember the area this cell currently occupies on screen so it can be
-	 * flagged for redraw after the vein imagery is recomputed.
-	 */
 	Rect dirty(0, 0, 0, 0);
 	dirty = Union(dirty, Union(Overlay_Render_Rect(), Overlay_Shadow_Render_Rect()));
 
-	/*
-	 * Recompute the vein frame for this cell. If there is no connecting vein
-	 * frame, or the cell is a ramp, then the vein overlay is removed.
-	 */
 	OverlayData = 0;
 	int frame = Get_Vein_Frame();
 	if (frame == 0 || Ramp != RAMP_NONE) {
 		Overlay = OVERLAY_NONE;
 	} else {
+		// There are three variations for each combination of sides.
 		OverlayData = 3 * frame + abs(Scen->RandomNumber() % 3);
 	}
 	Map.Radar_Background(CellID);
 
-	/*
-	 * Now update every cardinal neighbor that is itself a (non-solid) vein
-	 * cell, since changing this cell can change how the neighbors connect.
-	 */
 	for (FacingType dir = FACING_N; dir < FACING_COUNT; dir = FacingType(dir + FACING_90)) {
 		CellClass & adjacent = Adjacent_Cell(dir);
 
@@ -5439,10 +4883,6 @@ void CellClass::Redraw_Veins(void)
 
 			int adjframe = adjacent.Get_Vein_Frame();
 
-			/*
-			 * Capture the neighbor's render area both before and after the
-			 * overlay change so the union covers the whole affected region.
-			 */
 			Rect rect(0, 0, 0, 0);
 			rect = Union(rect, Union(adjacent.Overlay_Render_Rect(), adjacent.Overlay_Shadow_Render_Rect()));
 
@@ -5459,10 +4899,6 @@ void CellClass::Redraw_Veins(void)
 		}
 	}
 
-	/*
-	 * Finally flag this cell's combined (old + new) area for redraw and
-	 * recalculate its land attributes.
-	 */
 	dirty = Union(dirty, Union(Overlay_Render_Rect(), Overlay_Shadow_Render_Rect())) - TacticalRect.TopLeft;
 	TacticalMap->Register_Dirty_Area(dirty);
 	Recalc_Attributes();
@@ -5470,9 +4906,7 @@ void CellClass::Redraw_Veins(void)
 
 
 /// <summary>
-/// Places the veins overlay on this cell (if veins are allowed here) and spreads to the four
-/// cardinal neighbors, converting eligible neighbors to veins as well. The cell's radar
-/// background and dirty render areas are updated as the overlay changes.
+/// Places fully grown veins here and thin ones around them. Does nothing if veins can't grow here.
 /// </summary>
 void CellClass::Place_Veins(void)
 {
@@ -5491,10 +4925,6 @@ void CellClass::Place_Veins(void)
 			for (FacingType dir = FACING_N; dir < FACING_COUNT; dir = FacingType(dir + FACING_90)) {
 				CellClass & adjacent = Adjacent_Cell(dir);
 
-				/*
-				 * Skip neighbors that are already solid veins, or that carry some other
-				 * vein-type overlay.
-				 */
 				if (adjacent.Overlay == OVERLAY_VEINS && adjacent.OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN) {
 					continue;
 				}
@@ -5538,11 +4968,6 @@ void CellClass::Place_Veins(void)
 }
 
 
-/// <summary>
-/// Is the tile on this cell plain clear ground?
-/// A cell that has never been given a tile counts as clear.
-/// </summary>
-/// <returns>bool; Is this a clear tile?</returns>
 bool CellClass::Is_Tile_Clear(void) const
 {
 	if (ITType == ISOTILE_NONE || ITType == ISOTILE_CLEAR) {
@@ -5553,11 +4978,6 @@ bool CellClass::Is_Tile_Clear(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a ramp?
-/// Both the plain ramps and the smoothed ramp transitions count.
-/// </summary>
-/// <returns>bool; Is this a ramp tile?</returns>
 bool CellClass::Is_Tile_Ramp(void) const
 {
 	if (IS_TILE_IN_SET(RampStart, RAMP_BASE_COUNT) ||
@@ -5569,13 +4989,6 @@ bool CellClass::Is_Tile_Ramp(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a cliff?
-/// This routine covers every rock face the theater provides -- plain cliffs, cliff ramps,
-/// water caves, waterfalls, destroyable cliffs and the bridge pieces cut into them. The
-/// walkable subtiles at the ends of a waterfall are the one exception.
-/// </summary>
-/// <returns>bool; Is this a cliff tile?</returns>
 bool CellClass::Is_Tile_Cliff(void) const
 {
 	if (IS_TILE_IN_VALID_SET(CliffSet, CLIFF_COUNT)) return(true);
@@ -5627,10 +5040,6 @@ bool CellClass::Is_Tile_Cliff(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a shoreline piece?
-/// </summary>
-/// <returns>bool; Is this a shore tile?</returns>
 bool CellClass::Is_Tile_Shore(void) const
 {
 	if (IS_TILE_IN_SET(ShorePieces, SHORE_PIECES_COUNT)) {
@@ -5641,12 +5050,6 @@ bool CellClass::Is_Tile_Shore(void) const
 }
 
 
-/// <summary>
-/// Does the tile on this cell hold any water?
-/// Shore pieces, open water and the waterfalls all qualify. Use this routine when any wet
-/// part of the tile matters, rather than a tile that is water all the way across.
-/// </summary>
-/// <returns>bool; Is there water in this tile?</returns>
 bool CellClass::Is_Tile_With_Water(void) const
 {
 	if (Is_Tile_Shore()) {
@@ -5665,12 +5068,6 @@ bool CellClass::Is_Tile_With_Water(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell swamp?
-/// The water to swamp transition pieces count as swamp as well. A theater that has no
-/// swamp tiles at all always answers no.
-/// </summary>
-/// <returns>bool; Is this a swamp tile?</returns>
 bool CellClass::Is_Tile_Swamp(void) const
 {
 	if (IS_SET_VALID(SwampTile)) {
@@ -5684,10 +5081,6 @@ bool CellClass::Is_Tile_Swamp(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell one of the miscellaneous pavement pieces?
-/// </summary>
-/// <returns>bool; Is this a miscellaneous pavement tile?</returns>
 bool CellClass::Is_Tile_Misc_Pavement(void) const
 {
 	if (IS_TILE_IN_SET(MiscPaveTile, MISC_PAVE_TILE_COUNT)) {
@@ -5698,10 +5091,6 @@ bool CellClass::Is_Tile_Misc_Pavement(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell pavement?
-/// </summary>
-/// <returns>bool; Is this a pavement tile?</returns>
 bool CellClass::Is_Tile_Pavement(void) const
 {
 	if (IS_TILE_IN_SET(PaveTile, PAVE_TILE_COUNT)) {
@@ -5712,11 +5101,6 @@ bool CellClass::Is_Tile_Pavement(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a dirt road?
-/// Junctions, curves and straight runs all count as dirt road.
-/// </summary>
-/// <returns>bool; Is this a dirt road tile?</returns>
 bool CellClass::Is_Tile_Dirt_Road(void) const
 {
 	if (IS_TILE_IN_SET(DirtRoadJunction, DIRT_ROAD_JUNCTION_COUNT) ||
@@ -5729,10 +5113,6 @@ bool CellClass::Is_Tile_Dirt_Road(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a paved road?
-/// </summary>
-/// <returns>bool; Is this a paved road tile?</returns>
 bool CellClass::Is_Tile_Paved_Road(void) const
 {
 	if (IS_TILE_IN_SET(PavedRoads, PAVED_ROAD_COUNT)) {
@@ -5743,10 +5123,6 @@ bool CellClass::Is_Tile_Paved_Road(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a paved road end cap?
-/// </summary>
-/// <returns>bool; Is this a paved road end tile?</returns>
 bool CellClass::Is_Tile_Paved_Road_End(void) const
 {
 	if (IS_TILE_IN_SET(PavedRoadEnds, PAVED_ROAD_ENDS_COUNT)) {
@@ -5757,11 +5133,6 @@ bool CellClass::Is_Tile_Paved_Road_End(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a sloped paved road?
-/// These are the road pieces that carry a paved road up or down a ramp.
-/// </summary>
-/// <returns>bool; Is this a paved road slope tile?</returns>
 bool CellClass::Is_Tile_Paved_Road_Slope(void) const
 {
 	if (IS_TILE_IN_SET(PavedRoadSlopes, PAVED_ROAD_SLOPES_COUNT)) {
@@ -5772,11 +5143,6 @@ bool CellClass::Is_Tile_Paved_Road_Slope(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a road median?
-/// These are the divider strips laid between the lanes of a paved road.
-/// </summary>
-/// <returns>bool; Is this a road median tile?</returns>
 bool CellClass::Is_Tile_Road_Median(void) const
 {
 	if (IS_TILE_IN_SET(Medians, 14)) {
@@ -5788,10 +5154,8 @@ bool CellClass::Is_Tile_Road_Median(void) const
 
 
 /// <summary>
-/// Is the tile on this cell one of the ice tiles?
-/// Every thickness of ice the theater provides counts.
+/// Ignores the third ice tile set.
 /// </summary>
-/// <returns>bool; Is this an ice tile?</returns>
 bool CellClass::Is_Tile_Ice(void) const
 {
 	if (ITType >= IsometricTileTypeClass::Ice1Set && ITType < IsometricTileTypeClass::Ice2Set + ICE2_COUNT) {
@@ -5802,10 +5166,6 @@ bool CellClass::Is_Tile_Ice(void) const
 }
 
 
-/// <summary>
-/// Does an occupier keep this cell from freezing over? A vehicle that cannot drive on ice does,
-/// and so does part of a WaterBound structure.
-/// </summary>
 bool CellClass::Blocks_Ice_Growth(void) const
 {
 	for (ObjectClass const * occupier = Cell_Occupier(); occupier != NULL; occupier = occupier->Next) {
@@ -5823,10 +5183,6 @@ bool CellClass::Blocks_Ice_Growth(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell part of a road bridge?
-/// </summary>
-/// <returns>bool; Is this a bridge tile?</returns>
 bool CellClass::Is_Tile_Bridge(void) const
 {
 	if (IS_TILE_IN_SET(BridgeSet, BRIDGE_COUNT)) {
@@ -5837,10 +5193,6 @@ bool CellClass::Is_Tile_Bridge(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell part of a railway bridge?
-/// </summary>
-/// <returns>bool; Is this a train bridge tile?</returns>
 bool CellClass::Is_Tile_Train_Bridge(void) const
 {
 	if (IS_TILE_IN_SET(TrainBridgeSet, TRAIN_BRIDGE_COUNT)) {
@@ -5851,11 +5203,6 @@ bool CellClass::Is_Tile_Train_Bridge(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a clear to sand transition?
-/// These are the blend tiles the smoothing pass lays down where clear ground meets sand.
-/// </summary>
-/// <returns>bool; Is this one of the clear to sand transition tiles?</returns>
 bool CellClass::Is_Tile_Clear_To_Sand_LAT(void) const
 {
 	if (IS_TILE_IN_SET(ClearToSandLat, 16)) {
@@ -5866,12 +5213,6 @@ bool CellClass::Is_Tile_Clear_To_Sand_LAT(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a clear to green transition?
-/// These are the blend tiles the smoothing pass lays down where clear ground meets green
-/// terrain.
-/// </summary>
-/// <returns>bool; Is this one of the clear to green transition tiles?</returns>
 bool CellClass::Is_Tile_Clear_To_Green_LAT(void) const
 {
 	if (IS_TILE_IN_SET(ClearToGreenLat, 16)) {
@@ -5882,13 +5223,6 @@ bool CellClass::Is_Tile_Clear_To_Green_LAT(void) const
 }
 
 
-/// <summary>
-/// Should this cell be drawn as if it were cloaked?
-/// This routine is used by the display code to decide whether the cell's contents may be
-/// shown to the local player, taking any sensor coverage the player has into account.
-/// </summary>
-/// <param name="house">The house whose cloaking is to be considered.</param>
-/// <returns>bool; Should the cell be drawn cloaked?</returns>
 bool CellClass::Should_Draw_As_Cloaked(HouseClass const * house) const
 {
 	if (PlayerPtr != NULL) {
@@ -5905,12 +5239,6 @@ bool CellClass::Should_Draw_As_Cloaked(HouseClass const * house) const
 }
 
 
-/// <summary>
-/// Fetches the coordinate of the center of this cell.
-/// The height component follows the lay of the land, so the coordinate sits on the terrain
-/// surface rather than at sea level.
-/// </summary>
-/// <returns>Returns with the coordinate of the cell's center point.</returns>
 Coord CellClass::Center_Coord(void) const
 {
 	Point2D pt = Point2D((CellID.X * CELL_LEPTON_W) + CELL_LEPTON_W / 2, (CellID.Y * CELL_LEPTON_H) + CELL_LEPTON_H / 2);
@@ -5922,12 +5250,6 @@ Coord CellClass::Center_Coord(void) const
 }
 
 
-/// <summary>
-/// Fetches the coordinate of this cell, allowing for a bridge overhead.
-/// Use this routine rather than Center_Coord when the caller wants the surface an object
-/// would actually stand on -- for a cell that lies under a bridge, that is the deck.
-/// </summary>
-/// <returns>Returns with the coordinate of the cell's center.</returns>
 Coord CellClass::As_Coord(void) const
 {
 	if (IsUnderBridge) {
@@ -5938,10 +5260,12 @@ Coord CellClass::As_Coord(void) const
 }
 
 
-/// <summary>
-/// Is the tile on this cell a destroyable cliff?
-/// </summary>
-/// <returns>bool; Is this a cliff face that can be collapsed?</returns>
+TargetKindType CellClass::Target_Kind(void) const
+{
+	return(Is_Surface_Land(Land_Type()) ? TARGET_KIND_SURFACE : TARGET_KIND_LAND);
+}
+
+
 bool CellClass::Is_Tile_Destroyable_Cliff(void) const
 {
 	if (ITType == IsometricTileTypeClass::DestroyableCliffs + DESTROYABLE_CLIFFS_COUNT-2) {
@@ -5957,15 +5281,14 @@ bool CellClass::Is_Tile_Destroyable_Cliff(void) const
 
 
 /// <summary>
-/// Sets the veins on this cell upon whoever is standing in them.
-/// This routine will attach the vein attack animation to the cell when an occupier is low
-/// enough to the ground and has no immunity to the veins.
+/// Lets fully grown veins attack units that stand in this cell.
 /// </summary>
 void CellClass::Trigger_Veins(void)
 {
-	if (Overlay == OVERLAY_VEINS && OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN && Ramp == RAMP_NONE && !IsAnimAttached) {
+	if (Overlay == OVERLAY_VEINS && OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN && Ramp == RAMP_NONE && !IsAnimAttached && Rule->VeinAttack != NULL) {
 		ObjectClass * occupier = Cell_Occupier();
 		while (occupier != NULL) {
+			// In leptons.
 			if (occupier->HeightAGL <= 5 && occupier->Is_Techno() &&
 				!occupier->TClass->IsImmuneToVeins && !((TechnoClass *)occupier)->Has_Ability(ABILITY_VEIN_PROOF)) {
 
@@ -5979,16 +5302,14 @@ void CellClass::Trigger_Veins(void)
 
 
 /// <summary>
-/// Hides this cell under the fog of war.
-/// This routine takes a snapshot of the structures standing here so that they can still be
-/// drawn while the cell is fogged, and deselects the mobile objects the player is no
-/// longer entitled to see. It does nothing unless fog of war is enabled for the scenario.
+/// Changes all cells that can appear at this place on the screen, which depends on their height.
 /// </summary>
 void CellClass::Fog_Cell(void)
 {
 	if (Scen->Special.IsFogOfWar) {
 		Cell cell = CellID;
 
+		// Two height levels move a cell up by one row on the screen.
 		for (int height = 1; height <= 15; height += 2) {
 			CellClass *cptr = &Map[cell];
 
@@ -6035,9 +5356,7 @@ void CellClass::Fog_Cell(void)
 
 
 /// <summary>
-/// Lifts the fog of war from this cell.
-/// This routine is the counterpart of Fog_Cell. The stale snapshots taken while the cell
-/// was hidden are thrown away so the real objects show through again.
+/// Changes all cells that can appear at this place on the screen, which depends on their height.
 /// </summary>
 void CellClass::Unfog_Cell(void)
 {
@@ -6054,11 +5373,6 @@ void CellClass::Unfog_Cell(void)
 }
 
 
-/// <summary>
-/// Discards the fogged object snapshots attached to this cell.
-/// This routine is called as the cell is revealed again. A snapshot that spans several
-/// cells is unhooked from all of them before it is destroyed.
-/// </summary>
 void CellClass::Remove_Fogged_Objects(void)
 {
 	if (FoggedObjects != NULL) {
@@ -6086,12 +5400,9 @@ void CellClass::Remove_Fogged_Objects(void)
 
 
 /// <summary>
-/// Fetches the pattern of neighboring cells occupied by the house specified.
-/// This routine is used where the shape of a house's presence around a cell matters, such
-/// as when deciding how a wall or fence should connect to its neighbors.
+/// Returns one bit for each neighbor that is in the base area of the player, or -1 if this cell is
+/// outside.
 /// </summary>
-/// <returns>Returns with a facing bit mask of the adjacent cells that house occupies. If
-/// the house does not occupy this cell at all, -1 is returned.</returns>
 int CellClass::Occupation_Mask(HouseClass const * house) const
 {
 	if (!OccupiedBy[house]) {
@@ -6110,9 +5421,7 @@ int CellClass::Occupation_Mask(HouseClass const * house) const
 
 
 /// <summary>
-/// Removes some of the weed growth from this cell.
-/// If a veinhole monster owns the veins here, it is told to shrink them; otherwise the
-/// leftover vein artwork is merely refreshed.
+/// Always returns 0.
 /// </summary>
 int CellClass::Reduce_Weed(void)
 {
@@ -6126,11 +5435,6 @@ int CellClass::Reduce_Weed(void)
 }
 
 
-/// <summary>
-/// Flags this cell and everything laid over it as needing a redraw.
-/// This routine will hand the cell's render area to the tactical map as a dirty region and
-/// refresh the matching radar pixel.
-/// </summary>
 void CellClass::Register_For_Redraw(void)
 {
 	Rect rect = Union(Union(Cell_Render_Rect(), Overlay_Render_Rect()), Overlay_Shadow_Render_Rect());
@@ -6139,14 +5443,9 @@ void CellClass::Register_For_Redraw(void)
 }
 
 
-/// <summary>
-/// Can a subterranean unit surface at this cell?
-/// This routine is used by the tunnel locomotion when it hunts for somewhere to dig out.
-/// The ground must allow burrowing and be clear of slopes, bridges, buildings and terrain.
-/// </summary>
-/// <returns>bool; Can a unit burrow up through this cell?</returns>
 bool CellClass::Can_Burrow_Here(void) const
 {
+	// Units can burrow in from outside the map.
 	if (!Map.In_Local_Radar(this)) {
 		return(true);
 	}
@@ -6166,20 +5465,12 @@ bool CellClass::Can_Burrow_Here(void) const
 }
 
 
-/// <summary>
-/// Determines if the house specified has cloaked this cell.
-/// </summary>
-/// <returns>bool; Is the cell cloaked by that house?</returns>
 bool CellClass::Is_Cloaked(HouseClass const * house) const
 {
 	return(CloakCount[house] != 0);
 }
 
 
-/// <summary>
-/// Determines if the house specified has a sensor covering this cell.
-/// </summary>
-/// <returns>bool; Is the cell sensed by that house?</returns>
 bool CellClass::Is_Sensed(HouseClass const * house) const
 {
 	return(SensorCount[house] != 0);
@@ -6187,9 +5478,8 @@ bool CellClass::Is_Sensed(HouseClass const * house) const
 
 
 /// <summary>
-/// Counts one more cloak generator of the house specified over this cell.
+/// Returns true if this was the first cloak generator of the player here.
 /// </summary>
-/// <returns>bool; Was the cell not cloaked by that house before?</returns>
 bool CellClass::Add_Cloak(HouseClass const * house)
 {
 	return(++CloakCount[house] == 1);
@@ -6197,9 +5487,8 @@ bool CellClass::Add_Cloak(HouseClass const * house)
 
 
 /// <summary>
-/// Counts one cloak generator of the house specified off this cell.
+/// Returns true if this was the last cloak generator of the player here.
 /// </summary>
-/// <returns>bool; Is the cell no longer cloaked by that house?</returns>
 bool CellClass::Remove_Cloak(HouseClass const * house)
 {
 	assert(CloakCount[house] > 0);
@@ -6210,11 +5499,19 @@ bool CellClass::Remove_Cloak(HouseClass const * house)
 }
 
 
+void CellClass::Cloak_Occupiers(void)
+{
+	for (ObjectClass * object = Cell_Occupier(); object != nullptr; object = object->Next) {
+		if (FootClass * foot = object->As_FootClass()) {
+			foot->Try_To_Cloak();
+		}
+	}
+}
+
+
 /// <summary>
-/// Counts one more sensor array of the house specified over this cell. A sensed cell gives
-/// away any cloaked object standing on it to that house.
+/// Returns true if this was the first sensor of the player here.
 /// </summary>
-/// <returns>bool; Was the cell not sensed by that house before?</returns>
 bool CellClass::Add_Sensor(HouseClass const * house)
 {
 	return(++SensorCount[house] == 1);
@@ -6222,9 +5519,8 @@ bool CellClass::Add_Sensor(HouseClass const * house)
 
 
 /// <summary>
-/// Counts one sensor array of the house specified off this cell.
+/// Returns true if this was the last sensor of the player here.
 /// </summary>
-/// <returns>bool; Is the cell no longer sensed by that house?</returns>
 bool CellClass::Remove_Sensor(HouseClass const * house)
 {
 	assert(SensorCount[house] > 0);
@@ -6236,14 +5532,8 @@ bool CellClass::Remove_Sensor(HouseClass const * house)
 
 
 /// <summary>
-/// Places tiberium growth on this cell.
-/// This routine is used by the tiberium growth and spread logic. A bare cell germinates a
-/// fresh patch here; a cell that already carries the same type has its patch thickened
-/// instead.
+/// Adds to Tiberium of the same type. Returns false if Tiberium can't grow here.
 /// </summary>
-/// <param name="tib">The type of tiberium to place.</param>
-/// <param name="data">The growth stage to place, or to add to an existing patch.</param>
-/// <returns>bool; Was tiberium planted or grown here?</returns>
 bool CellClass::Place_Tiberium(TiberiumType tib, int data)
 {
 	TiberiumClass * tiberium = Tiberiums[tib];
@@ -6276,9 +5566,7 @@ bool CellClass::Place_Tiberium(TiberiumType tib, int data)
 
 
 /// <summary>
-/// Kills whatever was traveling across a bridge that has just fallen.
-/// This routine is called as a bridge span collapses. Foot units in the neighborhood that
-/// were headed for the vanished deck are dragged down with it.
+/// Kills all units that were about to drive onto the bridge in this cell.
 /// </summary>
 void CellClass::On_Bridge_Collapse(void)
 {
@@ -6328,32 +5616,18 @@ void CellClass::On_Bridge_Collapse(void)
 }
 
 
-/// <summary>
-/// Determines if this cell is still hidden by the shroud.
-/// </summary>
-/// <returns>bool; Is the cell shrouded?</returns>
 bool CellClass::Is_Shrouded(void) const
 {
 	return(Map.Is_Shrouded(Cell_Coord()));
 }
 
 
-/// <summary>
-/// Determines if this cell lies under the fog of war.
-/// </summary>
-/// <returns>bool; Is the cell fogged?</returns>
 bool CellClass::Is_Fogged(void) const
 {
 	return(Map.Is_Fogged(Cell_Coord()));
 }
 
 
-/// <summary>
-/// Destroys anything that has no legal business being in this cell.
-/// This routine is called after the ground under a cell changes. Occupiers that could no
-/// longer enter the cell are killed outright, as are any nearby foot units that were in
-/// the middle of moving into it.
-/// </summary>
 void CellClass::Kill_Illegal_Occupiers(void)
 {
 	ObjectClass * object = Cell_Occupier();
@@ -6368,6 +5642,7 @@ void CellClass::Kill_Illegal_Occupiers(void)
 		object = next;
 	}
 
+	// Kill units that are on their way here.
 	Coord coord = Cell_Coord();
 	for (int x = -2; x < 3; x++) {
 		for (int y = -2; y < 3; y++) {
@@ -6391,12 +5666,6 @@ void CellClass::Kill_Illegal_Occupiers(void)
 }
 
 
-/// <summary>
-/// Can a structure be placed on this cell?
-/// This routine is used by the building placement logic. Sloped ground, a cell that is
-/// already built upon, and land that does not support construction are all refused.
-/// </summary>
-/// <returns>bool; Can something be built here?</returns>
 bool CellClass::Can_Build_Here(void) const
 {
 	if (Ramp) {
@@ -6414,22 +5683,12 @@ bool CellClass::Can_Build_Here(void) const
 }
 
 
-/// <summary>
-/// Determines what kind of object this is.
-/// This routine is the interface counterpart of Fetch_RTTI, and is used by outside code
-/// that only ever sees the cell through its abstract interface.
-/// </summary>
-/// <returns>Returns with RTTI_CELL.</returns>
 int CellClass::What_Am_I(void) const
 {
 	return(RTTI_CELL);
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_CELL.</returns>
 RTTIType CellClass::Fetch_RTTI(void) const
 {
 	return(RTTI_CELL);

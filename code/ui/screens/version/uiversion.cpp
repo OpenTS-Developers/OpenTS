@@ -37,7 +37,6 @@ void UIVersionPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIVersionViewClass : public UIRmlViewClass
 {
 	public:

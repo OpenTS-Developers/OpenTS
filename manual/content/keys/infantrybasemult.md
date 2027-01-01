@@ -1,11 +1,11 @@
 ---
 key: InfantryBaseMult
-summary: Parsed multiplier on building count for infantry production that the engine never uses.
+summary: Does nothing. The AI doesn't compare its infantry with the size of its base.
 no_effect: true
-see_also: ["system:ai-team-production", InfantryReserve]
+see_also: ["system:ai-team-production"]
 when_omitted:
   kind: value
   value: "2"
 ---
 
-No computer house compares its infantry with the size of its base. The infantry it builds is set by [production demand](/systems/ai-team-production/#production-demand): the places its teams still need filled, counted per InfantryType, less the soldiers it already has free to recruit.
+It builds the infantry that its [teams](/systems/ai-team-production/#building-units-for-teams) need.

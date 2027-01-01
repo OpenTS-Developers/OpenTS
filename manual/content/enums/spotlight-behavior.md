@@ -2,7 +2,7 @@
 enum_id: LightBehaviorType
 slug: spotlight-behavior
 title: Spotlight behavior
-summary: Modes a structure's spotlight beam runs in, from sweeping an arc to standing still and undrawn.
+summary: "How the spotlight of a building moves: sweeping, circling, following a unit, or off."
 representation: integer
 bindings:
   key_value_types: []
@@ -10,19 +10,31 @@ bindings:
 source_files: [code/blight.hh, code/blight.cpp, code/building.cpp]
 values:
   - { constant: LIGHT_BEHAVIOR_NONE, value: 0, input: "0", meaning: "The beam is held in place and not drawn at all." }
-  - { constant: LIGHT_BEHAVIOR_SWEEP, value: 1, input: "1", meaning: "The beam sweeps back and forth across an arc centered on the structure's facing." }
-  - { constant: LIGHT_BEHAVIOR_CIRCLE, value: 2, input: "2", meaning: "The beam travels around the structure at a constant rate." }
+  - { constant: LIGHT_BEHAVIOR_SWEEP, value: 1, input: "1", meaning: "The beam sweeps back and forth across an arc centered on the building's facing." }
+  - { constant: LIGHT_BEHAVIOR_CIRCLE, value: 2, input: "2", meaning: "The beam travels around the building at a constant rate." }
   - { constant: LIGHT_BEHAVIOR_FOLLOW, value: 3, input: "3", meaning: "The beam follows the nearest non-allied infantry or vehicle in or next to the beam's cell at the moment the mode is set." }
 ---
 
-[`HasSpotlight`](/keys/hasspotlight/) decides whether a structure has a beam at all, and [`SpotlightRadius`](/keys/spotlightradius/) covers which modes detect intruders.
+The building needs [`HasSpotlight=yes`](/keys/hasspotlight/). Its spotlight sweeps unless the map sets something else. Choose the behavior in the line of the building under `[Structures]`, here `2` for a circling spotlight:
 
-A structure's beam starts in `Sweep` when the structure is placed. A map's structure entry can give it another mode, and the [Change Light Behavior](/mapping/actions/taction-change-spotlight-behavior/) trigger action can change the mode during play.
+```ini title="map file"
+[Structures]
+0=GDI,GASPOT,256,50,60,0,None,0,0,1,0,2,None,None,None,0,0
+```
 
-`Follow` lasts only while the beam has a target within reach. The beam returns to `Sweep` when the target is [`SpotlightMovementRadius`](/keys/spotlightmovementradius/) or farther from the structure. It also returns to `Sweep`, and forgets the target, when the target is destroyed, cloaks, changes owner or is removed from the map, such as by boarding a transport.
+The behavior is the value before the three `None`. To change it during the mission, use the trigger action [Change Light Behavior](/mapping/actions/taction-change-spotlight-behavior/).
 
-When `Follow` is set with no non-allied infantry or vehicle near the beam, the beam returns to `Sweep` on the next frame. The exception is a beam that has followed a target before and has not forgotten it. That beam follows the same target again while the target is closer to the structure than `SpotlightMovementRadius`.
+Only a sweeping spotlight can [set off a trigger](/systems/lighting/#spotlight-triggers) when it finds an enemy.
 
-:::caution[Use only the values 0 to 3]
-Any other value, including a negative one, leaves the beam drawn but motionless over one spot. It stays there and detects no intruders until a trigger action sets another mode.
-:::
+Only use `0` to `3`. With any other number, the beam is visible but doesn't move.
+
+## Following a unit
+
+`3` only works if there is a unit to follow when the behavior is set. This can be a vehicle or infantry that isn't allied to the building's owner, in the cell of the light or next to it. Otherwise the spotlight normally sweeps. So it is best to set `3` with a trigger, when the [spotlight finds an enemy](/systems/lighting/#spotlight-triggers).
+
+The spotlight doesn't notice aircraft or units on bridges. It goes back to sweeping when the unit:
+
+- is destroyed
+- is [`SpotlightMovementRadius`](/keys/spotlightmovementradius/) or further away from the building
+- cloaks, burrows or gets into a transport
+- gets another owner

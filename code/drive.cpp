@@ -26,31 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 31, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   DriveClass::AI -- Processes unit movement and rotation.                                   *
- *   DriveClass::Approach_Target -- Handles approaching the target in order to attack it.      *
- *   DriveClass::Assign_Destination -- Set the unit's NavCom.                                  *
- *   DriveClass::Class_Of -- Fetches a reference to the class type for this object.            *
- *   DriveClass::Debug_Dump -- Displays status information to monochrome screen.               *
- *   DriveClass::Do_Turn -- Tries to turn the vehicle to the specified direction.              *
- *   DriveClass::DriveClass -- Constructor for drive class object.                             *
- *   DriveClass::Fixup_Path -- Adds smooth start path to normal movement path.                 *
- *   DriveClass::Force_Track -- Forces the unit to use the indicated track.                    *
- *   DriveClass::Lay_Track -- Handles track laying logic for the unit.                         *
- *   DriveClass::Limbo -- Prepares vehicle and then limbos it.                                 *
- *   DriveClass::Mark_Track -- Marks the midpoint of the track as occupied.                    *
- *   DriveClass::Ok_To_Move -- Checks to see if this object can begin moving.                  *
- *   DriveClass::Per_Cell_Process -- Handles when unit finishes movement into a cell.          *
- *   DriveClass::Response_Attack -- Voice feedback when ordering the unit to attack a target.  *
- *   DriveClass::Response_Move -- Voice feedback when ordering the unit to move.               *
- *   DriveClass::Response_Select -- Voice feedback when selecting the unit.                    *
- *   DriveClass::Scatter -- Causes the unit to travel to a nearby safe cell.                   *
- *   DriveClass::Smooth_Turn -- Handles the low level coord calc for smooth turn logic.        *
- *   DriveClass::Start_Of_Move -- Tries to get a unit to advance toward cell.                  *
- *   DriveClass::Stop_Driver -- Handles removing occupation bits when driving stops.           *
- *   DriveClass::Teleport_To -- Teleport object to specified location.                         *
- *   DriveClass::While_Moving -- Processes unit movement.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -123,21 +98,12 @@ DriveLocomotionClass::DriveLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the drive locomotor.
-/// </summary>
 DriveLocomotionClass::~DriveLocomotionClass(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Lists the members this driver carries.
-/// A locomotor riding along on this one is a separate persistent object rather than a
-/// member, so it travels as a record of its own and is recreated as the class it was saved as.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void DriveLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -168,19 +134,9 @@ void DriveLocomotionClass::Serialize(SaveStreamClass & stream)
 			Piggybacker = Load_Locomotor(stream);
 		}
 	}
-	// TrackControl -- constant tables shared by every driver.
-	// RawTracks
-	// Track1 - Track13
 }
 
 
-/// <summary>
-/// Takes on a locomotor to ride along on top of this driver.
-/// A unit that must travel in some special manner -- through a tunnel, or aboard a
-/// carrier -- keeps its driver but lets the special locomotor move it for the duration.
-/// </summary>
-/// <param name="carried">The locomotor that is to take over the unit.</param>
-/// <returns>bool; Was the locomotor taken on? One already carrying a locomotor refuses.</returns>
 bool DriveLocomotionClass::Begin_Piggyback(std::unique_ptr<ILocomotion> & carried)
 {
 	if (carried == nullptr || Piggybacker != nullptr) {
@@ -191,25 +147,12 @@ bool DriveLocomotionClass::Begin_Piggyback(std::unique_ptr<ILocomotion> & carrie
 }
 
 
-/// <summary>
-/// Hands the piggybacking locomotor back to the caller.
-/// The riding locomotor is detached and given up, leaving this driver in sole charge of
-/// the unit once more.
-/// </summary>
-/// <returns>Returns with the locomotor that was riding, or nothing when none was.</returns>
 std::unique_ptr<ILocomotion> DriveLocomotionClass::End_Piggyback(void)
 {
 	return(std::move(Piggybacker));
 }
 
 
-/// <summary>
-/// May the piggybacking locomotor hand control back now?
-/// A temporary locomotor riding on this driver asks before it lets go. The driver refuses
-/// while the vehicle is still under way or while it has been locked, so that control comes
-/// back only once the unit has settled.
-/// </summary>
-/// <returns>bool; Is it safe to end the piggyback?</returns>
 bool DriveLocomotionClass::Is_Ok_To_End(void)
 {
 	if (!Is_Moving() && (Piggybacker != NULL && IsLocomotorUnlocked)) {
@@ -219,13 +162,6 @@ bool DriveLocomotionClass::Is_Ok_To_End(void)
 }
 
 
-/// <summary>
-/// Fetches the tilt matrix for the slope the unit is on.
-/// While the vehicle is still rocking from one slope to the next, the matrix is blended
-/// between the two so that the body swings over the crest rather than jumping.
-/// </summary>
-/// <returns>Returns with the matrix that tilts the unit onto its slope. This is the
-/// identity matrix for a unit standing on level ground.</returns>
 Matrix3D DriveLocomotionClass::Get_Slope_Matrix(void) const
 {
 	Matrix3D mtx(true);
@@ -240,39 +176,23 @@ Matrix3D DriveLocomotionClass::Get_Slope_Matrix(void) const
 }
 
 
-/// <summary>
-/// Fetches how far the unit has tilted toward its new slope.
-/// </summary>
-/// <returns>Returns with the progress of the slope transition, from 0 to 1.</returns>
 double DriveLocomotionClass::Get_Slope_Ratio(void) const
 {
 	return(RampTimer.Progress());
 }
 
 
-/// <summary>
-/// Sets the slope that the unit is driving onto.
-/// The vehicle tilts from the slope it was on to the new one over a short span of time,
-/// so that a tank cresting a ramp rocks over it instead of snapping to the new angle.
-/// </summary>
-/// <param name="ramp">The ramp the unit is moving onto.</param>
 void DriveLocomotionClass::Set_Slope(int ramp)
 {
 	int cur = CurrentRamp;
 	if (ramp != cur) {
 		PreviousRamp = cur;
 		CurrentRamp = ramp;
-		RampTimer = 3;
+		RampTimer = 3;	// In frames.
 	}
 }
 
 
-/// <summary>
-/// Sets the unit's slope with no transition at all.
-/// Use this routine when the vehicle should simply already be on the new slope, such as
-/// when it is first placed on the map.
-/// </summary>
-/// <param name="ramp">The ramp the unit is to be sitting on.</param>
 void DriveLocomotionClass::Force_New_Slope(int ramp)
 {
 	PreviousRamp = ramp;
@@ -281,12 +201,6 @@ void DriveLocomotionClass::Force_New_Slope(int ramp)
 }
 
 
-/// <summary>
-/// Does the unit still have somewhere to be?
-/// A unit counts as moving while it owes a destination, and also while it is part way
-/// between cells, even if it is not making any headway at this moment.
-/// </summary>
-/// <returns>bool; Is the unit under way or owing a move?</returns>
 bool DriveLocomotionClass::Is_Moving(void)
 {
 	if (DestinationCoord != COORD_NONE) {
@@ -299,12 +213,6 @@ bool DriveLocomotionClass::Is_Moving(void)
 }
 
 
-/// <summary>
-/// Is the unit visibly in motion at this instant?
-/// A vehicle turning on the spot counts, as does one under way at some speed. One that
-/// has been given a destination but has not gotten rolling yet does not.
-/// </summary>
-/// <returns>bool; Is the unit moving right now?</returns>
 bool DriveLocomotionClass::Is_Moving_Now(void)
 {
 	if (LinkedTo->PrimaryFacing.Is_Rotating()) {
@@ -317,22 +225,12 @@ bool DriveLocomotionClass::Is_Moving_Now(void)
 }
 
 
-/// <summary>
-/// Fetches the final destination of the driving unit.
-/// </summary>
-/// <returns>Returns with the destination coordinate, or COORD_NONE if the unit has
-/// nowhere it must be.</returns>
 Coord DriveLocomotionClass::Destination(void)
 {
 	return(DestinationCoord);
 }
 
 
-/// <summary>
-/// Fetches the location the unit is immediately headed for.
-/// </summary>
-/// <returns>Returns with the coordinate being driven toward. A unit that is not under
-/// way returns its current position instead.</returns>
 Coord DriveLocomotionClass::Head_To_Coord(void)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -342,12 +240,6 @@ Coord DriveLocomotionClass::Head_To_Coord(void)
 }
 
 
-/// <summary>
-/// Sets the location the unit is to drive to.
-/// A stunned unit ignores the order entirely. A destination that lies beneath a bridge is
-/// raised to the deck, since that is where the vehicle will actually end up driving.
-/// </summary>
-/// <param name="to">The location to drive to.</param>
 void DriveLocomotionClass::Move_To(Coord to)
 {
 	if (LinkedTo->StunDuration <= 0) {
@@ -361,11 +253,6 @@ void DriveLocomotionClass::Move_To(Coord to)
 }
 
 
-/// <summary>
-/// Handles the order for the unit to stop.
-/// The destination is given up and the driver begins slowing down. A train engine passes
-/// the order back along the line so that every car it is pulling stops with it.
-/// </summary>
 void DriveLocomotionClass::Stop_Moving(void)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -391,12 +278,9 @@ void DriveLocomotionClass::Stop_Moving(void)
 
 
 /// <summary>
-/// Is the unit sitting square upon the ground?
-/// The drawing code asks this to find out whether the vehicle has settled onto its slope
-/// and is neither pitched nor rolled, in which case it can take the cheaper of the two
-/// ways of building the unit's draw matrix.
+/// Misleading name: returns true if the unit is level on its slope, so that its image can be
+/// cached.
 /// </summary>
-/// <returns>bool; Is the unit level and settled?</returns>
 BOOL DriveLocomotionClass::Is_Angled(void) const
 {
 	float percent = Get_Slope_Ratio();
@@ -409,14 +293,6 @@ BOOL DriveLocomotionClass::Is_Angled(void) const
 }
 
 
-/// <summary>
-/// Fetches the transformation matrix to draw the unit through.
-/// This routine lays the vehicle's slope tilt over the matrix the base locomotor supplies.
-/// A unit that is pitched or rolled is also lifted and shoved sideways, so that the voxel
-/// appears to pivot about the ground it rests on rather than about its own center.
-/// </summary>
-/// <param name="key">Pointer to the voxel cache key to be updated. May be NULL.</param>
-/// <returns>Returns with the matrix the unit is to be rendered through.</returns>
 Matrix3D DriveLocomotionClass::Draw_Matrix(int *key)
 {
 	Matrix3D m;
@@ -435,6 +311,7 @@ Matrix3D DriveLocomotionClass::Draw_Matrix(int *key)
 		float scos = DetMath::cos(LinkedTo->AngleRotatedSideways);
 		float ssin = DetMath::sin(LinkedTo->AngleRotatedSideways);
 
+		// Move a tilted unit up and sideways, so that its lower edge stays on the ground.
 		int num = fabs(ssin) * val + fabs(fsin) * val2;
 
 		int x_shift = (int)(val2 - (float)(int)(fcos * val2));
@@ -477,11 +354,6 @@ Matrix3D DriveLocomotionClass::Draw_Matrix(int *key)
 }
 
 
-/// <summary>
-/// Handles the unit being placed onto the map.
-/// The driver adopts the slope of the cell the vehicle appears on straight away, so that
-/// a unit unlimboed onto a ramp is never seen tilting itself into place.
-/// </summary>
 void DriveLocomotionClass::Unlimbo(void)
 {
 	Force_New_Slope(LinkedTo->Get_Cell_Ptr()->Ramp);
@@ -601,7 +473,7 @@ bool DriveLocomotionClass::Process(void)
 	}
 
 	if (Is_Moving_Now() && (Frame % 10) == 0) {
-		if (!LinkedTo->IsOnBridge && LinkedTo->Get_Cell_Ptr()->Land_Type() == LAND_WATER) {
+		if (!LinkedTo->IsOnBridge && !LinkedTo->TClass->IsUnderwater && LinkedTo->Get_Cell_Ptr()->Land_Type() == LAND_WATER) {
 			if (Rule->Wake != NULL) {
 				new AnimClass(Rule->Wake, LinkedTo->PositionCoord);
 			}
@@ -871,6 +743,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 		SpeedAccum = 0;		// Kludge?  No speed should accumulate if movement is on hold.
 		return(false);
 	}
+	// Set the speed.
 	if (LinkedTo->TClass->IsAccelerates) {
 		bool not_passive = LinkedTo->RTTI != RTTI_UNIT || !((UnitClass *)LinkedTo)->Class->IsPassive;
 		if (TrackNumber < BACKUP_INTO_REFINERY && not_passive) {
@@ -903,6 +776,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 				LinkedTo->Set_Speed(std::max(TargetSpeed, LinkedTo->Speed - maxspeed * tclass->DeaccelerationFactor));
 			}
 
+			// The cars of a train have the speed of the locomotive.
 			if (LinkedTo->RTTI == RTTI_UNIT) {
 				UnitClass * following = ((UnitClass *)LinkedTo)->FollowingMe;
 				if (following != NULL) {
@@ -931,6 +805,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 	int actual;			// Working movement addition value.
 	actual = SpeedAccum + (just_started ? 0 : maxspeed);
 
+	// FACING_COUNT in the path is the entrance of a tunnel.
 	if (nextface == FACING_COUNT && TrackNumber == -1) {
 		LinkedTo->Mark(MARK_UP);
 		Stop_Driver();
@@ -941,7 +816,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 			Cell c = tube->Exit;
 			HeadToCoord = c.As_Coord();
 			LinkedTo->Advance_Path(1);
-			LinkedTo->CurrentTube = tubenum;
+			LinkedTo->Set_Tube(tubenum);
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord();
 			int current_height = Map.Get_Height_GL(LinkedTo->PositionCoord);
@@ -1032,6 +907,8 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 					if (!newcellptr->IsUnderBridge && oldcellptr->IsUnderBridge) {
 						LinkedTo->IsOnBridge = false;
 					}
+					// The locomotive destroys everything in its way, but takes a little damage from
+					// it.
 					if (LinkedTo->TClass->IsTrain && !((UnitClass *)LinkedTo)->IsFollowing) {
 						bool is_bridge = LinkedTo->IsOnBridge || (LinkedTo->PositionCoord.Z >= (Map.Get_Height_GL(LinkedTo->PositionCoord) + BRIDGE_LEPTON_HEIGHT));
 						ObjectClass * occupier;
@@ -1064,6 +941,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 						}
 					}
 				} else {
+					// The unit is in the same cell, so don't mark it again.
 					bool down = LinkedTo->IsDown;
 					LinkedTo->IsDown = false;
 					LinkedTo->PositionCoord = newcoord;
@@ -1222,6 +1100,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 	*/
 	SpeedAccum = actual;
 
+	// Move the unit by a part of the next step.
 	if (actual > 0 && TrackNumber > -1) {
 		TurnTrackType	const * track;  // Track control pointer.
 		TrackType		const	* ptr;  // Pointer to coord offset values.
@@ -1249,7 +1128,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 			CellClass * stepcellptr = &Map[stepcoord];
 
 			Coord partial(0, 0, 0);
-			partial = Lerp(partial, movement, SpeedAccum / 7.0); /// 7 == (CELL_LEPTON / ((CELL_PIXEL_W + CELL_PIXEL_H) / 2))
+			partial = Lerp(partial, movement, SpeedAccum / 7.0); // 7 == (CELL_LEPTON / ((CELL_PIXEL_W + CELL_PIXEL_H) / 2))
 			Coord partialcoord = oldcoord + partial;
 
 			CellClass * oldcellptr = &Map[oldcoord];
@@ -1317,6 +1196,10 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
  *   09/22/1995 JLB : Breaks out of hopeless hunt mode.                                        *
  *   07/10/1996 JLB : Sets scan limit if necessary.                                            *
  *=============================================================================================*/
+/// <param name="stop_processing">Set to true if the unit is gone or has got a new order. Don't do
+/// anything more with it then.</param>
+/// <param name="retry">Look for another path once if this one is blocked.</param>
+/// <param name="force_straight">Don't use a curve that covers two cells.</param>
 bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, bool force_straight)
 {
 	assert(LinkedTo->IsActive);
@@ -1515,11 +1398,6 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 		facing = LinkedTo->Path[0];
 	}
 
-	/*
-	 * Beyond this point, actual track assignment can begin. This is reached either
-	 * because the path was already valid (facing != FACING_NONE on entry) or because
-	 * a new path was just successfully generated.
-	 */
 	if (facing == FACING_COUNT) {
 		return(false);
 	}
@@ -1565,27 +1443,18 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 		MoveType cando = LinkedTo->Can_Enter_Cell(destptr, facing, cell_height);
 		LinkedTo->Mark(MARK_DOWN);
 
-		/*
-		 * A train ignores all blockages, and a crusher rolls straight over sandbags.
-		 */
+		// Trains drive through units and walls.
 		if ((cando < MOVE_NO && LinkedTo->TClass->IsTrain)
 			|| ((cando == MOVE_DESTROYABLE || cando == MOVE_FRIENDLY_DESTROYABLE) && LinkedTo->TClass->IsCrusher && destptr->Overlay == OVERLAY_SANDBAG_WALL)) {
 			cando = MOVE_OK;
 		}
 
 
-		/*
-		 * If the destination cell holds a crushable overlay, then remember to drive
-		 * straight through it rather than curving around.
-		 */
 		if (destptr->Overlay != OVERLAY_NONE && cando == MOVE_OK && OverlayTypes[destptr->Overlay]->IsCrushable) {
 			crushable_dest = true;
 		}
 
 		if (cando != MOVE_OK) {
-			/*
-			 * The destination cell cannot be entered. Handle each blockage type.
-			 */
 			if (cando == MOVE_CLOSED_GATE) {
 				Incoming(destcell);
 			}
@@ -1638,9 +1507,6 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 			Stop_Driver();
 			if (cando == MOVE_MOVING_BLOCK) {
 
-				/*
-				 * If this is a temporary blockage, try once more to path around it.
-				 */
 				if (!LinkedTo->IsToPathAroundBlockage) {
 					LinkedTo->IsToPathAroundBlockage = true;
 					LinkedTo->BlockagePathDelay = Rule->BlockagePathDelay;
@@ -1671,9 +1537,6 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 					return(Start_Of_Move(stop_processing, false, false));
 				}
 
-				/*
-				 * An enemy unit, building, or wall is blocking. Pick a fight with it.
-				 */
 				if (Map[destcell].Cell_Object()) {
 					if (!LinkedTo->House->Is_Ally(Map[destcell].Cell_Object())) {
 						LinkedTo->Override_Mission(MISSION_ATTACK, Map[destcell].Cell_Object(), NULL);
@@ -1702,14 +1565,10 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 			return(true);
 		}
 
-		/*
-		 * Determine the speed that the unit can travel to the desired square.
-		 * The terrain cost is a fractional multiplier (1.0 == full speed). It
-		 * is clamped to a maximum of full speed and scaled according to whether
-		 * the unit is travelling uphill or downhill.
-		 */
 		int height;
 		LandType ground;
+		// If the heights are 2 or more levels apart, the unit drives onto a bridge, which counts as
+		// a road.
 		if (abs(cell_height - Map[destcell].Height) < 2) {
 			height = Map[destcell].Height;
 			ground = Map[destcell].Land_Type();
@@ -1767,12 +1626,9 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 		*/
 		FacingType nextface = LinkedTo->Path[1];
 		if (nextface == FACING_NONE) {
+			// The path ends here, but the destination is still far away. Look for the rest.
 			if (LinkedTo->Distance(DestinationCoord) > 2 * CELL_LEPTON) {
 
-				/*
-				 * The end of the path was reached but the destination is still far away.
-				 * Regenerate the path so that movement can continue.
-				 */
 				int patharg = LinkedTo->TClass->IsTrain ? 1 : 0;
 				if (!LinkedTo->Basic_Path(DestinationCoord.As_Cell(), patharg)) {
 					if (LinkedTo == NULL) {
@@ -1793,11 +1649,7 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 			nextface = facing;
 		}
 
-		/*
-		 * If the cell that this unit would curve into contains a crushable
-		 * overlay (such as a fence), then don't curve. Instead, drive straight
-		 * through it and flag the unit as rocking from the crush.
-		 */
+		// Drive straight over sandbag walls and the like.
 		CellClass const * adjcell;
 		if (nextface != FACING_NONE && (adjcell = &destptr->Adjacent_Cell(nextface)) != NULL && adjcell->Overlay != OVERLAY_NONE && OverlayTypes[adjcell->Overlay]->IsCrushable || crushable_dest) {
 			nextface = facing;
@@ -1897,13 +1749,6 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 					return(Abandon_Navigation());
 				}
 
-				/*
-				 * A closed gate, a train-ignored or scattered temporary blockage,
-				 * and an unhandled destroyable obstacle all fall through to here.
-				 * Blow away the path and the current track. A destroyable obstacle
-				 * gets one more pass (which picks the fight); everything else falls
-				 * into the track-start logic below, which stops the unit.
-				 */
 				LinkedTo->Path[0] = FACING_NONE;		// Path is blocked!
 				TrackNumber = -1;
 				dest = COORD_NONE;
@@ -2026,23 +1871,12 @@ Point2D DriveLocomotionClass::Smooth_Turn(Point2D const & adj, Dir256 & dir)
 }
 
 
-/// <summary>
-/// Warns the map that the unit is about to enter a cell.
-/// This gives a friendly gate standing in that cell the chance to open before the
-/// vehicle arrives at it.
-/// </summary>
-/// <param name="cell">The cell the unit is about to drive into.</param>
-/// <returns>bool; Is the way into that cell clear?</returns>
 bool DriveLocomotionClass::Incoming(Cell cell)
 {
 	return(Map.Try_Open_Gate(LinkedTo, cell));
 }
 
 
-/// <summary>
-/// Fetches the display layer the driving unit belongs to.
-/// </summary>
-/// <returns>Returns with LAYER_GROUND, since a driving unit travels on the ground.</returns>
 LayerType DriveLocomotionClass::In_Which_Layer(void)
 {
 	return(LAYER_GROUND);
@@ -2055,33 +1889,19 @@ ClassID DriveLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the depth adjustment for the driving unit.
-/// A driving vehicle sits at the depth of the ground it is standing on.
-/// </summary>
-/// <returns>Returns with the adjustment to apply to the unit's draw depth.</returns>
 int DriveLocomotionClass::Z_Adjust(void)
 {
 	return(0);
 }
 
 
-/// <summary>
-/// Fetches the depth gradient the unit is to be drawn with.
-/// </summary>
-/// <returns>Returns with the gradient the base locomotor asks for.</returns>
 ZGradientType DriveLocomotionClass::Z_Gradient(void)
 {
 	return(BASECLASS::Z_Gradient());
 }
 
 
-/// <summary>
-/// Abandons the unit's current navigation order.
-/// If the unit still has legs of a route queued up, it is dropped into its idle mode so
-/// that it can take up the next one. Otherwise it is simply left with nowhere to go.
-/// </summary>
-/// <returns>bool; Did the unit take up a new mission?</returns>
+// Goes on to the next queued waypoint. If there is one, this returns true.
 bool DriveLocomotionClass::Abandon_Navigation(void)
 {
 	if (LinkedTo->RouteQueue.Count() == 0) {
@@ -2094,12 +1914,6 @@ bool DriveLocomotionClass::Abandon_Navigation(void)
 }
 
 
-/// <summary>
-/// Marks or removes the unit's occupation of the cells it is driving through.
-/// A vehicle between cells lays claim to more than the one it stands in, so the map must
-/// be told about every cell of the track it is committed to.
-/// </summary>
-/// <param name="mark">The MarkType to apply to the cells occupied.</param>
 void DriveLocomotionClass::Mark_All_Occupation_Bits(int mark)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -2108,14 +1922,6 @@ void DriveLocomotionClass::Mark_All_Occupation_Bits(int mark)
 }
 
 
-/// <summary>
-/// Is the driver headed for the specified location?
-/// The cell the unit is bound for counts, and so does the cell it is about to reach at
-/// its next per cell process point, so that a vehicle part way around a turn is still
-/// recognized as moving into the cell it is committed to.
-/// </summary>
-/// <param name="to">The location to test against.</param>
-/// <returns>bool; Is the unit moving there?</returns>
 bool DriveLocomotionClass::Is_Moving_Here(Coord to)
 {
 	Coord coord = Head_To_Coord();
@@ -2155,16 +1961,9 @@ bool DriveLocomotionClass::Is_Moving_Here(Coord to)
 }
 
 
-/// <summary>
-/// Is the unit about to jump onto another track?
-/// A turn queued up in the path can be taken smoothly by hopping from the track the unit
-/// is on to one that curves toward the new facing. This routine tells the caller that
-/// such a hop is due, but performs none of it.
-/// </summary>
-/// <returns>bool; Will the driver jump tracks?</returns>
+// While_Moving has the same check. Keep both the same.
 bool DriveLocomotionClass::Will_Jump_Tracks(void)
 {
-	/// This repeats the track jump test that While_Moving performs.
 	assert(LinkedTo->IsActive);
 
 	TurnTrackType	const * track;	// Track control pointer.
@@ -2211,54 +2010,30 @@ bool DriveLocomotionClass::Will_Jump_Tracks(void)
 }
 
 
-/// <summary>
-/// Locks the driver against being handed back.
-/// While locked, this driver will not report itself ready to end a piggyback, so a
-/// temporary locomotor riding on top of it keeps control of the unit.
-/// </summary>
 void DriveLocomotionClass::Lock(void)
 {
 	IsLocomotorUnlocked = false;
 }
 
 
-/// <summary>
-/// Unlocks the driver so that it may be handed back.
-/// This is the counterpart to Lock. The driver may once again report itself ready to
-/// end a piggyback.
-/// </summary>
 void DriveLocomotionClass::Unlock(void)
 {
 	IsLocomotorUnlocked = true;
 }
 
 
-/// <summary>
-/// Fetches the turn track the unit is currently following.
-/// </summary>
-/// <returns>Returns with the track control number, or -1 if the unit is not on a
-/// track.</returns>
 int DriveLocomotionClass::Get_Track_Number(void)
 {
 	return(TrackNumber);
 }
 
 
-/// <summary>
-/// Fetches how far along its track the unit has traveled.
-/// </summary>
-/// <returns>Returns with the index into the track the unit has reached, or -1 if the
-/// unit is not following one.</returns>
 int DriveLocomotionClass::Get_Track_Index(void)
 {
 	return(TrackIndex);
 }
 
 
-/// <summary>
-/// Fetches the movement the driver has banked up along its track.
-/// </summary>
-/// <returns>Returns with the accumulated movement not yet spent advancing the unit.</returns>
 int DriveLocomotionClass::Get_Speed_Accum(void)
 {
 	return(SpeedAccum);
@@ -2313,22 +2088,16 @@ DriveLocomotionClass::TrackType const DriveLocomotionClass::Track1[24] = {
 
 
 /// <summary>
-/// The leptons a vehicle with this MPHType top speed covers in the given frames, driving straight
-/// at full speed. A real trip is never shorter.
+/// Only an estimate: ignores the terrain and the time for speeding up and turning.
 /// </summary>
 int DriveLocomotionClass::Travel_Leptons(int maxspeed, int frames)
 {
-	// A straight track spends this much of the speed accumulator crossing one cell.
 	int const percell = ARRAY_SIZE(Track1) * ((PIXEL_LEPTON_W + PIXEL_LEPTON_H) / 2);
 
 	return(int((static_cast<long long>(maxspeed) * frames * CELL_LEPTON) / percell));
 }
 
 
-/// <summary>
-/// The frames a vehicle with this MPHType top speed needs for the given leptons, the inverse of
-/// Travel_Leptons, or zero for no speed.
-/// </summary>
 int DriveLocomotionClass::Travel_Frames(int maxspeed, int leptons)
 {
 	if (maxspeed <= 0) {

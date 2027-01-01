@@ -1,5 +1,5 @@
 ---
-title: Hide campaigns whose expansion number matches no expansion
+title: Fix campaigns with an unknown expansion number appearing in the menu
 category: fix
 release: 0.2.0
 targets:
@@ -11,4 +11,4 @@ credit:
 - ZivDero
 ---
 
-A campaign whose `RequiredAddon=` in its `BATTLE*.INI` section is not `-1`, `0` or `1` now never appears in the mission list. Some of those numbers, such as `32` and `33`, used to list the campaign while Firestorm was running.
+The menu no longer lists a campaign if its [`RequiredAddon`](/keys/requiredaddon-campaign/#scope-campaign) in the battle file isn't `-1`, `0` or `1`. With some other numbers, such as `32` and `33`, the campaign was listed while Firestorm was running.

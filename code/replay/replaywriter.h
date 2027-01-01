@@ -14,6 +14,7 @@
 #include "replay/replayseal.h"
 #include "wwfile.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -22,33 +23,23 @@ namespace Replay
 {
 	enum class WriteResult : std::uint8_t {
 		OK,
-		FAILED,     // the file failed; the writer has stopped and writes nothing more
-		REFUSED,    // the input breaks a limit, an ordering rule, or an income kind rule and was not written
-		STATE,      // the call does not fit the writer's state, such as a frame after Close
+		FAILED,		// Nothing more is written after this.
+		REJECTED,	// The data breaks a rule of the format and wasn't written.
+		STATE,		// The call isn't possible now, such as Put_Frame after Close.
 	};
 
-	// Writes one recording into an empty file opened for writing. No call throws; any failure
-	// stops the writer for good. A file cannot pass 2 GiB, because FileClass positions are int.
-	class Writer
+	// The file has to be empty and open for writing, and it can't become larger than 2 GiB. The
+	// functions don't throw exceptions.
+	class FileWriter
 	{
 		public:
-			explicit Writer(FileClass & file);
+			explicit FileWriter(FileClass & file);
 
-			// Holds the first sections; map is the MAP body, or absent to leave the map out.
-			WriteResult Begin(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init,
-				std::optional<ByteSpan> map);
-
-			// Writes the record for frame, which must follow the last record's frame.
-			WriteResult Add_Frame(std::uint32_t frame, Message::Frame record);
-
-			// Holds a checkpoint until Close. Frames must ascend.
-			WriteResult Add_Checkpoint(Message::Checkpoint const & checkpoint);
-
-			// Sync-flushes the frame stream and flushes the file.
+			WriteResult Begin(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init, std::optional<ByteSpan> map);
+			WriteResult Put_Frame(std::uint32_t frame, Message::Frame record);
+			WriteResult Put_Checkpoint(Message::Checkpoint const & checkpoint);
 			WriteResult Flush(void);
-
-			// Ends the frame stream and writes the checkpoints, statistics if given, and summary.
-			WriteResult Close(Message::RecordingSummary summary, Message::Statistics const * statistics);
+			WriteResult Close(Message::RecordingSummary summary, Launch::Message::Statistics const * statistics);
 
 			bool Failed(void) const { return(State == StateType::FAILED); }
 
@@ -67,19 +58,17 @@ namespace Replay
 				Bytes Body;
 			};
 
-			WriteResult Begin_Body(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init,
-				std::optional<ByteSpan> map);
-			WriteResult Add_Frame_Body(std::uint32_t frame, Message::Frame & record);
-			WriteResult Add_Checkpoint_Body(Message::Checkpoint const & checkpoint);
-			WriteResult Close_Body(Message::RecordingSummary & summary, Message::Statistics const * statistics);
-
+			WriteResult Begin_Body(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init, std::optional<ByteSpan> map);
+			WriteResult Put_Frame_Body(std::uint32_t frame, Message::Frame & record);
+			WriteResult Put_Checkpoint_Body(Message::Checkpoint const & checkpoint);
+			WriteResult Close_Body(Message::RecordingSummary & summary, Launch::Message::Statistics const * statistics);
 			WriteResult Fail(void);
-			bool Put(ByteSpan data);
-			bool Put_At(std::uint64_t offset, ByteSpan data);
-			bool Put_Section(std::uint32_t tag, Codec codec, ByteSpan body);
-			bool Put_Section_Header(std::uint32_t tag, Codec codec, std::uint64_t stored, std::uint64_t raw);
+			bool Write_Bytes(void const * data, std::size_t size);
+			bool Write_Bytes_At(std::uint64_t offset, void const * data, std::size_t size);
+			bool Write_Section(std::uint32_t tag, Codec codec, ByteSpan body);
+			bool Write_Section_Header(std::uint32_t tag, Codec codec, std::uint64_t stored, std::uint64_t raw);
 			bool Start_File(void);
-			bool Put_Frame_Bytes(ByteSpan data);
+			bool Write_Frame_Bytes(ByteSpan data);
 			bool Drain(void);
 			bool Sync(void);
 

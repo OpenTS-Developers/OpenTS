@@ -25,23 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 4                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   IndexClass<T>::Add_Index -- Add element to index tracking system.                         *
- *   IndexClass<T>::Clear -- Clear index handler to empty state.                               *
- *   IndexClass<T>::Count -- Fetch the number of index entries recorded.                       *
- *   IndexClass<T>::Fetch_Index -- Fetch data from specified index.                            *
- *   IndexClass<T>::Increase_Table_Size -- Increase the internal index table capacity.         *
- *   IndexClass<T>::IndexClass -- Constructor for index handler.                               *
- *   IndexClass<T>::Invalidate_Archive -- Invalidate the archive pointer.                      *
- *   IndexClass<T>::Is_Archive_Same -- Checks to see if archive pointer is same as index.      *
- *   IndexClass<T>::Is_Present -- Checks for presense of index entry.                          *
- *   IndexClass<T>::Remove_Index -- Find matching index and remove it from system.             *
- *   IndexClass<T>::Search_For_Node -- Perform a search for the specified node ID              *
- *   IndexClass<T>::Set_Archive -- Records the node pointer into the archive.                  *
- *   IndexClass<T>::Sort_Nodes -- Sorts nodes in preparation for a binary search.              *
- *   IndexClass<T>::~IndexClass -- Destructor for index handler object.                        *
- *   compfunc -- Support function for bsearch and bsort.                                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -77,7 +60,6 @@ class IndexClass
 		IndexClass(void);
 		~IndexClass(void);
 
-		// Copying would leave the archive pointer referring into another index's table.
 		IndexClass(IndexClass const &) = delete;
 		IndexClass & operator = (IndexClass const &) = delete;
 
@@ -125,7 +107,7 @@ class IndexClass
 		struct NodeElement {
 			NodeElement(void) {}		// Default constructor does nothing (by design).
 
-			INDEX ID;		// ID number.
+			INDEX ID;
 			T Data;			// Data element assigned to this ID number.
 
 			bool operator == (NodeElement const & rvalue) const {return(ID == rvalue.ID);}
@@ -187,7 +169,6 @@ class IndexClass
 		*/
 		NodeElement const * Search_For_Node(INDEX const & id) const;
 
-		// Put the table in ID order, which searching and position fetching both rely on.
 		void Sort_Table(void) const;
 };
 
@@ -433,11 +414,6 @@ T const & IndexClass<INDEX, T>::Fetch_By_Position(int pos) const
 }
 
 
-/// <summary>
-/// Fetches the identifier of the entry at the position specified.
-/// </summary>
-/// <remarks>Positions run in ID order, matching Fetch_By_Position, so the two may be
-/// paired to walk the index.</remarks>
 template<class INDEX, class T>
 INDEX IndexClass<INDEX, T>::Fetch_ID_By_Position(int pos) const
 {
@@ -601,15 +577,6 @@ bool IndexClass<INDEX, T>::Remove_Index(INDEX const & id)
 	**	Find the array index into the table that matches the specified id value.
 	*/
 #if 0
-	/*
-	int found_index = -1;
-	for (int index = 0; index < IndexCount; index++) {
-		if (IndexTable[index].ID == id) {
-			found_index = index;
-			break;
-		}
-	}
-	*/
 #else
 
 	/*
@@ -655,11 +622,6 @@ bool IndexClass<INDEX, T>::Remove_Index(INDEX const & id)
 }
 
 
-/// <summary>
-/// Puts the index table into ID order, if it is not in that order already.
-/// </summary>
-/// <remarks>Sorting only happens when a search or a position fetch needs it, so an index
-/// that is only being added to never pays for it.</remarks>
 template<class INDEX, class T>
 void IndexClass<INDEX, T>::Sort_Table(void) const
 {

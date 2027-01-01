@@ -1,0 +1,106 @@
+/*******************************************************************************
+ *                                O P E N  T S
+ *******************************************************************************
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright 2026 OpenTS contributors
+ *
+ * See LICENSE.md for applicable additional terms and warranty disclaimers.
+ ******************************************************************************/
+
+
+/* The bar stays up while the replay runs, so clicks outside the frame go to the map. */
+body
+{
+	pointer-events: none;
+}
+
+/* The game sets the position. */
+#reveal
+{
+	position: absolute;
+	width: 440dp;
+	height: 74dp;
+	margin: 0;
+	pointer-events: auto;
+}
+
+/* The other screens show the part of the picture that is behind them, but it ends above the bar. */
+#wallpaper
+{
+	decorator: image(dbak6440.pcx scale-none center center);
+}
+
+#wallpaper-art
+{
+	display: none;
+}
+
+#content
+{
+	padding: 12dp 32dp 0;
+}
+
+#timeline
+{
+	display: flex;
+	align-items: center;
+	height: 14dp;
+	font-family: dlg-sans;
+	font-size: 16dp;
+	line-height: 14dp;
+	white-space: nowrap;
+	font-effect: shadow(1dp 1dp #000000);
+}
+
+#progress
+{
+	flex: 1;
+	height: 10dp;
+	margin: 0 8dp;
+}
+
+#controls
+{
+	display: flex;
+	height: 24dp;
+	margin-top: 10dp;
+}
+
+/* All keys go to the game, even after a click on a button. */
+button
+{
+	display: block;
+	tab-index: none;
+}
+
+#slower, #faster
+{
+	width: 32dp;
+}
+
+#speed, #speed:active
+{
+	width: 52dp;
+	height: 24dp;
+	margin: 0 2dp;
+	border-width: 0;
+	padding: 0 1dp;
+	z-index: 0;
+	line-height: 24dp;
+	background-color: #000000b4;
+	decorator: image(trofl.pcx scale-none left top) border-box,
+		image(trofr.pcx scale-none right top) border-box,
+		image(trough-mid scale-none left top) border-box;
+}
+
+#pause
+{
+	width: 78dp;
+	margin-left: 10dp;
+}
+
+#hide
+{
+	width: 54dp;
+	margin-left: auto;
+}

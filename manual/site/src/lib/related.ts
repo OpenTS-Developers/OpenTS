@@ -62,6 +62,13 @@ async function authoredCatalog(): Promise<Map<string, AuthoredRecord>> {
 	return authoredCatalogPromise;
 }
 
+/** Returns a function that names a changed setting or page, without repeating a name. */
+export async function changeTargetNames(): Promise<(targets: EntityReference[]) => string[]> {
+	const authored = await authoredCatalog();
+	return (targets) => [...new Set(targets.map((target) => authored.get(relatedIdentity(target))?.label
+		?? entityLabel(target).replace(/^launch:/, '')))];
+}
+
 export async function resolveRelatedReferences(
 	references: EntityReference[],
 	context: string,

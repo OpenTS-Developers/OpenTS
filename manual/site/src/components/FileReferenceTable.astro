@@ -6,6 +6,7 @@ import {
 	effectForScope,
 	referenceRowsForFile,
 } from '../lib/data';
+import { keySummaries } from '../lib/key-summaries.mjs';
 import { withBase } from '../lib/paths';
 import { sectionSelectorKey } from '../lib/section-selector.mjs';
 import { cachedCollection } from '../lib/collections';
@@ -13,30 +14,24 @@ import { cachedCollection } from '../lib/collections';
 interface Props {
 	file: string;
 	section?: string;
-	levelLabels?: Record<string, string>;
 }
 
-const { file, section, levelLabels = {} } = Astro.props;
+const { file, section } = Astro.props;
 const prose = await cachedCollection('keyprose');
-const summaries = new Map<string, string>(prose.flatMap((entry) =>
-	!entry.data.scope && entry.data.summary ? [[entry.data.key, entry.data.summary]] : [],
-));
+const summaries = keySummaries(prose);
 const selected = referenceRowsForFile(file).filter((row) =>
 	!section || sectionSelectorKey(row.scope.section) === section,
 );
-const occurrences = new Map<string, number>();
-for (const row of selected) occurrences.set(row.key, (occurrences.get(row.key) ?? 0) + 1);
 const rows = selected.map((row) => {
 	const record = allKeys().get(row.key);
 	if (!record) throw new Error(`File reference ${file}: missing key ${row.key}`);
 	return {
 		key: row.key,
-		href: withBase(`/keys/${row.keyRoute}/#scope-${row.scope.route_id}`),
-		summary: summaries.get(row.key),
+		href: withBase(`/keys/${row.keyRoute}/${record.scopes.length > 1 ? `#scope-${row.scope.route_id}` : ''}`),
+		summary: summaries.forScope(record, row.scope),
 		value: row.scope.value_type,
 		whenOmitted: displayWhenOmitted(prose, record, row.scope),
 		effect: effectForScope(prose, record, row.scope),
-		context: (occurrences.get(row.key) ?? 0) > 1 ? levelLabels[row.scope.level] : undefined,
 		searchContext: [
 			row.scope.level,
 			...row.scope.applies_to,

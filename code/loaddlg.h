@@ -48,6 +48,7 @@ class FileEntryClass {
 		HousesType House;   // house
 		char PlayerName[64];
 		int Num;            // save file number (from the extension)
+		// Num is the number of the campaign, or -1.
 		FILETIME DateTime;  // date/time stamp of file
 		bool Valid;         // Is the scenario valid?
 		GameType Type;
@@ -80,13 +81,6 @@ class LoadOptionsClass
 			WWDELETE
 		};
 
-		/*
-		 * The packed project version. Save games store ExpectedGameVersion in their
-		 * version header, which is this value with the serial from saveload.cpp in its
-		 * top byte. Only a save stamped with the current ExpectedGameVersion loads; the
-		 * per-member save format has no reader for anything else, so every earlier stamp
-		 * is refused outright.
-		 */
 		enum {
 			GAMEVER_OPENTS = OPENTS_VERSION_PACKED
 		};
@@ -114,17 +108,17 @@ class LoadOptionsClass
 		**	Internal routines
 		*/
 		void Clear_List (void);                                     // clears the list & game # array
-		void Gather_Files (void);                                   // reads the saves into Files, newest first
-		int Initial_Row (void) const;                               // the row the list opens on
+		void Gather_Files (void);
+		int Initial_Row (void) const;
 		int Num_From_Ext (char *fname);                             // translates filename to file #
 		static int __cdecl Compare(const void *p1, const void *p2); // for qsort()
 
 		bool Dialog(void);
 
-		// How many of the newest files the list reads headers for; reading one costs a disk open.
+		// The most files to list.
 		virtual std::size_t Scan_Limit(void) const {return(SIZE_MAX);}
 
-		// The box a completed save confirms itself with, or TXT_NONE when it reports elsewhere.
+		// The text shown after saving, or TXT_NONE.
 		virtual int Save_Confirmation(void) const;
 
 		/*
@@ -132,38 +126,18 @@ class LoadOptionsClass
 		*/
 		LoadStyleType Style;
 
-		/*
-		 * This is the filename extension carried by the save games this dialog works over.
-		 * Both the search pattern and every generated filename are built from it, so a
-		 * derived dialog can be pointed at a different set of files by changing it alone.
-		 */
 		char const * Extension;
 
-		/*
-		 * The caller's buffer with the description to suggest for the game about to be saved.
-		 * After a save it holds the description the player typed, cut to DescriptionSize
-		 * bytes. It is NULL for the load and delete styles.
-		 */
 		char * Description;
 		std::size_t DescriptionSize;
 
-		/*
-		 * This is how much free disk space, expressed in bytes, must be available before the
-		 * save dialog will open at all. A save that ran out of room part way through would
-		 * leave an unusable file behind, so the room is checked for up front.
-		 */
-		unsigned int MinSpaceRequired;
+		unsigned int MinSpaceRequired;	// In KB.
 
 	public:
-		/*
-		 * This records the state of the dialog. It holds STATE_PENDING while the dialog is
-		 * up and becomes the outcome that closed it, so a handler that rejects the player's
-		 * choice can put it back to STATE_PENDING and leave the dialog standing.
-		 */
 		enum LoadDialogState {
-			STATE_PENDING	= -1,		/// Awaiting input
-			STATE_OK		= IDOK,		// OK pressed (confirmed action)
-			STATE_CLOSE		= IDCANCEL	/// Closed via ESC / system event
+			STATE_PENDING	= -1,
+			STATE_OK		= IDOK,
+			STATE_CLOSE		= IDCANCEL
 		} State;
 
 		/*
@@ -177,14 +151,10 @@ class LoadOptionsClass
 };
 
 
-/*
- * The load dialog over the numbered multiplayer saves of a match. A pick is recorded rather
- * than loaded, since every machine loads together once the master has asked them to.
- */
+// Loading only picks a file. Get it with Picked_File and load it yourself.
 class MultiplayerLoadOptionsClass : public LoadOptionsClass
 {
 	public:
-		// The list is opened while the other machines wait, so the scan stays short.
 		static constexpr std::size_t LIST_LIMIT = 32;
 
 		MultiplayerLoadOptionsClass(void);

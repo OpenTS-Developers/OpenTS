@@ -30,8 +30,7 @@ struct UIMapGenOption
 {
 	std::string Label;
 
-	// The generator's enum value; the list is sorted, so a row's index is not the value.
-	int Value = 0;
+	int Value = 0; // Not the index in the list.
 };
 
 
@@ -47,7 +46,7 @@ struct UIMapGenSlider
 struct UIMapGenState
 {
 	bool Firestorm = false;
-	bool Territory = false;
+	bool Territory = false; // A World Domination Tour game. The territory limits the settings.
 
 	std::vector<UIMapGenOption> Environments;
 	std::vector<UIMapGenOption> Times;
@@ -91,8 +90,6 @@ struct UIMapGenState
 
 void UI_Sort_Map_Gen_Options(std::vector<UIMapGenOption> & options);
 
-// Returns wanted when an option holds it, otherwise the first option's value, or 0 when the
-// list is empty.
 int UI_Map_Gen_Option_Value(std::vector<UIMapGenOption> const & options, int wanted);
 
 

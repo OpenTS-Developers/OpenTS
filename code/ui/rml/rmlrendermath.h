@@ -34,10 +34,10 @@ enum UIRenderMaskOperation
 
 struct UIRenderMaskStep
 {
-	bool Clear = false;
-	bool Increment = false;
+	bool Clear = false;		// Set the whole mask to 0 first.
+	bool Increment = false;	// Add 1 to the mask instead of writing the value.
 	std::uint8_t Write = 0;
-	std::uint8_t Reference = 0;
+	std::uint8_t Reference = 0;	// After this step, draw where the mask has this value.
 };
 
 

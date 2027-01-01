@@ -1,12 +1,16 @@
 ---
 key: EMPulseCannon
-summary: Lets a BuildingType serve as the launch site of an EMPulse superweapon.
-see_also: ["system:emp-pulse"]
+summary: Makes the building fire its primary weapon when the player uses the EMP superweapon.
+section: emp-pulse#emp-cannon
 when_omitted:
   kind: value
   value: "no"
 ---
 
-A structure with `EMPulseCannon=yes` fires an EM pulse superweapon for its house. When the house fires the superweapon, its cannon nearest the target fires the pulse. [EM Pulse Cannon superweapon](/systems/emp-pulse/#em-pulse-cannon-superweapon) covers which cannons qualify and how the shot is made.
+:::danger
+The building needs a [`Primary`](/keys/primary/) weapon with a [`Projectile`](/keys/projectile/) and a [`Warhead`](/keys/warhead/#scope-weapontype), or the game crashes when it fires.
+:::
 
-The cannon fires its primary weapon only for such a launch. It never picks a target on its own, and the player cannot order it to attack.
+The building only fires for the superweapon. It never attacks by itself, and the player can't order it to.
+
+It first turns to the target, then plays the animation `PULSBALL` at its [firing position](/systems/weapons/#firing-position), and fires 32 frames later. You can't choose another animation.

@@ -1,15 +1,16 @@
 ---
 key: MaximumAIDefensiveTeams
-summary: The number of defensive teams above which a house passes over its defensive AI triggers, one entry per difficulty.
-see_also: ["system:ai-team-production", MinimumAIDefensiveTeams, TotalAITeamCap, IsBaseDefense]
+summary: With more defensive teams than this, the AI stops using its defensive AI triggers.
+section: ai-team-production#defensive-teams
+see_also: [MinimumAIDefensiveTeams, TotalAITeamCap, IsBaseDefense]
 when_omitted:
   kind: value
   value: ""
-  note: The list stays empty and the difficulty slot is used to index it anyway, reading storage that was never allocated.
+  note: The game can crash or use random values.
 ---
 
-A house passes over its [defensive AI triggers](/systems/ai-team-production/#defensive-teams-and-the-enemy) while it owns more defensive teams than its entry. A defensive team is one made from an [`IsBaseDefense=yes`](/keys/isbasedefense/#scope-teamtype) TeamType. The comparison is strict, so an entry of `2` stops defensive triggers only once the house owns three defensive teams.
+Set three values, for the hard, normal and easy AI.
 
-The limit deletes no team, and it holds only for the current AI trigger pass; the next pass counts again. It is tested only while the house has fewer teams than [`TotalAITeamCap`](/keys/totalaiteamcap/), or fewer defensive teams than half its team count, rounded down. Otherwise [the team budget](/systems/ai-team-production/#the-team-budget) deletes the house's oldest defensive team instead.
+The AI only stops when it has more teams than this. So with `2` it can get three defensive teams, or four if an AI trigger has two TeamTypes. Teams above the maximum aren't disbanded.
 
-Each house reads the entry for its [difficulty slot](/systems/difficulty/#the-per-difficulty-lists). For a computer house, entry 0 applies at the Hard setting and entry 2 at Easy.
+With `-1`, the AI never uses defensive AI triggers. Then also set [`UseMinDefenseRule=no`](/keys/usemindefenserule/), or it may wait for its defensive teams forever and never attack.

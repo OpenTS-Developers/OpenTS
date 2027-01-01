@@ -1,5 +1,5 @@
 ---
-title: Offer the vertical crossing at a crossing cell
+title: Fix Crosses Vertical Line on cells where two lines cross
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-An infantryman or vehicle that finishes a move onto a cell where a horizontal and a vertical line cross now offers both crossing events. Before, at such a crossing, the vertical crossing was offered only when the last cell of the map row also lay on a vertical line, so the move usually offered only the horizontal event. The vertical crossing is now decided by the cell it entered.
+When infantry or a vehicle moved onto a cell where a horizontal and a vertical line cross, usually only [Crosses Horizontal Line](/mapping/events/tevent-cross-horizontal/) happened. Now [Crosses Vertical Line](/mapping/events/tevent-cross-vertical/) happens there too.

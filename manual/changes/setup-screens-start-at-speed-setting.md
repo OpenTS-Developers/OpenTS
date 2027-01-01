@@ -1,5 +1,5 @@
 ---
-title: Start the skirmish and multiplayer setup screens at the speed setting
+title: Skirmish and multiplayer setup now starts with the player's game speed
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-The skirmish setup screen and the host's multiplayer setup screen used to start at the speed of the last game set up in either, or at the fastest speed before the first one. They now start at the player's `GameSpeed` setting.
+The skirmish menu and the host's screen for a multiplayer game used to start with the speed of the last game that was set up in one of them, or with the fastest speed if there was none. Now they start with the player's [`GameSpeed`](/keys/gamespeed/).

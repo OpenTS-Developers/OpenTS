@@ -1,7 +1,8 @@
 ---
 key: TiberiumExplosive
 scope: scenarios
-label: Scenario flag
+label: Maps
+summary: Does nothing. Set TiberiumExplosive in CombatDamage instead.
 no_effect: true
 see_also: ["system:tiberium"]
 when_omitted:
@@ -10,4 +11,4 @@ when_omitted:
   note: A scenario that omits the key uses this built-in default.
 ---
 
-Nothing in the game reads this entry. To make a destroyed vehicle carrying Tiberium explode, set [`TiberiumExplosive`](/keys/tiberiumexplosive/#scope-global-rules) in `[CombatDamage]` instead.
+You can do this [in the map](/systems/mission-settings/#rules-in-maps) too, if vehicles with Tiberium should only explode there.

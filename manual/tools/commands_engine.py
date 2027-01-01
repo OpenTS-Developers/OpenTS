@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CODE = ROOT / "code"
 MANIFEST = ROOT / "manual" / "data" / "command-adapters.yaml"
 INIT_SOURCE = CODE / "init.cpp"
+LAUNCHER_SOURCE = CODE / "launch" / "launcher.cpp"
 LANGUAGE_SOURCE = CODE / "language" / "language.rc"
 
 ALL_BUILDS = ["release", "debug"]
@@ -312,6 +313,14 @@ def _key_expression(value):
 def _fixed_sites_in(relative, raw):
     sites = []
     stripped = extract_engine.strip_comments(raw)
+    # Unbalanced conditions must still fail in files without key tokens.
+    conditions = []
+    for match in re.finditer(r"\b(?:if|while|for|switch)\s*\(", stripped):
+        opening = match.end() - 1
+        conditions.append((opening + 1, matching_parenthesis(stripped, opening)))
+    if "KN_" not in stripped and "VK_" not in stripped:
+        return ()
+
     guards = _guard_map(raw)
     source_lines = raw.splitlines()
     spans = ini_inventory.function_spans(stripped)
@@ -339,17 +348,11 @@ def _fixed_sites_in(relative, raw):
             add(branch_position, branch)
             cursor = len(value) if delimiter is None else delimiter.end()
 
-    # Switch dispatch is the common input-handler shape. Scan it throughout
-    # the source tree rather than assuming which functions own controls.
     for match in re.finditer(r"\bcase\s+(.+?)\s*:", stripped):
         add(match.start(), match.group(1))
 
-    # Walk balanced conditions so truthy bit tests and keys split across
-    # several lines cannot evade the inventory.
-    for match in re.finditer(r"\b(?:if|while|for|switch)\s*\(", stripped):
-        opening = stripped.find("(", match.start(), match.end())
-        closing = matching_parenthesis(stripped, opening)
-        add_branches(stripped[opening + 1:closing], opening + 1)
+    for start, end in conditions:
+        add_branches(stripped[start:end], start)
 
     # Comparisons in return statements and assignments are direct tests too.
     for match in re.finditer(r"^.*\b(?:KN|VK)_[A-Z0-9_]+.*$", stripped, re.M):
@@ -375,6 +378,28 @@ def discover_fixed_sites(code_directory=CODE):
     for site in sites:
         unique.setdefault(site.identity, site)
     return sorted(unique.values(), key=lambda site: (site.file, site.line, site.expression))
+
+
+def discover_switch_table(launcher_text=None):
+    """Return a site for each row of the launcher's SWITCHES table that starts a launch.
+
+    The other rows name switches that Parse_Command_Line matches itself.
+    """
+    raw = read(LAUNCHER_SOURCE) if launcher_text is None else launcher_text
+    stripped = extract_engine.strip_comments(raw)
+    table = re.search(r"\bSWITCHES\s*\[\s*\]\s*=\s*\{", stripped)
+    if table is None:
+        raise ValueError("code/launch/launcher.cpp: the SWITCHES table was not found")
+    closing = matching_brace(stripped, table.end() - 1)
+    source_lines = raw.splitlines()
+    sites = []
+    for row in re.finditer(r'\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*(\w+)', stripped[:closing]):
+        if row.start() < table.end() or row.group(2) != "true":
+            continue
+        line = line_number(raw, row.start())
+        sites.append(Site("code/launch/launcher.cpp", "SWITCHES", "literal:" + _decode_rc_string(row.group(1)),
+                          None, line, source_lines[line - 1].strip()))
+    return sites
 
 
 def discover_launch_sites(init_text=None):
@@ -495,7 +520,7 @@ def adapted_commands(manifest=None, code_directory=CODE):
         discover_fixed_sites(code_directory), manifest["fixed_controls"],
         manifest["fixed_exclusions"], "fixed-control")
     launch_sites = _adjudicate(
-        discover_launch_sites(), manifest["launch_options"],
+        [*discover_launch_sites(), *discover_switch_table()], manifest["launch_options"],
         manifest["launch_exclusions"], "launch-option")
     check_launch_builds(manifest["launch_options"], launch_sites)
 

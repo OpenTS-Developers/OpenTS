@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 18, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Self_Regulate -- Regulates the logic timer to result in smooth animation.                 *
- *   Debug_Key -- Debug mode keyboard processing.                                              *
- *   Bench_Time -- Convert benchmark timer into descriptive string.                            *
- *   Benchmarks -- Display the performance tracking benchmarks.                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -273,7 +267,7 @@ void Debug_Key(unsigned input)
 					Map.Recalc();
 					CurrentObject[0]->Detach_All();
 					if (CurrentObject[0]->What_Am_I() == RTTI_BUILDING) {
-						((BuildingClass *)CurrentObject[0])->Sell_Back(1);
+						((BuildingClass *)CurrentObject[0])->Sell_Back();
 					} else {
 						ObjectClass * object = CurrentObject[0];
 						object->Unselect();

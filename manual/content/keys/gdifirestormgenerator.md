@@ -1,14 +1,13 @@
 ---
 key: GDIFirestormGenerator
-summary: The BuildingType whose loss discharges a house's firestorm superweapon and brings down its wall.
-see_also: [FirestormWall, "system:laser-fences", "system:superweapons"]
+summary: Building whose loss switches off its owner's firestorm walls.
+section: laser-fences#switching-off
+see_also: [FirestormWall]
 when_omitted:
   kind: value
   value: none
 ---
 
-While a house's firestorm wall is up, losing its last working structure of exactly this type brings the wall down. When such a structure is switched off or taken off the map, the house looks for another one that still qualifies. If it finds none, every [`Type=Firestorm`](/keys/type/#scope-superweapontype) superweapon the house holds is [discharged](/systems/superweapons/#the-firestorm-defense), and the wall comes down. [Losing the generator](/systems/laser-fences/#losing-the-generator) lists what makes a structure qualify.
+You normally don't need this setting, because the walls go off anyway when the player loses the last building that gives the superweapon.
 
-For a house a human is playing, the discharge is the same as clicking the superweapon's cameo a second time. The drain the wall had not yet spent is returned as charge.
-
-Losing the last working structure of this type brings the wall down even while another structure still grants the superweapon through `SuperWeapon=`. This key never lowers the wall of a house that owns no structure of this type. That wall comes down only in the ways every firestorm wall does, such as losing the structure that grants the superweapon.
+It helps if several types of buildings give the superweapon, or if the superweapon has [`IsPowered=no`](/keys/ispowered/). If another working building still gives the superweapon, the player can switch the walls on again immediately.

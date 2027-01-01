@@ -15,6 +15,9 @@
 #include <limits>
 
 
+/// <summary>
+/// Returns false if the result is 0 or doesn't fit into 32 bits.
+/// </summary>
 bool UI_Render_Byte_Count(std::size_t count, std::size_t stride, std::uint32_t & bytes)
 {
 	bytes = 0;
@@ -37,6 +40,9 @@ bool UI_Render_Index_Range(std::span<int const> indices, std::size_t vertexcount
 }
 
 
+/// <summary>
+/// Returns false if nothing in the rectangle is visible or if a value is invalid.
+/// </summary>
 bool UI_Render_Clip_Rect(float left, float top, float right, float bottom, int viewportx, int viewporty, int viewportwidth, int viewportheight, UIRenderClip & clip)
 {
 	clip = UIRenderClip();
@@ -122,6 +128,9 @@ bool UI_Render_Magnify_RGBA(std::span<std::uint8_t const> pixels, int width, int
 }
 
 
+/// <summary>
+/// Applies the translation before the transform. The transform can be null.
+/// </summary>
 void UI_Render_Model_Matrix(float const * transform, float translationx, float translationy, float * result)
 {
 	if (transform == nullptr) {
@@ -142,6 +151,9 @@ void UI_Render_Model_Matrix(float const * transform, float translationx, float t
 }
 
 
+/// <summary>
+/// Pass the Reference of the previous step. Returns false if too many masks are nested.
+/// </summary>
 bool UI_Render_Mask_Step(UIRenderMaskOperation operation, std::uint8_t reference, UIRenderMaskStep & step)
 {
 	step = UIRenderMaskStep();

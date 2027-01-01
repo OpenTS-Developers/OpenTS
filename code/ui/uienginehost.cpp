@@ -100,6 +100,7 @@ class UIEngineHostClass : public UIShellHostClass
 			return(true);
 		}
 
+		// For the pixel art mode, how many times larger we load the pictures.
 		virtual int Art_Magnification(void) const override
 		{
 			if (Options.ScaleMode != VIDEO_SCALE_PIXELART) {
@@ -113,6 +114,7 @@ class UIEngineHostClass : public UIShellHostClass
 			}
 
 			int factor = (int)ratio;
+			// Round up, but not for a tiny rounding error.
 			if ((float)factor < ratio - 0.001f) {
 				factor++;
 			}
@@ -139,6 +141,7 @@ class UIEngineHostClass : public UIShellHostClass
 			Main_Window_Take_Focus();
 		}
 
+		// Returns false if the game already has the mouse capture. Don't call Release_Capture then.
 		virtual bool Take_Capture(void) override
 		{
 			if (Main_Window_Mouse_Captured()) {
@@ -163,6 +166,7 @@ class UIEngineHostClass : public UIShellHostClass
 			return(Main_Window_Key_Toggled(virtualkey));
 		}
 
+		// face is a file name, such as arial.ttf. Returns "" if Windows doesn't have it.
 		virtual std::string System_Font_Path(char const * face) const override
 		{
 			char directory[MAX_PATH];
@@ -179,7 +183,6 @@ class UIEngineHostClass : public UIShellHostClass
 			return(path);
 		}
 
-		// Looked up per screen, since a saved game mounts archives before the side list exists.
 		virtual std::string Side_Name(int side) const override
 		{
 			if (side < 0 || side >= Sides.Count() || Sides[side] == NULL) {
@@ -244,19 +247,17 @@ UIShellHostClass & UI_Engine_Host(void)
 
 
 /// <summary>
-/// Services the game once while a modal screen is up. A network match in play keeps running
-/// its game loop under the screen, so it stays in step with the other players. Before play
-/// starts, as during a refused launch or a failed load, and in other games, only the
-/// maintenance callback runs.
+/// The usual service function for Run_Modal. In multiplayer, the game goes on behind the screen.
+/// Returns true if the game is over.
 /// </summary>
-/// <returns>True once the match has ended, which closes the screen.</returns>
 bool UI_Service_Game(void)
 {
 	static bool inmainloop = false;
 
 	Windows_Message_Handler();
 
-	if (GameLoopActive && Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.NetOpen && !Session.Suspended) {
+	if (GameLoopActive && Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.Is_Replay() && !Session.NetOpen && !Session.Suspended) {
+		// Main_Loop can open a screen itself. Don't call it again then.
 		if (!inmainloop) {
 			inmainloop = true;
 			bool ended = Main_Loop();
@@ -267,16 +268,14 @@ bool UI_Service_Game(void)
 		Call_Back();
 	}
 
-	return(false);
+	// In a replay, closing the window closes the screens too.
+	return(Session.Is_Replay() && PlayerAborts);
 }
 
 
-/// <summary>
-/// Shows a screen modally, servicing the game as the modal screen beneath it does, or with
-/// UI_Service_Game when there is none.
-/// </summary>
 UIResult UI_Run_Modal(UIViewClass & view, bool hideparent)
 {
+	// If this screen was opened from another one, keep running the service function of that one.
 	UIServiceCallback const * running = UIShell.Running_Service();
 	if (running != nullptr) {
 		return(UIShell.Run_Modal(view, *running, hideparent));
@@ -285,6 +284,10 @@ UIResult UI_Run_Modal(UIViewClass & view, bool hideparent)
 }
 
 
+/// <summary>
+/// Call this while Main_Loop waits. An open screen is drawn and gets input, but its buttons only do
+/// something after Main_Loop has returned.
+/// </summary>
 void UI_Serve_Screen(void)
 {
 	if (!UIShell.Screen_Shown()) {

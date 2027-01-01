@@ -1,14 +1,14 @@
 ---
 key: AV
-summary: Narrows the target categories the weapon contributes to a scan down to vehicles alone.
-see_also: ["system:target-selection"]
+summary: Makes units and buildings with this weapon look only for vehicles as targets.
+section: projectile-flight#projectile-targets
 when_omitted:
   kind: value
   value: "no"
 ---
 
-When an object scans for a target, its primary and secondary weapons can add the kinds of target their projectiles are able to attack. A weapon whose projectile is `AV=yes` adds vehicles only. [`AA`](/keys/aa/) and [`AG`](/keys/ag/) on that projectile then add nothing to the scan.
+This only applies when a unit or building looks for targets itself. When a player or a team script orders it to attack something, or when it retaliates, it can fire at everything that `AA`, `AG`, `AN` and `AS` allow. To hit vehicles on land, the projectile still needs `AG=yes`.
 
-Infantry and vehicles add their weapons' kinds only when the scan names no kind. Structures always add them, and aircraft never do. [What each kind of object considers](/systems/target-selection/#what-each-kind-of-object-considers) gives the full rules.
-
-`AV` does not limit what the weapon may fire at. A target from any other source, such as a player's order, a team script or retaliation, is checked against `AA` and `AG` only.
+- If the unit has a second weapon without `AV=yes`, it also looks for the targets of that one.
+- Landed aircraft count as vehicles, and so do buildings with [`UndeploysInto`](/keys/undeploysinto/) that aren't Construction Yards.
+- `AV` has no effect on the weapons of aircraft.

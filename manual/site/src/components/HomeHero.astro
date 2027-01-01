@@ -1,0 +1,153 @@
+---
+import { Image } from 'astro:assets';
+import { Icon } from '@astrojs/starlight/components';
+import terrain from '../assets/home-terrain.webp';
+import logo from '../assets/opents-logo.webp';
+import { UI } from '../i18n/en.mjs';
+
+const { title, hero } = Astro.locals.starlightRoute.entry.data;
+---
+
+<div class="home-hero">
+	<Image class="home-terrain" src={terrain} alt="" widths={[1200, 1800, 2400]} sizes="max(100vw, 70rem)" loading="eager" />
+
+	<div class="home-copy">
+		<h1 id="_top" data-page-title>
+			<Image src={logo} alt={title} widths={[480, 800, 1280]} sizes="(min-width: 50rem) 40rem, 92vw" loading="eager" fetchpriority="high" />
+		</h1>
+		{hero?.tagline && <p>{hero.tagline}</p>}
+		<button type="button" class="home-search" data-home-search disabled aria-haspopup="dialog">
+			<Icon name="magnifier" size="1.3rem" />
+			<span>{UI.home.search}</span>
+			<kbd aria-hidden="true">{UI.search.controlKey} K</kbd>
+		</button>
+		{hero?.actions.map(({ text, link }) => <a href={link}>{text}</a>)}
+	</div>
+</div>
+
+<script>
+	// The search dialog belongs to the header, so this button only opens it.
+	const button = document.querySelector<HTMLButtonElement>('[data-home-search]');
+	customElements.whenDefined('ots-search').then(() => {
+		if (!button) return;
+		button.disabled = false;
+		button.addEventListener('click', () => document.querySelector<HTMLButtonElement>('[data-search-open]')?.click());
+	});
+</script>
+
+<style>
+	:global([data-has-hero] .main-frame) {
+		overflow-x: clip;
+	}
+
+	:global([data-has-hero] .content-panel) {
+		padding-top: 0;
+	}
+
+	.home-hero {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		width: 100vw;
+		margin-inline: calc(50% - 50vw);
+		padding: clamp(1.75rem, 4vw, 3.25rem) 1rem clamp(2.5rem, 6vw, 5rem);
+		overflow: hidden;
+		background: #21190f;
+		color: #f3e6cf;
+		text-align: center;
+	}
+
+	.home-terrain {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		object-fit: cover;
+		object-position: 50% 100%;
+	}
+
+	.home-hero::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background:
+			radial-gradient(44rem 21rem at 50% 12rem, rgb(23 17 10 / 72%), transparent 100%),
+			linear-gradient(rgb(23 17 10 / 60%), transparent 50%, rgb(23 17 10 / 20%));
+	}
+
+	.home-copy {
+		width: min(100%, 44rem);
+	}
+
+	h1 {
+		margin: 0 0 1.5rem;
+		line-height: 0;
+	}
+
+	h1 img {
+		width: min(100%, 40rem);
+		height: auto;
+		margin-inline: auto;
+	}
+
+	p {
+		margin: -1rem 0 1.5rem;
+		font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+		font-weight: 500;
+		text-shadow: 0 1px 8px #000;
+	}
+
+	.home-search {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		width: min(100%, 34rem);
+		min-height: 3.4rem;
+		margin-inline: auto;
+		border: 1px solid #b98a43;
+		border-radius: var(--ots-radius);
+		background: rgb(18 14 9 / 88%);
+		padding: 0 1rem;
+		box-shadow: 0 10px 34px rgb(0 0 0 / 45%);
+		color: #e4d3b5;
+		font: inherit;
+		font-size: 1.05rem;
+		text-align: start;
+		cursor: pointer;
+	}
+
+	.home-search:hover,
+	.home-search:focus-visible {
+		border-color: #ffc65c;
+		color: #fff3dc;
+	}
+
+	.home-search span {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.home-search kbd {
+		border: 1px solid #6c5228;
+		border-radius: var(--ots-radius);
+		padding: 0.1rem 0.45rem;
+		color: #cdb68e;
+		font-size: 0.8rem;
+	}
+
+	.home-copy a {
+		display: inline-block;
+		margin-top: 1.25rem;
+		color: #ffc65c;
+		text-underline-offset: 0.2em;
+	}
+
+	@media (max-width: 50rem) {
+		.home-search kbd { display: none; }
+	}
+</style>

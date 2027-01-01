@@ -1,9 +1,9 @@
 ---
-title: Center a map that fits entirely on screen
+title: Fix maps smaller than the screen flickering and sliding around
 category: fix
 release: 0.2.0
 targets: []
 credit: [Belonit, ZivDero]
 ---
 
-A map whose playable area is narrower than the screen is now centered horizontally and no longer scrolls sideways. A map shorter than the screen is centered vertically and no longer scrolls up and down. Black fills the screen around the map. Such a map used to flicker and slide around as the view scrolled.
+If the playable area of a map is narrower than the screen, it is now centered horizontally and doesn't scroll sideways. If it is shorter than the screen, it is centered vertically and doesn't scroll up and down. The rest of the screen is black.

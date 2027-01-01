@@ -51,48 +51,20 @@ class ABuffer
 		void Release_Surface(void);
 
 	public:
-		/*
-		 * This is the area of the screen that the alpha buffer covers, normally the tactical
-		 * view. Buffer coordinates are relative to its upper left corner.
-		 */
 		Rect Bounds;
 
 	private:
-		/*
-		 * This is how far, expressed in alpha entries, the upper left of the covered area now
-		 * sits from the start of the surface. Panning advances this rather than moving the alpha
-		 * values themselves, which is what makes the buffer a ring.
-		 */
+		// Position of the top left pixel. It changes when the view scrolls.
 		int SurfaceOffset;
 
-		/*
-		 * This points to the 16 bit surface that the alpha values are accumulated into. The
-		 * alpha aware blitters work through raw addresses into it rather than through the
-		 * surface.
-		 */
 		Surface *SurfacePtr;
 
-		/*
-		 * These are the address the surface's pixels begin at, the address one past their
-		 * end, and the number of entries between the two. The buffer is treated as a ring, so
-		 * an address that walks off either end is folded back around by that size.
-		 */
 		unsigned short * BufferStart;
 		unsigned short * BufferEnd;
 		int BufferSize;
 
-		/*
-		 * This is the bias carried along by every vertical pan, starting at the middle of
-		 * its range and returning there whenever the buffer is cleared outright. The alpha
-		 * buffer maintains it in step with the depth buffer but never consults it.
-		 */
 		unsigned int ScrollOffset;
 
-		/*
-		 * These are the width and height of the buffer, expressed in pixels, and they match
-		 * the size of the area covered. A row is BufferWidth pixels long, which is what
-		 * walking down a column steps an address by.
-		 */
 		int BufferWidth;
 		int BufferHeight;
 };

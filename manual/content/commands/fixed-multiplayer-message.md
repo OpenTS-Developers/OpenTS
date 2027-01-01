@@ -2,13 +2,11 @@
 command_id: fixed:multiplayer-message
 ---
 
-In a game against other machines, the function keys `F1` through `F8` open the message editor:
+In multiplayer, the function keys start a [message](/systems/chat/):
 
-- `F8` starts a line to everyone.
-- `F1` through `F7` each start a private line to the player or observer at one other machine, in connection order. `F1` addresses the first connection, `F2` the second, and so on. A key with no connection at its position does nothing.
+- `F1` to `F7` each start a private message to one other player or observer. Keys without a player do nothing. The name of the recipient appears in front of the message.
+- `F8` starts a message to everyone, like [Message to All](/commands/chattoall/).
 
-The range ends at `F8` because the multiplayer player limit is fixed at 8, as [`Players`](/keys/players/) explains.
+Observers can't send private messages. Defeated players can only do this in a match with [coach mode](/systems/observers/#coach-mode).
 
-None of the keys does anything while a line is being edited. The private keys also do nothing for a player who may not send private lines, such as an observer; [In-game chat](/systems/chat/#who-may-open-a-line) states who may.
-
-A line to the team, and a second key for a line to everyone, are separate commands: [`ChatToAllies`](/commands/chattoallies/) and [`ChatToAll`](/commands/chattoall/).
+Don't put other hotkeys on `F1` to `F8` without Ctrl, Shift or Alt, or they may not work in multiplayer.

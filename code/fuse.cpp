@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 17, 1994   [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FuseClass::Arm_Fuse -- Sets up fuse for detonation check.                                 *
- *   FuseClass::Fuse_Checkup -- Determines if the fuse triggers.                               *
- *   FuseClass::Fuse_Read -- Reads the fuse class data from the save game file.                *
- *   FuseClass::Fuse_Write -- Writes the fuse data to the save game file.                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

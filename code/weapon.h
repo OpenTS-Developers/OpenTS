@@ -26,17 +26,15 @@
  *                                                                                             *
  *                  Last Update : May 17, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
 
 #include "abstype.h"
 #include "rgb.h"
+#include "targetkind.h"
 #include "typelist.h"
 
-#include "armor.hh"
 #include "mph.hh"
 #include "threat.hh"
 #include "weapon.hh"
@@ -76,14 +74,12 @@ class WeaponTypeClass : public AbstractTypeClass
 		bool Read_INI(CCINIClass const & ini) override;
 		ThreatType Allowed_Threats(void) const;
 		bool Is_Wall_Destroyer(void) const;
+		bool May_Hit(TargetKindType kind) const;
+		bool May_Fire_At(AbstractClass const * target) const;
 
 		void Init_Max_Speed(void);
 
-		/*
-		 * This is the damage inflicted upon everything the weapon's beam or wave passes
-		 * over, as opposed to the Attack damage its projectile delivers at the target
-		 * itself. Only the sonic and railgun weapons wash their path this way.
-		 */
+		// Damage of railguns and sonic waves to everything in their path.
 		int AmbientDamage;
 
 		/*
@@ -133,24 +129,12 @@ class WeaponTypeClass : public AbstractTypeClass
 		*/
 		LEPTON Range;
 
-		/*
-		 * This is the distance the projectile is fueled for, expressed in leptons. A fueled
-		 * projectile burns this down as it flies and detonates when it runs out, so that a
-		 * missile cannot chase an evading target forever.
-		 */
+		// Projectiles with IsFueled explode after this distance.
 		LEPTON ProjectileRange;
 
-		/*
-		 * These are the delays, in game frames, between the successive shots of a burst. The
-		 * entry used is chosen by which shot of the burst has just been fired, and an entry
-		 * of -1 leaves that gap to a short random delay instead.
-		 */
+		// Frames after the first to fourth shot of a burst. -1 is a random delay of 3 to 5 frames.
 		int BurstDelay[4];
 
-		/*
-		 * This is the closest a target may be before this weapon refuses to fire upon it,
-		 * expressed in leptons. If zero, then the weapon has no minimum range.
-		 */
 		LEPTON MinimumRange;
 
 		/*
@@ -163,87 +147,37 @@ class WeaponTypeClass : public AbstractTypeClass
 		*/
 		TypeList<AnimTypeClass const *> Anim;
 
-		/*
-		 * This points to the particle system type this weapon spawns when it fires. The
-		 * flame, spark and railgun weapons carry their effect -- and their damage -- in that
-		 * system rather than in a projectile.
-		 */
 		ParticleSystemTypeClass *AttachedParticleSystem;
 
-		/*
-		 * This is the color of the bright core of the laser beam this weapon draws.
-		 */
 		RGBClass LaserInnerColor;
 
-		/*
-		 * This is the color of the glow drawn around that core. If it is black, then no
-		 * outer glow is drawn at all.
-		 */
 		RGBClass LaserOuterColor;
 
-		/*
-		 * This is how far each color channel of the outer glow may wander from
-		 * LaserOuterColor. A fresh offset is picked every frame, so the glow shimmers
-		 * instead of sitting at one flat color.
-		 */
+		// The outer color varies at random by up to this much.
 		RGBClass LaserOuterSpread;
 
-		/*
-		 * If this weapon attacks with a stream of fire particles rather than a projectile,
-		 * then this flag will be true. The firer must stand still to use it, and cannot fire
-		 * again until the particle system it spawned has burned itself out.
-		 */
 		bool UseFireParticles;
 
-		/*
-		 * If this weapon attacks with a spray of sparks rather than a projectile, then this
-		 * flag will be true. Like the fire weapon, it can only be used standing still and
-		 * only once the previous spray has finished.
-		 */
 		bool UseSparkParticles;
 
-		/*
-		 * If this weapon fires a railgun beam, then this flag will be true. The beam damages
-		 * everything standing along its line at the instant it is fired, and is drawn as a
-		 * particle system that must expire before the weapon can be fired again.
-		 */
 		bool IsRailgun;
 
-		/*
-		 * If this weapon always lobs its shot in a high arc, then this flag will be true.
-		 * Other weapons resort to an arc only when the target sits high enough overhead that
-		 * a flat shot would bury itself in the ground between.
-		 */
+		// Uses the high arc.
 		bool IsLobber;
 
-		/*
-		 * If the explosion of this weapon's projectile should light up the terrain around
-		 * it, then this flag will be true.
-		 */
 		bool IsBright;
 
-		/*
-		 * This is the number of game frames that the laser beam remains drawn for. The beam
-		 * fades toward the end of that time rather than simply vanishing.
-		 */
+		// In frames.
 		char LaserDuration;
 
-		/*
-		 * If the glow that accompanies the laser beam should be the wider of the two sizes,
-		 * then this flag will be true.
-		 */
 		bool IsBigLaser;
 
-		/*
-		 * If this weapon attacks with a sonic wave rather than a projectile, then this flag
-		 * will be true. The wave rolls out to the target damaging everything it crosses, and
-		 * the firer cannot fire again until it has arrived.
-		 */
 		bool IsSonic;
 
 		/*
 		**	Increase the weapon speed if the target is flying.
 		*/
+		// Unused.
 		bool IsTurboBoosted;
 
 		/*
@@ -267,27 +201,18 @@ class WeaponTypeClass : public AbstractTypeClass
 		*/
 		bool IsElectric;
 
-		/*
-		 * If this weapon zaps its target with a laser beam, then this flag will be true. The
-		 * colors and lifetime of that beam are given by the Laser fields above.
-		 */
 		bool IsLaser;
 
-		/*
-		 * If this weapon cannot be fired during an ion storm, then this flag will be true.
-		 */
+		// Can't fire in an ion storm.
 		bool IsIonSensitive;
 
-		/*
-		 * If the firer destroys itself instead of firing this weapon, then this flag will be true.
-		 */
+		// Firing destroys the unit.
 		bool IsSuicide;
 
-		/*
-		 * If a suicide weapon removes its firer from the game instead of killing it, then this
-		 * flag will be true.
-		 */
+		// The unit disappears without an explosion.
 		bool IsDeleteOnSuicide;
-};
 
-ArmorType Armor_From_Name(char const * name);
+		bool IsNeverUse;
+
+		bool IsDecloakToFire;
+};

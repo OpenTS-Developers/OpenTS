@@ -17,17 +17,9 @@
 
 
 /// <summary>
-/// Converts a polygon outline into a list of horizontal spans.
-/// This routine reduces the polygon to one entry per scanline that it covers, each entry
-/// holding the left and right edge of the interior at that height. Use this routine to
-/// prepare an arbitrary shape for span based filling.
+/// Delete raster.Points and set it to NULL before you rasterize another shape. It stays NULL if the
+/// polygon has no height.
 /// </summary>
-/// <param name="shape">The polygon to rasterize, described as a closed loop of vertices.</param>
-/// <param name="raster">The raster to fill in with the span list.</param>
-/// <remarks>
-/// If the raster has no point buffer of its own yet, one is allocated here and it becomes
-/// the caller's to dispose of.
-/// </remarks>
 void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & raster)
 {
 	Point2D * out_points;
@@ -36,9 +28,7 @@ void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & r
 
 	if (vertex_count) {
 
-		/*
-		 * Find the vertical bounds of the polygon.
-		 */
+		// Find the top and bottom of the polygon.
 		int min_vertex = 0;
 		int max_vertex = 0;
 		int min_y = vertices[0].Y;
@@ -56,30 +46,20 @@ void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & r
 
 		if (min_y != max_y) {
 
-			/*
-			 * Determine indices for the bottom edges of the polygon.
-			 */
+			// Find both ends of the top edge.
 			int cur_vertex = min_vertex;
 
-			/*
-			 * Skip over flat bottom edges (same Y).
-			 */
 			while (vertices[cur_vertex].Y == min_y) {
 				cur_vertex = (cur_vertex + 1) % vertex_count;
 			}
 			int right_chain_start = (vertex_count + cur_vertex - 1) % vertex_count;
 
-			/*
-			 * Step backwards past all bottom vertices.
-			 */
 			while (vertices[min_vertex].Y == min_y) {
 				min_vertex = (vertex_count + min_vertex - 1) % vertex_count;
 			}
 			int left_chain_start = (min_vertex + 1) % vertex_count;
 
-			/*
-			 * Determine which chain is left/right based on orientation.
-			 */
+			// Find out in which direction the left side runs.
 			int winding_direction = -1;
 			int right_x = vertices[right_chain_start].X;
 			int left_x = vertices[left_chain_start].X;
@@ -95,18 +75,12 @@ void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & r
 				int prev_left = (vertex_count + left_chain_start - 1) % vertex_count;
 				int test_y = vertices[left_chain_start].Y;
 
-				/*
-				 * Signed area cross-product test to determine winding.
-				 */
 				if ((vertices[next_right].X - left_x) * (vertices[prev_left].Y - test_y) - (vertices[prev_left].X - left_x) * (vertices[next_right].Y - test_y) < 0) {
 					winding_direction = 1;
 					std::swap(left_chain_start, right_chain_start);
 				}
 			}
 
-			/*
-			 * Compute vertical span height and allocate output buffer.
-			 */
 			int raster_point_count = bottom_span_exists - min_y + max_y - 1;
 			raster.Count = raster_point_count;
 
@@ -119,9 +93,7 @@ void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & r
 					raster.Count = 0;
 				} else {
 
-					/*
-					 * Walk the first chain (left or right side depending on winding).
-					 */
+					// Fill in the left ends of the rows.
 					out_points = raster.Points;
 					int skip_first = bottom_span_exists == 0;
 					int prev_index = left_chain_start;
@@ -139,9 +111,7 @@ void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & r
 					} while (prev_index != max_vertex);
 
 
-					/*
-					 * Walk the opposite chain.
-					 */
+					// Fill in the right ends of the rows.
 					out_points = raster.Points;
 					skip_first = skip;
 					int direction = -winding_direction;
@@ -166,20 +136,8 @@ void Rasterize_Polygon(const PolygonShapeStruct & shape, PolygonRasterStruct & r
 }
 
 
-/// Based on the Bresenham line drawing algorithm.
-
-/// <summary>
-/// Records where a single polygon edge crosses each scanline.
-/// This routine is used by Rasterize_Polygon to trace one edge of the outline, storing a
-/// coordinate into the raster point list for every scanline the edge descends through. An
-/// edge that does not descend contributes nothing and leaves the cursor untouched.
-/// </summary>
-/// <param name="axis">Which member of each raster point receives the coordinate; the X
-/// member if one, the Y member otherwise.</param>
-/// <param name="skip">Number of leading scanlines to leave out, so that a vertex shared
-/// with the previous edge is not written twice.</param>
-/// <param name="points">Cursor into the raster point list. It is advanced past whatever
-/// this routine writes.</param>
+// Stores one X position per row and moves points behind the last one. If skip is 1, the first row
+// is left out.
 void Rasterize_Line_Span(int x0, int y0, int x1, int y1, int axis, int skip, Point2D *&points)
 {
 	Point2D *out = points;

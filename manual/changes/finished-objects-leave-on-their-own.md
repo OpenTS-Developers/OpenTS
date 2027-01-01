@@ -1,5 +1,5 @@
 ---
-title: Let a waiting finished object leave when a factory is switched back on
+title: Fix finished units needing a click after their factory is switched on again
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - ZivDero
 ---
 
-A player's finished vehicle, aircraft or infantryman that waits because every factory of its kind is switched off now leaves as soon as one is switched on again. Before, it also needed a click on its cameo.
+If all factories for a finished unit are switched off, the unit waits. It now comes out as soon as the player switches one of them on again. Before, the player also had to click its cameo.

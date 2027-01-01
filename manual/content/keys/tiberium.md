@@ -1,4 +1,4 @@
 ---
 key: Tiberium
-summary: Marks an overlay as Tiberium, lets a warhead set Tiberium off, or sets how much Tiberium a generated map receives.
+summary: Makes an overlay Tiberium, lets a warhead destroy Tiberium and set off chain reactions, or sets how much Tiberium a random map has.
 ---

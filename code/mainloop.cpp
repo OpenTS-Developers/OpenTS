@@ -38,10 +38,11 @@
 #include "fog.h"
 #include "globals.h"
 #include "goptions.h"
+#include "init.h"
 #include "ipxmgr.h"
 #include "language/language.h"
 #include "launch/gamelaunch.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "logic.h"
 #include "misc.h"
 #include "mpscore.h"
@@ -53,6 +54,8 @@
 #include "nettiming.h"
 #include "pcx.h"
 #include "queue.h"
+#include "replay/replayplayback.h"
+#include "replay/replayrecorder.h"
 #include "rules.h"
 #include "savemgr.h"
 #include "scenario.h"
@@ -67,6 +70,7 @@
 #include "timer.h"
 #include "tracker.h"
 #include "ui/screens/diplomacy/uidiplomacy.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/uienginehost.h"
 #include "ui/uishell.h"
 #include "video.h"
@@ -84,14 +88,9 @@ void Multiplayer_Debug_Print(void);
 
 
 /// <summary>
-/// Captures the visible screen to a movie sequence.
-/// This routine grabs the client area of the game window into an off screen surface
-/// each time it is called, and when the sequence is full it writes the whole thing out
-/// as numbered PCX files. It is a debugging aid and does nothing unless motion capture
-/// has been switched on.
+/// For debugging. Call it once per frame. The pictures are saved as cap*.pcx after MovieTime
+/// minutes.
 /// </summary>
-/// <remarks>Call this routine once per frame -- one call captures one frame of the
-/// sequence.</remarks>
 void Motion_Capture(void)
 {
 	if (Debug_MotionCapture) {
@@ -110,7 +109,7 @@ void Motion_Capture(void)
 
 		Rect rect = VisibleSurface->Get_Rect();
 
-		/// Compensate for screen shake
+		// Leave out the empty edge while the screen is shaking.
 		if (Map.ScreenX != 0 || Map.ScreenY != 0) {
 			if (Map.ScreenX > 0) {
 				rect.X += Map.ScreenX;
@@ -155,26 +154,18 @@ void Motion_Capture(void)
 }
 
 
-/// <summary>
-/// Handles the game losing the input focus.
-/// This routine parks the main loop while another application holds the focus, pumping
-/// the Windows message queue so that the game can be restored. A network game cannot
-/// afford to stall, so it pumps the queue once and lets play carry on regardless, and
-/// the SimulateWhileUnfocused option asks for the same of a solo or skirmish game.
-/// </summary>
+// A multiplayer match always continues without the focus, but its replay doesn't.
 static void Check_For_Focus_Loss(void)
 {
-	bool parks = (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) && !Options.SimulateWhileUnfocused;
+	bool parks = !Session.Is_Connected() && !Options.SimulateWhileUnfocused;
 
-	// Time parked is not play time; a clock a menu already stopped stays stopped.
 	bool const stops_clock = parks && !GameInFocus && Scen->ElapsedTimer.Is_Active();
 	if (stops_clock) {
 		Scen->ElapsedTimer.Stop();
 	}
 
 	while (!GameInFocus) {
-		// A running game already sleeps in Sync_Delay, so a pause here would only slow it.
-		if (!parks) {
+		if (!parks || PlayerAborts) {
 			Windows_Message_Handler();
 			break;
 		}
@@ -187,7 +178,11 @@ static void Check_For_Focus_Loss(void)
 	}
 }
 
+// Unused.
 bool InMainLoop = false;
+
+// A replay can run faster than this, but then not every frame is drawn.
+static int const MAX_DRAWN_FRAME_RATE = 60;
 
 
 static void Finish_Decided_Game(void)
@@ -208,32 +203,154 @@ static void Finish_Decided_Game(void)
 	PlayerLoses = false;
 	PlayerRestarts = false;
 	PlayerAborts = false;
-	bool const local_win = Launch::Local_Win(Session.Type == GAME_NORMAL, won, PlayerPtr != NULL && PlayerPtr->IsDefeated);
-	Launch::Scenario_Ended(local_win ? Launch::ScenarioEnd::WON : Launch::ScenarioEnd::LOST);
+	Launcher.On_Scenario_Ended(won ? Launch::ScenarioEnd::WON : Launch::ScenarioEnd::LOST);
 	if (won) {
 		Do_Win();
 	} else {
 		Do_Lose();
 	}
 
-	// A campaign goes on to its next mission, or restarts the lost one, inside the call.
+	// The next mission of the campaign has started, or the same one again.
 	if (GameActive) {
-		Launch::Scenario_Started();
+		Launcher.On_Scenario_Started();
 	}
 }
 
 
-/// <summary>
-/// The frame rate the loop is held to, or zero for no limit.
-/// </summary>
+static void Abort_Game(void)
+{
+	PlayerWins = false;
+	PlayerLoses = false;
+	PlayerRestarts = false;
+	PlayerAborts = false;
+	Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
+	UI_Diplomacy_Close();
+	UI_Replay_Bar_Close();
+	Do_Abort();
+}
+
+
+// 0 means no limit. In a replay, call ReplayPlayback.Begin_Frame first.
 static int Target_Frame_Rate(void)
 {
+	if (ReplayPlayback.Is_Active()) {
+		return(ReplayPlayback.Get_Play_Rate());
+	}
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
 		return((int)NetTiming::Solo_Game_Speed_Frame_Rate(Session.Options.GameSpeed));
 	}
 
 	return(Session.DesiredFrameRate);
 }
+
+
+static void Process_Input_And_Draw(void)
+{
+	if (SpecialDialog == SDLG_NONE && GameInFocus) {
+		KeyNumType input;
+		int x;
+		int y;
+
+		UI_Diplomacy_Update();
+		UI_Replay_Bar_Update();
+		UIShell.Tick();
+		Map.Input(input, x, y);
+		if (input) {
+			Keyboard_Process(input);
+		}
+		if ((Frame & 7) == 7 && Session.Type == GAME_INTERNET) {
+			Ipx.Store_Stats();
+		}
+		Update_Fogged_Objects();
+		Map.Render();
+	}
+
+	drag_select_aborted = false;
+}
+
+
+static void Open_Requested_Options_Menu(void)
+{
+	// A pending load drops the request.
+	if (OptionsMenuRequested && !SaveManager.Multiplayer_Load_Is_Pending()) {
+		OptionsMenuRequested = false;
+		// A quick load comes first.
+		if (SpecialDialog == SDLG_NONE) {
+			SpecialDialog = SDLG_OPTIONS;
+		}
+	}
+}
+
+
+// Replaces a frame of the game while a replay is paused or at its end. The match doesn't continue, but
+// the viewer can look around, open the menu and leave.
+static void Run_Paused_Frame(void)
+{
+	FrameTimer = 1000 / MAX_DRAWN_FRAME_RATE;
+	Process_Input_And_Draw();
+	TacticalMap->AI();	// Scrolls the map.
+	OutList.clear();	// The viewer can't give orders.
+	Call_Back();
+
+	if (PlayerAborts) {
+		Unlock_Scenario_Input();
+		Abort_Game();
+		return;
+	}
+	Open_Requested_Options_Menu();
+	Sync_Delay();
+}
+
+
+// Set Session.ProcessTimer first.
+static void Run_Simulation(void)
+{
+	/*
+	**	Sort the map's ground layer by y-coordinate value.  This is done
+	**	outside the IsToRedraw check, for the purposes of game sync'ing
+	**	between machines; this way, all machines will sort the Map's
+	**	layer in the same way, and any processing done that's based on
+	**	the order of this layer will remain in sync.
+	*/
+	DisplayClass::Layer[LAYER_GROUND].Sort();
+
+	/*
+	**	AI logic operations are performed here.
+	*/
+	Logic.AI();
+
+	/*
+	**	Manage the inter-player message list.  If Manage() returns true, it means
+	**	a message has expired & been removed, and the entire map must be updated.
+	*/
+	Session.Messages.Manage();
+
+	//
+	// Measure how long it took to process the AI
+	//
+	// Do this before Queue_AI, which sends the average to the other players.
+	Session.ProcessTicks += std::min<int>(1000, (timeGetTime() - Session.ProcessTimer));
+	Session.ProcessFrames++;
+
+	/*
+	**	Process all commands that are ready to be processed.
+	*/
+	Queue_AI();
+}
+
+
+/// <summary>
+/// Runs one frame without input, drawing or a frame rate limit.
+/// </summary>
+void Run_Logic_Frame(void)
+{
+	Reset_Float_State();
+	Session.ProcessTimer = timeGetTime();
+	Run_Simulation();
+	Frame++;
+	Process_Deferred_Deletion();
+}
+
 
 /***********************************************************************************************
  * Main_Loop -- This is the main game loop (as a single loop).                                 *
@@ -251,10 +368,6 @@ static int Target_Frame_Rate(void)
  *=============================================================================================*/
 bool Main_Loop(void)
 {
-	KeyNumType	input;					// Player input.
-	int x;
-	int y;
-
 	//Mono_Set_Cursor(0,0);
 
 	if (!GameActive) {return(!GameActive);}
@@ -269,18 +382,44 @@ bool Main_Loop(void)
 
 	InMainLoop = true;
 
-	// This frame's input and drawing come after, so they cannot change the recorded state.
-	StateHash::Take_Start();
+	// Do this before the player can change anything in this frame.
+	if (StateHash::Take_Start()) {
+		if (ReplayPlayback.Is_Active()) {
+			Launcher.Start_Playback();
+		} else {
+			Launcher.Start_Recording();
+		}
+	}
 
 	/*
 	**	Call the focus loss handler
 	*/
 	Check_For_Focus_Loss();
 
+	if (ReplayPlayback.Is_Active()) {
+		bool const is_over = !ReplayPlayback.Begin_Frame(Frame);
+		if (is_over && Scen->IsInputLocked) {
+			Unlock_Scenario_Input();
+		}
+
+		// The clock shows the time of the match, whatever the speed of the replay is.
+		Scen->ElapsedTimer = int(ReplayPlayback.Get_Time() * TIMER_SECOND / 1000000);
+
+		if (is_over || !ReplayPlayback.Is_Frame_Due()) {
+			Run_Paused_Frame();
+			InMainLoop = false;
+			return(!GameActive);
+		}
+	}
+
+	// Writing to the recording must not count as processing time.
+	ReplayRecorder.Begin_Frame(Frame, Target_Frame_Rate());
+	Launcher.On_Frame_Begun(Frame);
+
 	//
 	// Initialize our AI processing timer
 	//
-	Session.ProcessTimer = timeGetTime();/// TickCount;
+	Session.ProcessTimer = timeGetTime();
 
 	if (Session.TrapCheckHeap) {
 		Debug_Trap_Check_Heap = true;
@@ -308,63 +447,31 @@ bool Main_Loop(void)
 	**	Setup the timer so that the Main_Loop function processes at the correct rate.
 	*/
 	static NetTiming::FramePacer pacer;
-	FrameTimer = pacer.Next_Wait(Target_Frame_Rate());
+	int const frame_rate = Target_Frame_Rate();
+	FrameTimer = pacer.Next_Wait(frame_rate);
 
 	/*
 	**	Update the display, unless we're inside a dialog.
 	*/
-	if (SpecialDialog == SDLG_NONE && GameInFocus) {
-		UI_Diplomacy_Update();
-		UIShell.Tick();
-		Map.Input(input, x, y);
-		if (input) {
-			Keyboard_Process(input);
-		}
-		if ((Frame & 7) == 7 && Session.Type == GAME_INTERNET) {
-			Ipx.Store_Stats();
-		}
-		Update_Fogged_Objects();
-		Map.Render();
+	static CDTimerClass<MillisecondSystemTimerClass> draw_timer;
+	bool const is_fast_replay = ReplayPlayback.Is_Active() && (frame_rate == 0 || frame_rate > MAX_DRAWN_FRAME_RATE);
+	if (!is_fast_replay || !draw_timer) {
+		draw_timer = 1000 / MAX_DRAWN_FRAME_RATE;
+		Process_Input_And_Draw();
 	}
 
-	drag_select_aborted = false;
-
-	// Drawing the frame above can leave the floating-point state changed by a driver.
+	// A graphics driver can have changed the floating-point settings, which the simulation depends
+	// on.
 	Reset_Float_State();
 
-	// Run_Logic_Frame in mapcapture.cpp runs the same simulation steps from this sort to the
-	// deferred deletion, so a step added to either loop must be added to the other.
+	Run_Simulation();
 
-	/*
-	**	Sort the map's ground layer by y-coordinate value.  This is done
-	**	outside the IsToRedraw check, for the purposes of game sync'ing
-	**	between machines; this way, all machines will sort the Map's
-	**	layer in the same way, and any processing done that's based on
-	**	the order of this layer will remain in sync.
-	*/
-	DisplayClass::Layer[LAYER_GROUND].Sort();
-
-	/*
-	**	AI logic operations are performed here.
-	*/
-	Logic.AI();
-
-	/*
-	**	Manage the inter-player message list.  If Manage() returns true, it means
-	**	a message has expired & been removed, and the entire map must be updated.
-	*/
-	Session.Messages.Manage();
-
-	//
-	// Measure how long it took to process the AI
-	//
-	Session.ProcessTicks += std::min<int>(1000, (timeGetTime() - Session.ProcessTimer)); // (TickCount - Session.ProcessTimer)
-	Session.ProcessFrames++;
-
-	/*
-	**	Process all commands that are ready to be processed.
-	*/
-	Queue_AI();
+	if (ReplayPlayback.Is_Active()) {
+		ReplayPlayback.Report_Difference();
+		// The replay goes on up to its last frame, even if somebody has won.
+		PlayerWins = false;
+		PlayerLoses = false;
+	}
 
 	Call_Back();
 
@@ -384,7 +491,7 @@ bool Main_Loop(void)
 	}
 
 	if (!done) {
-		if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && TournamentTime > 0 && TournamentTimer == 0) {
+		if (Session.Is_Connected() && TournamentTime > 0 && TournamentTimer == 0) {
 			if (Single_Score_Presentation(PlayerPtr)) {
 				PlayerPtr->Flag_To_Win();
 			} else {
@@ -397,22 +504,21 @@ bool Main_Loop(void)
 			PlayerLoses = false;
 			PlayerRestarts = false;
 			PlayerAborts = false;
-			Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
+			Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
 			Do_Restart();
-			Launch::Scenario_Started();
+			Launcher.On_Scenario_Started();
 			done = true;
 		} else if (PlayerAborts) {
-			PlayerWins = false;
-			PlayerLoses = false;
-			PlayerRestarts = false;
-			PlayerAborts = false;
-			Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
-			Do_Abort();
+			Abort_Game();
 			done = true;
 		}
 	}
 
 	if (!done) {
+		// Do this after Run_Simulation. Otherwise, a save made in the menu could miss the player's
+		// last orders.
+		Open_Requested_Options_Menu();
+
 		/*
 		**	The frame logic has been completed. Increment the frame
 		**	counter.
@@ -485,11 +591,21 @@ void Keyboard_Process(KeyNumType & input)
 	KeyNumType plain = KeyNumType(input & ~(WWKEY_SHIFT_BIT|WWKEY_ALT_BIT|WWKEY_CTRL_BIT|WWKEY_VK_BIT));
 	KeyNumType key = KeyNumType(input /*& ~WWKEY_VK_BIT*/);
 
+	// In a replay, Space pauses even if it is the hotkey of another command.
+	if (key == KN_SPACE && Session.Is_Replay() && !Has_Hotkey("ReplayPause")) {
+		ReplayPlayback.Toggle_Pause();
+		return;
+	}
+
 	const CommandClass * cmd = HotkeyCommands[key];
 
 	if (cmd != NULL) {
 
-		cmd->Execute();
+		// While a trigger has locked the input, only the options menu can be opened. In a replay, the
+		// commands can't change the match.
+		if (!Scen->IsInputLocked || Session.Is_Replay() || strcmp(cmd->Get_Unique_Name(), "Options") == 0) {
+			cmd->Execute();
+		}
 
 	} else {
 
@@ -497,10 +613,15 @@ void Keyboard_Process(KeyNumType & input)
 		**	Brings up the options dialog box.
 		*/
 		if (plain == KN_SPACE || plain == KN_ESC) {
-			Queue_Options();
+			Request_Options_Menu();
 		}
 
 #ifdef _DEBUG
+		// The debug keys change the game, so ignore them in a replay.
+		if (Session.Is_Replay()) {
+			return;
+		}
+
 		if (Debug_Flag) {
 			switch (int(input)) {
 				case int(int(KN_M) | int(KN_SHIFT_BIT)):
@@ -547,8 +668,8 @@ void Keyboard_Process(KeyNumType & input)
 
 
 /// <summary>
-/// Waits out the rest of the frame the main loop armed, taking input and redrawing the view
-/// while there is time.
+/// Waits until the time of the frame is over. The player can still give orders, and the map is
+/// drawn again if there is enough time.
 /// </summary>
 void Sync_Delay(void)
 {
@@ -562,7 +683,7 @@ void Sync_Delay(void)
 		if (SpecialDialog == SDLG_NONE && GameInFocus == true) {
 			KeyNumType input = KN_NONE;
 			int x, y;
-			if (FrameTimer > 10) {
+			if (FrameTimer > 10) {	// milliseconds
 				Map.Input(input, x, y);
 				Keyboard_Process(input);
 				TacticalMap->AI();
@@ -577,7 +698,6 @@ void Sync_Delay(void)
 			UI_Serve_Screen();
 		}
 
-		// Out of focus nothing is drawn, so the wait gives the processor back.
 		if (GameInFocus) {
 			std::this_thread::yield();
 		} else {
@@ -629,7 +749,7 @@ void Message_Input(KeyNumType &input)
 	**	'to' portion.  At the other end, the buffer allocated to display the
 	**	message must be MAX_MESSAGE_LENGTH plus the size of "From: xxx (house)".
 	*/
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && input >= KN_F1 && input < (KN_F1 + Session.MaxPlayers) && !Session.Messages.Is_Edit()) {
+	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && input >= KN_F1 && input < (KN_F1 + Session.MaxPlayers) && !Session.Messages.Is_Edit() && !Scen->IsInputLocked) {
 		if (Session.Is_Network_Game()) {
 			/*
 			**	For a network game:
@@ -694,11 +814,7 @@ void Message_Input(KeyNumType &input)
 
 
 /// <summary>
-/// Draws the network statistics overlay.
-/// This routine prints the frame counter, frame rate, latency and processing figures
-/// across the bottom of the screen, and then lets the connection manager add its own
-/// per-connection display. It is used while debugging a multiplayer game and does
-/// nothing at all in a single player game.
+/// Draws the network statistics at the bottom of the screen.
 /// </summary>
 void Multiplayer_Debug_Print(void)
 {

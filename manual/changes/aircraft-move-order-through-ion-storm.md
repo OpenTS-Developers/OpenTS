@@ -1,5 +1,5 @@
 ---
-title: Keep a grounded aircraft's move order through an ion storm
+title: Fix aircraft forgetting move orders that they get during an ion storm
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-An aircraft dropped a move order given while an ion storm held it on the ground, and stayed where it was until ordered again. The order now stays with the aircraft, which takes off and carries it out once its power returns.
+If an aircraft on the ground got a move order during an [ion storm](/systems/ion-storms/#units), it ignored it and stayed there until it got another one. Now it takes off and carries out the order when it works again after the storm.

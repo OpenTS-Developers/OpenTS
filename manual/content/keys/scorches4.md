@@ -1,11 +1,11 @@
 ---
 key: Scorches4
-summary: Parsed smudge list that the engine never uses.
+summary: Does nothing. Any smudge with Burn=yes can appear as a scorch mark.
 no_effect: true
-see_also: ["Burn", "Scorches"]
+see_also: ["Burn"]
 when_omitted:
   kind: value
   value: ""
 ---
 
-Like the other four scorch lists, this one is read and never used. [`Scorches`](/keys/scorches/) explains how the game picks a scorch mark, and what naming an unknown smudge type in these lists does.
+To add a [scorch mark](/systems/terrain/#smudges), set [`Burn=yes`](/keys/burn/) on the smudge.

@@ -30,9 +30,6 @@
  *  Internet game statistics to collect and upload to the server                               *
  *                                                                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 int WestwoodOnline_PortNumber = 1234;
@@ -44,6 +41,7 @@ int WestwoodOnline_PortNumber = 1234;
 #include "airctype.h"
 #include "building.h"
 #include "builtype.h"
+#include "counter.h"
 #include "dbgprint.h"
 #include "gamedirs.h"
 #include "getcpu.h"
@@ -51,6 +49,7 @@ int WestwoodOnline_PortNumber = 1234;
 #include "house.h"
 #include "infantry.h"
 #include "infatype.h"
+#include "launch/launcher.h"
 #include "misc.h"
 #include "netshare.h"
 #include "packet.h"
@@ -64,8 +63,10 @@ int WestwoodOnline_PortNumber = 1234;
 #include "timer.h"
 #include "unit.h"
 #include "unittype.h"
-#include "utracker.h"
 #include "win.h"
+
+#include "crate.hh"
+#include "rtti.hh"
 
 #include <vector>
 
@@ -121,15 +122,11 @@ bool								ConnectionLost;			//Flag that the connection to the other player was
 bool								GameTimerInUse = false;
 BasicTimerClass<SystemTimerClass>	GameTimer;
 int								GameEndTime;
-static int							ResumedGameTime = -1;	// Elapsed time a load left for the next match start.
+static int							ResumedGameTime = -1;	// -1 = not a loaded game
 void								*PacketLater = NULL;
 bool								GameStatisticsPacketSent;
 
-/*
- * These describe the match the results packet reports on. The online service that used
- * to name a game, a product and a tournament was retired, so nothing assigns them and
- * the packet goes out describing a match with no identity.
- */
+// Nothing sets these, so the packet contains zeros and empty names.
 int WestwoodOnline_StartTime = 0;
 int WestwoodOnline_Tournament = 0;
 int WestwoodOnline_GameID = 0;
@@ -147,7 +144,7 @@ StatisticsSettingsType StatisticsSettings;
 static int Get_Unit_Count(int const *buf, int count);
 
 
-// The counts go out as big-endian 32-bit values, without the zero entries at the end.
+// The numbers are big-endian. Zeros at the end are left out.
 static void Add_Counts_Field(PacketClass & stats, char const * id, int const * counts, int count)
 {
 	int used = Get_Unit_Count(counts, count);
@@ -159,16 +156,32 @@ static void Add_Counts_Field(PacketClass & stats, char const * id, int const * c
 }
 
 
-static void Add_Counts_Field(PacketClass & stats, char const * id, UnitTrackerClass & tracker)
+static void Add_Counts_Field(PacketClass & stats, char const * id, CounterClass const & counter, int count)
 {
-	Add_Counts_Field(stats, id, tracker.Get_All_Totals(), tracker.Get_Unit_Count());
+	std::vector<int> counts(count);
+	for (int index = 0; index < count; index++) {
+		counts[index] = counter.Value(index);
+	}
+	Add_Counts_Field(stats, id, counts.data(), count);
 }
 
 
-// Replaces any earlier file, so a client never reads the tail of an older match.
+// Includes the player's own objects.
+static void Add_Destroyed_Field(PacketClass & stats, char const * id, HouseClass const * player, RTTIType rtti, int count)
+{
+	std::vector<int> counts(count);
+	for (int type = 0; type < count; type++) {
+		if (rtti != RTTI_BUILDING || !BuildingTypes[type]->IsInsignificant) {
+			counts[type] = player->Stats.Total_Destroyed(rtti, type);
+		}
+	}
+	Add_Counts_Field(stats, id, counts.data(), count);
+}
+
+
 static void Write_Statistics_File(void const * packet, int size)
 {
-	// The file object keeps the name pointer, so the path must outlive it.
+	// Keep this string, because the file object only stores a pointer to it.
 	std::string const path = User_File_Write_Name("stats.dmp");
 	RawFileClass file(path.c_str());
 	bool const written = file.Open(FileClass::WRITE) && file.Write(packet, size) == size;
@@ -176,6 +189,7 @@ static void Write_Statistics_File(void const * packet, int size)
 
 	if (written) {
 		DebugString("Wrote %d bytes of game results to %s\n", size, path.c_str());
+		Launcher.On_Statistics_Written(path);
 	} else {
 		DebugString("The game results could not be written to %s\n", path.c_str());
 	}
@@ -239,7 +253,6 @@ void Send_Statistics_Packet(void)
 
 	DebugString("Building game results.  SawCompletion=%d\n", Session.SawGameCompletion);
 
-	// The identifier that tells one match from another, assigned by whoever set the match up.
 	stats.Add_Field(FIELD_GAME_ID, (unsigned int)StatisticsSettings.MatchID);
 
 	/*
@@ -287,6 +300,7 @@ void Send_Statistics_Packet(void)
 	/*
 	**	Tiberium (On/Off)
 	*/
+	// This field contains the setting for destroyable bridges.
 	stats.Add_Field(FIELD_TIBERIUM, (unsigned char)(Session.Options.BridgeDestruction != false));
 
 	/*
@@ -328,26 +342,14 @@ void Send_Statistics_Packet(void)
 		stats.Add_Field(FIELD_SCENARIO, Scen->Description);
 	}
 
-	/*
-	 * The map's identity in the client's map list.
-	 */
 	if (!StatisticsSettings.MapHash.empty()) {
 		stats.Add_Field(FIELD_MAP_HASH, StatisticsSettings.MapHash.c_str());
 	}
 
-	/*
-	 * Pings sent
-	 */
 	stats.Add_Field(FIELD_PINGS_SENT, (unsigned int)g_PingsSent);
 
-	/*
-	 * Pings received
-	 */
 	stats.Add_Field(FIELD_PINGS_RECEIVED, (unsigned int)g_PingsReceived);
 
-	/*
-	 * WDT territory
-	 */
 	if (Session.IsWDT) {
 		stats.Add_Field(FIELD_WDT_TERRITORY, (unsigned int)Session.WDTTerritory);
 	}
@@ -355,6 +357,7 @@ void Send_Statistics_Packet(void)
 	/*
 	**
 	*/
+	// Collect the players and sort them by name, with WestwoodOnline_UserName first.
 	HouseClass *houses[MAX_PLAYERS];
 	for (int h = 0; h < Houses.Count(); h++) {
 		HouseClass *ptr = Houses[h];
@@ -405,14 +408,9 @@ void Send_Statistics_Packet(void)
 	*/
 	stats.Add_Field(FIELD_PLAYER_COUNT, (unsigned int)playercount);
 
-	/*
-	 * Statistics packet ID
-	 */
 	stats.Add_Field(FIELD_STATS_PACKET_ID, (unsigned int)statsid);
 
-	/*
-	 * Game completion status.
-	 */
+	// Bits, 1 << COMPLETION_*.
 	int completion[MAX_PLAYERS];
 	for (i = 0; i < playercount; i++) {
 		if (!Session.SawGameCompletion) {
@@ -464,9 +462,6 @@ void Send_Statistics_Packet(void)
 	*/
 	stats.Add_Field (FIELD_SPEED_SETTING, (char)Session.Options.GameSpeed);
 
-	/*
-	 * Game version/build date
-	 */
 	char	version[128];
 	snprintf(version, sizeof(version), "V%s", VerNum.Version_Name() );
 	stats.Add_Field (FIELD_GAME_VERSION, (char*)version);
@@ -476,7 +471,6 @@ void Send_Statistics_Packet(void)
 
 	GetModuleFileName (ProgramInstance, path_to_exe, sizeof(path_to_exe));
 
-	// The packet carries each half byte-swapped with the low half still leading.
 	WIN32_FILE_ATTRIBUTE_DATA attributes;
 
 	if (GetFileAttributesEx (path_to_exe, GetFileExInfoStandard, &attributes)) {
@@ -499,16 +493,10 @@ void Send_Statistics_Packet(void)
 		field_player_handle[3] = '0' + (char)house;
 		stats.Add_Field (field_player_handle, player->IniName.c_str());
 
-		/*
-		 * Player IP Address.
-		 */
 		temp = player->IPAddress;
 		field_player_ip[3] = '0' + (char)house;
 		stats.Add_Field (field_player_ip, (unsigned int)(temp));
 
-		/*
-		 * Player clan.
-		 */
 		temp = player->SquadID;
 		field_player_clan[3] = '0' + (char)house;
 		stats.Add_Field (field_player_clan, (unsigned int)(temp));
@@ -519,9 +507,6 @@ void Send_Statistics_Packet(void)
 		field_player_team[3] = '0' + (char)house;
 		stats.Add_Field (field_player_team, (unsigned int)player->ActLike);
 
-		/*
-		 * Player team.
-		 */
 		field_player_t_team[3] = '0' + (char)house;
 		temp = house;
 		if (WestwoodOnline_Tournament == 2) {
@@ -529,15 +514,9 @@ void Send_Statistics_Packet(void)
 		}
 		stats.Add_Field (field_player_t_team, (unsigned int)(temp));
 
-		/*
-		 * Player completion.
-		 */
 		field_player_completion[3] = '0' + (char)house;
 		stats.Add_Field (field_player_completion, (unsigned int)(completion[house]));
 
-		/*
-		 * LCN
-		 */
 		field_player_lost_connection[3] = '0' + (char)house;
 		bool lcn = false;
 		if (player->LostConnection && !player->IsResigner) {
@@ -551,9 +530,6 @@ void Send_Statistics_Packet(void)
 		field_player_color[3] = '0' + (char)house;
 		stats.Add_Field (field_player_color, (unsigned int) (player->Scheme));
 
-		/*
-		 * Player start position.
-		 */
 		field_player_start[3] = '0' + (char)house;
 		stats.Add_Field (field_player_start, (int)player->SpawnWaypoint);
 
@@ -571,10 +547,10 @@ void Send_Statistics_Packet(void)
 		field_player_planes_bought[3] = '0' + (char)house;
 		field_player_buildings_bought[3] = '0' + (char)house;
 
-		Add_Counts_Field(stats, field_player_infantry_bought, *player->InfantryTotals);
-		Add_Counts_Field(stats, field_player_units_bought, *player->UnitTotals);
-		Add_Counts_Field(stats, field_player_planes_bought, *player->AircraftTotals);
-		Add_Counts_Field(stats, field_player_buildings_bought, *player->BuildingTotals);
+		Add_Counts_Field(stats, field_player_infantry_bought, player->Stats.Received[RTTI_INFANTRY], InfantryTypes.Count());
+		Add_Counts_Field(stats, field_player_units_bought, player->Stats.Received[RTTI_UNIT], UnitTypes.Count());
+		Add_Counts_Field(stats, field_player_planes_bought, player->Stats.Received[RTTI_AIRCRAFT], AircraftTypes.Count());
+		Add_Counts_Field(stats, field_player_buildings_bought, player->Stats.Received[RTTI_BUILDING], BuildingTypes.Count());
 
 		/*
 		**	Number of units remaining to player
@@ -630,28 +606,28 @@ void Send_Statistics_Packet(void)
 		field_player_planes_killed[3] = '0' + (char)house;
 		field_player_buildings_killed[3] = '0' + (char)house;
 
-		Add_Counts_Field(stats, field_player_infantry_killed, *player->DestroyedInfantry);
-		Add_Counts_Field(stats, field_player_units_killed, *player->DestroyedUnits);
-		Add_Counts_Field(stats, field_player_planes_killed, *player->DestroyedAircraft);
-		Add_Counts_Field(stats, field_player_buildings_killed, *player->DestroyedBuildings);
+		Add_Destroyed_Field(stats, field_player_infantry_killed, player, RTTI_INFANTRY, InfantryTypes.Count());
+		Add_Destroyed_Field(stats, field_player_units_killed, player, RTTI_UNIT, UnitTypes.Count());
+		Add_Destroyed_Field(stats, field_player_planes_killed, player, RTTI_AIRCRAFT, AircraftTypes.Count());
+		Add_Destroyed_Field(stats, field_player_buildings_killed, player, RTTI_BUILDING, BuildingTypes.Count());
 
 		/*
 		**	Number and type of enemy buildings captured
 		*/
 		field_player_buildings_captured[3] = '0' + (char)house;
-		Add_Counts_Field(stats, field_player_buildings_captured, *player->CapturedBuildings);
+		Add_Counts_Field(stats, field_player_buildings_captured, player->Stats.Captured[RTTI_BUILDING], BuildingTypes.Count());
 
 		/*
 		**	Number of crates discovered and their contents
 		*/
 		field_player_crates_found[3] = '0' + (char)house;
-		Add_Counts_Field(stats, field_player_crates_found, *player->TotalCrates);
+		Add_Counts_Field(stats, field_player_crates_found, player->Stats.Crates, CRATE_COUNT);
 
 		/*
 		**	Amount of tiberium turned into credits
 		*/
 		field_player_harvested[3] = '0' + (char)house;
-		stats.Add_Field (field_player_harvested, (unsigned int) player->HarvestedCredits);
+		stats.Add_Field (field_player_harvested, (unsigned int) player->Stats.HarvestedCredits);
 	}
 
 	/*
@@ -659,7 +635,7 @@ void Send_Statistics_Packet(void)
 	*/
 	packet = stats.Create_Comms_Packet(packet_size);
 
-	// The header holds the size in 16 bits, so a larger packet could not be read back.
+	// The size field of the packet has 16 bits.
 	if (packet_size > 0xFFFF) {
 		DebugString("The %d byte game results packet is too large to write.\n", packet_size);
 	} else if (StatisticsSettings.IsWritten && PlayerPtr != NULL && !PlayerPtr->IsObserver) {
@@ -678,16 +654,6 @@ void Send_Statistics_Packet(void)
 }
 
 
-/// <summary>
-/// Determines how much of a unit tracker's totals is worth sending.
-/// This routine is used by the statistics packet builder to trim the unused tail off a
-/// tracker's totals, so that only the meaningful head of the array is transmitted to the
-/// server.
-/// </summary>
-/// <param name="buf">The tracker totals to examine.</param>
-/// <param name="count">The number of entries held in the tracker totals.</param>
-/// <returns>Returns with the entry count up to and including the last non-zero total.
-/// Zero is returned if the tracker recorded nothing at all.</returns>
 static int Get_Unit_Count(int const *buf, int count)
 {
 	int n = 0;
@@ -700,10 +666,6 @@ static int Get_Unit_Count(int const *buf, int count)
 }
 
 
-/// <summary>
-/// Starts the game duration timer as the game begins. A match resumed from a save starts from
-/// the time the save recorded.
-/// </summary>
 void Register_Game_Start_Time(void)
 {
 	GameTimer = ResumedGameTime >= 0 ? ResumedGameTime : 0;
@@ -712,11 +674,6 @@ void Register_Game_Start_Time(void)
 }
 
 
-/// <summary>
-/// Stops the game duration timer.
-/// This routine is called as the game ends and records how long the game ran, so that the
-/// statistics packet can report the duration and the average frame rate.
-/// </summary>
 void Register_Game_End_Time(void)
 {
 	GameEndTime = GameTimer;
@@ -724,11 +681,6 @@ void Register_Game_End_Time(void)
 }
 
 
-/// <summary>
-/// Saves or restores how long the match has run, so that a resumed match reports its whole
-/// duration. A load in place of a running match sets the timer at once; any other load of an
-/// internet game hands the time to the next Register_Game_Start_Time.
-/// </summary>
 void Serialize_Game_Time(SaveStreamClass & stream)
 {
 	int elapsed = GameTimerInUse ? (int)GameTimer : 0;

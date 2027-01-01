@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 26, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Create_Air_Reinforcement -- Creates air strike reinforcement                              *
- *   Create_Special_Reinforcement -- Ad hoc reinforcement handler.                             *
- *   Do_Reinforcements -- Create and place a reinforcement team.                               *
- *   _Consists_Only_Of_Infantry -- Determine if this group consists only of infantry.          *
- *   _Create_Group -- Create a group given team specification.                                 *
- *   _Pop_Group_Out_Of_Object -- Process popping the group out of the object.                  *
- *   _Who_Can_Pop_Out_Of -- Find a suitable host for these reinforcements.                     *
- *   _Need_To_Take -- Examines unit to determine if it should be confiscated.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -150,6 +140,12 @@ bool _Need_To_Take(AircraftClass const * air)
 }
 
 
+static bool _Is_Ship(FootClass const * object)
+{
+	return(object->RTTI == RTTI_UNIT && Is_Water_Only_Zone(object->TClass->MZone));
+}
+
+
 /***********************************************************************************************
  * _Create_Group -- Create a group given team specification.                                   *
  *                                                                                             *
@@ -200,6 +196,7 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	*/
 	FootClass * transport = NULL;
 	FootClass * object = NULL;
+	FootClass * ships = NULL;
 	for (int index = 0; index < teamtype->TaskForce->ClassCount; index++) {
 		TechnoTypeClass const * tclass = teamtype->TaskForce->Members[index].Class;
 
@@ -216,7 +213,7 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 
 				switch (teamtype->VeteranLevel) {
 					case 0:
-						temp->Veterancy.Set_Dumbass();
+						temp->Veterancy.Set_Green();
 						break;
 					case 1:
 						break;
@@ -264,6 +261,9 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 					*/
 					temp->Next = transport;
 					transport = temp;
+				} else if (_Is_Ship(temp)) {
+					temp->Next = ships;
+					ships = temp;
 				} else {
 					if (drop_pod) {
 						temp->Link_DropPod();
@@ -284,15 +284,25 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	**	objects to be passengers on the transport.
 	*/
 	if (transport != NULL && object != NULL) {
-		transport->Cargo.Attach_Group(object);
+
+		// One transport gets all passengers, a ship if there is one.
+		FootClass * carrier = transport;
+		for (FootClass * candidate = transport; candidate != NULL; candidate = (FootClass *)(ObjectClass *)candidate->Next) {
+			if (_Is_Ship(candidate)) {
+				carrier = candidate;
+				break;
+			}
+		}
+
+		carrier->Cargo.Attach_Group(object);
 
 		/*
 		**	HACK ALERT! If the this team has an unload mission, then flag the transport
 		**	as a loaner so that it will exit from the map when the unload process is
 		**	complete, but only if the transport is an aircraft type.
 		*/
-		if (hasunload && transport->RTTI == RTTI_AIRCRAFT) {
-			transport->IsALoaner = true;
+		if (hasunload && carrier->RTTI == RTTI_AIRCRAFT) {
+			carrier->IsALoaner = true;
 		}
 	}
 
@@ -304,7 +314,7 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	//	transport->IsALoaner = false;
 	//}
 
-	if (transport == NULL && object == NULL) {
+	if (transport == NULL && object == NULL && ships == NULL) {
 		if (team != NULL) delete team;
 		return(NULL);
 	}
@@ -313,11 +323,18 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	**	If this group consists only of non-transport object, then just return with a pointer
 	**	to the first member of the group.
 	*/
-	if (transport == NULL) {
-		return(object);
+	FootClass * group = (transport != NULL) ? transport : object;
+	if (group == NULL) {
+		return(ships);
 	}
 
-	return(transport);
+	ObjectClass * last = group;
+	while (last->Next != NULL) {
+		last = last->Next;
+	}
+	last->Next = ships;
+
+	return(group);
 }
 
 
@@ -425,14 +442,14 @@ bool Do_Reinforcements(TeamTypeClass const * teamtype, WAYPOINT wp)
 
 	AircraftType const dshp_type = AircraftTypeClass::From_Name("DSHP");
 	AircraftTypeClass const * dshp = (dshp_type != AIRCRAFT_NONE) ? AircraftTypes[dshp_type] : NULL;
+	// If the team is only a dropship, it brings the units that the player selected before the
+	// mission.
 	if (dshp != NULL && teamtype->TaskForce->ClassCount == 1 && teamtype->TaskForce->Members[0].Class == dshp && teamtype->House->CurrentDropship < 3) {
 
 		if (!teamtype->House->DropshipLoadouts[teamtype->House->CurrentDropship].EntryCount) {
 			return(false);
 		}
 
-		// These types get fixed names, since an unnamed type is named after its address and
-		// every machine hashes the name.
 		TaskForceClass * dropship_taskforce = new TaskForceClass("DropshipTaskForce");
 		dropship_taskforce->Members[0] = EnlistedMemberClass(1, dshp);
 
@@ -444,6 +461,7 @@ bool Do_Reinforcements(TeamTypeClass const * teamtype, WAYPOINT wp)
 		dropship_taskforce->ClassCount = classcount;
 
 		TeamTypeClass * dropship_teamtype = new TeamTypeClass;
+		// Use a copy of the type. It's deleted together with the team.
 		memcpy(dropship_teamtype, teamtype, sizeof(TeamTypeClass));
 		dropship_teamtype->TaskForce = dropship_taskforce;
 		dropship_teamtype->IniName = TStringID<24>("DropshipTeam");
@@ -463,6 +481,7 @@ bool Do_Reinforcements(TeamTypeClass const * teamtype, WAYPOINT wp)
 	ScriptTypeClass * script = teamtype->Script;
 	int count = script->MissionCount;
 	if (script->MissionCount == 0) {
+		// This is always waypoint 0, and the script keeps the mission for later teams.
 		TeamMissionClass tmission(TMISSION_ATT_WAYPT, 0);
 		if (count < MAX_TEAM_MISSIONS) {
 			script->MissionList[count] = tmission;
@@ -522,14 +541,6 @@ bool Do_Reinforcements(TeamTypeClass const * teamtype, WAYPOINT wp)
 }
 
 
-/// <summary>
-/// Can the whole reinforcement chain travel by tunnel?
-/// This routine is used by the reinforcement handler to decide whether a group should
-/// burrow into the map rather than arrive above ground. A single member that lacks the
-/// tunnel locomotor disqualifies the entire chain.
-/// </summary>
-/// <param name="object">The first object of the reinforcement chain to examine.</param>
-/// <returns>bool; Can every object in the chain burrow?</returns>
 inline bool _Can_Burrow(FootClass * object)
 {
 	while (object != NULL) {
@@ -543,20 +554,66 @@ inline bool _Can_Burrow(FootClass * object)
 }
 
 
-/// <summary>
-/// Brings a chain of reinforcement objects onto the map.
-/// This routine is used by the reinforcement handlers to deliver a group, arriving either
-/// by drop pod, by burrowing in underground, or by driving onto the map from the owning
-/// house's edge. Any object that cannot be given a legal arrival cell is destroyed rather
-/// than left in limbo.
-/// </summary>
-/// <param name="object">The first object of the reinforcement chain to deliver.</param>
-/// <param name="xcell">The cell the reinforcement should arrive at or near.</param>
-/// <param name="atwaypoint">Should the objects appear at the cell rather than travel in
-/// from the map edge?</param>
-/// <returns>bool; Was at least one object placed onto the map?</returns>
+static FootClass * _Split_Off_Ships(FootClass *& chain)
+{
+	FootClass * ships = NULL;
+	FootClass * others = NULL;
+	FootClass * last_ship = NULL;
+	FootClass * last_other = NULL;
+
+	while (chain != NULL) {
+		FootClass * member = chain;
+		chain = (FootClass *)(ObjectClass *)member->Next;
+		member->Next = NULL;
+
+		FootClass *& first = _Is_Ship(member) ? ships : others;
+		FootClass *& last = _Is_Ship(member) ? last_ship : last_other;
+		if (last != NULL) {
+			last->Next = member;
+		} else {
+			first = member;
+		}
+		last = member;
+	}
+
+	chain = others;
+	return(ships);
+}
+
+
+static Cell _Ship_Entry_Cell(SourceType source, Cell const & origin, TechnoTypeClass const * tclass)
+{
+	Cell target = origin;
+	if (target != CELL_NONE) {
+		Cell const water = Map.Nearby_Location(target, tclass->Speed);
+		if (water != CELL_NONE) {
+			target = water;
+		}
+	}
+
+	Cell const cell = Map.Calculated_Cell(source, target, CELL_NONE, tclass->Speed, true, tclass->MZone);
+
+	if (cell == CELL_NONE || !Map[cell].Is_Clear_To_Move(tclass->Speed, true, true)) {
+		return(CELL_NONE);
+	}
+	return(cell);
+}
+
+
 bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Cell const & xcell, bool atwaypoint)
 {
+	// Ships and the others need different entry cells.
+	FootClass * ships = _Split_Off_Ships(object);
+	if (ships != NULL && object != NULL) {
+		bool const others_placed = Create_Reinforcement(teamtype, object, xcell, atwaypoint);
+		bool const ships_placed = Create_Reinforcement(teamtype, ships, xcell, atwaypoint);
+		return(others_placed || ships_placed);
+	}
+	bool const is_ship_group = ships != NULL;
+	if (is_ship_group) {
+		object = ships;
+	}
+
 	bool drop_pod = false;
 	if (teamtype->IsDroppod) {
 		if (teamtype->TaskForce->Has_Only_Infantry()) {
@@ -569,6 +626,17 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 	FacingType eface = FACING_N;	// Facing to enter map.
 
 	Cell cell = xcell;
+
+	TechnoTypeClass const * entryclass = object->TClass;
+	if (is_ship_group) {
+		// If one of the ships has MZONE_WATER, all of them use its entry cell.
+		for (ObjectClass const * member = object; member != NULL; member = member->Next) {
+			if (((FootClass const *)member)->TClass->MZone == MZONE_WATER) {
+				entryclass = ((FootClass const *)member)->TClass;
+				break;
+			}
+		}
+	}
 
 	if (!drop_pod && !burrow && !atwaypoint) {
 
@@ -583,9 +651,13 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 		}
 
 		eface = (FacingType)(source << 1);
-		cell = Map.Calculated_Cell(source, cell, CELL_NONE, object->TClass->Speed);
+		if (is_ship_group) {
+			cell = _Ship_Entry_Cell(source, cell, entryclass);
+		} else {
+			cell = Map.Calculated_Cell(source, cell, CELL_NONE, object->TClass->Speed);
+		}
 	} else {
-		cell = Map.Nearby_Location(cell, object->TClass->Speed);
+		cell = Map.Nearby_Location(cell, entryclass->Speed);
 	}
 
 	Cell newcell = cell;
@@ -615,6 +687,7 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 				object->Look();
 				placed = true;
 			} else if (burrow) {
+				// Start below the ground.
 				Coord coord = Map[newcell].Cell_Coord() - Coord(0, 0, 400);
 				placed = object->Unlimbo(coord, desiredfacing.As_Dir256());
 				if (placed) {
@@ -674,21 +747,14 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 					}
 				}
 
-				/*
-				 * An adjacent location was found, so retry placing this same
-				 * object there on the next pass through the loop.
-				 */
 				if (adj >= FACING_COUNT) {
 					newcell = CELL_NONE;
 				} else if (newcell != CELL_NONE) {
+					// Try the same object again in the new cell.
 					ScenarioInit--;
 					continue;
 				}
 
-				/*
-				 * No usable location could be found, so abort placement of this
-				 * object entirely.
-				 */
 				delete object;
 			}
 
@@ -700,15 +766,10 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 				object->Next = NULL;
 			}
 		}
+	}
 
-	/*
-	 * This delete only fires when no valid arrival cell was ever found (the
-	 * loop above never ran). When the loop runs and later aborts by setting
-	 * newcell to CELL_NONE, the object it has advanced to is intentionally
-	 * left for the trailing teardown -- do not hoist this into an
-	 * unconditional post-loop delete.
-	 */
-	} else if (object != NULL) {
+	// This one isn't in the list of the others anymore.
+	if (object != NULL) {
 		delete object;
 	}
 
@@ -757,7 +818,6 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
  *=============================================================================================*/
 bool Create_Special_Reinforcement(HouseClass * house, TechnoTypeClass const * type, TechnoTypeClass const * another, TeamMissionType mission, int argument)
 {
-	/// nothing in TS
 #if 0
 	assert(house != 0);
 	assert(type != 0);

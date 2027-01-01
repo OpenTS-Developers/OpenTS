@@ -1,5 +1,5 @@
 ---
-title: Allow clicks on visible cloaked allies
+title: Fix clicks on cloaked units and buildings of allies
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - Rampastring
 ---
 
-Players can now click an ally's cloaked units and structures when they can see them, even without sensor coverage. For example, infantry can be ordered aboard a cloaked allied transport that appears shadowy on the map.
+Players can now click the cloaked units and buildings of an ally whenever they [can see them](/systems/cloaking/#visibility), even without sensor coverage. For example, infantry can enter an ally's cloaked transport.

@@ -1,5 +1,5 @@
 ---
-title: Judge the crate harvester rescue on the whole list
+title: Fix unit crates freezing the game or not giving a harvester
 category: fix
 release: 0.2.0
 targets:
@@ -9,8 +9,8 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-A unit crate can give a free harvester to a collector whose house owns a refinery and no harvester. The crate now counts every refinery in `BuildRefinery` under `[AI]` and every harvester in `HarvesterUnit` under `[General]` of `rules.ini`, where it used to count only the first entry of each. The harvester it gives is the first `HarvesterUnit` entry the collector's country may own, or the first entry when the country may own none.
+A unit crate usually gives a [free harvester](/systems/crates/#money-and-vehicles) to a player who has a refinery but no harvester. Now all refineries in [`BuildRefinery`](/keys/buildrefinery/) and all harvesters in [`HarvesterUnit`](/keys/harvesterunit/) count for this. Before, only the first one in each list did. The player gets the first harvester in the list that the country they [act as](/keys/actslike/) can own, or the first in the list if there is none.
 
-When no vehicle type qualifies for the crate's random vehicle, for example because none with `CrateGoodie=yes` can be owned by the collector, the crate now gives nothing. It used to hang the game.
+If there was no vehicle that the crate could give at random, for example because the player's country can't own any with [`CrateGoodie=yes`](/keys/crategoodie/), the game froze. Now the crate gives nothing.
 
-AlexB is credited for the ts-patches bundle that first read these lists whole.
+AlexB is credited for the ts-patches bundle that was the first to use the whole lists.

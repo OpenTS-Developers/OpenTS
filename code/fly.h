@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 24, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -104,39 +102,19 @@ class FlyLocomotionClass : public LocomotionClass
 		void Tumble(void);
 		bool Needs_To_Land(void);
 		bool Is_Locked_To_Straight_Flight(void);
+		bool Should_Continue_Strafe_Pass() const;
 
 	private:
-		/*
-		 * This is the coordinate that the aircraft is flying toward. It is COORD_NONE when
-		 * the aircraft has nowhere to go, and it is set to the aircraft's own position when
-		 * it is told to stop while still airborne, so that it lands where it stands.
-		 */
 		Coord DestinationCoord;
 
-		/// Unused
-		Coord HeadToCoord;
+		Coord HeadToCoord;	// Unused.
 
-		/*
-		 * If the aircraft has been given somewhere to go, then this flag will be true. It
-		 * records intent rather than motion, so it stays true while the aircraft is still
-		 * building up speed, and it is cleared once the destination cell is reached.
-		 */
 		bool IsMoving;
 
-		/*
-		 * This is the altitude, expressed in leptons above ground level, that the aircraft
-		 * is trying to hold. It is normally the flight level of the aircraft type, but it is
-		 * raised to clear high ground along the route and eased down as a dropship nears
-		 * its destination.
-		 */
+		// The height to fly at, in leptons above the ground.
 		int FlightLevel;
 
-		/*
-		 * These are the speed the aircraft is trying to travel at and the speed it is
-		 * actually traveling at, both expressed as a fraction of the aircraft type's top
-		 * speed. The current speed eases toward the target by a tenth each frame, which is
-		 * what gives the aircraft its acceleration and its braking.
-		 */
+		// From 0 to 1, as a share of the maximum speed.
 		double TargetSpeed;
 		double CurrentSpeed;
 
@@ -148,33 +126,19 @@ class FlyLocomotionClass : public LocomotionClass
 		*/
 		bool IsTakingOff;
 		bool IsLanding;
+		// The landing sound and animation have been started.
 		bool CommencedLanding;
 
-		/*
-		 * If the aircraft has been knocked out of the sky and is spinning as it falls, then
-		 * this flag will be true. Restoring the aircraft's power calls the tumble off.
-		 */
 		bool IsTumbling;
 
-		/*
-		 * This is the rate the body spins at while the aircraft is tumbling, expressed as
-		 * 360/256ths of a rotation per game frame. It is picked at random and may be
-		 * negative, so that wrecks spin either way, and it winds back toward zero as the
-		 * tumble plays out.
-		 */
+		// How far the aircraft spins per frame without power, in 1/256 of a turn. The sign is the
+		// direction.
 		int CurrentROT;
 
-		/*
-		 * This is the accumulated fall rate of an aircraft that has lost its power or been
-		 * destroyed, expressed in leptons per game frame. It grows with every frame spent
-		 * falling, so that the wreck picks up speed on the way down.
-		 */
+		// Falling speed in leptons per frame, despite the name.
 		int Riser;
 
-		/*
-		 * If the aircraft must hold its altitude instead of settling toward the ground as it
-		 * nears its destination, then this flag will be true. It is worked out when a
-		 * destination is assigned, and cleared when the aircraft is sent into a building.
-		 */
+		// Misleading name: the aircraft flies past the destination or attacks from the air, so it
+		// doesn't land there.
 		bool IsElevating;
 };

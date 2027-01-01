@@ -217,23 +217,23 @@ test('Building main-shape Image is additive to the inherited ObjectType Image re
 		'if (strlen(buffer)) {',
 		'_makepath(fullname, NULL, NULL, buffer, ext);',
 		'_makepath(fullname, NULL, NULL, Graphic_Name(), ext);',
-		'strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile) - 1);',
+		'ImageData = MFCD::Retrieve(fullname);',
 	], 'Building main-shape selection');
 	assert.doesNotMatch(fetchImage, /\bGraphicName\s*=/);
 });
 
 test('Every field the launch file reader carries is used', () => {
-	const header = source('code/spawnerconfig.h');
-	const config = source('code/spawnerconfig.cpp');
+	const header = source('code/launch/launchini.h');
+	const config = source('code/launch/launchini.cpp');
 	const users = [
-		source('code/spawner.cpp'),
-		functionBody(config, 'Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const'),
-		functionBody(config, 'bool Spawner::Config::Is_Launchable(std::string & fault) const'),
-		functionBody(config, 'std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const'),
-		functionBody(config, 'std::string Spawner::Config::Computer_Name(SlotType const & slot) const'),
-		functionBody(config, 'void Spawner::Config::To_Request(Launch::Message::Request & request) const'),
-		functionBody(config, 'void Spawner::Config::To_Session(Launch::Message::Session & session) const'),
-		functionBody(config, 'void Spawner::Config::To_Network(Launch::Message::Network & network) const'),
+		functionBody(config, 'void Log_Handicaps(Launch::INIConfig const & config)'),
+		functionBody(config, 'Launch::INIConfig::LaunchType Launch::INIConfig::Launch_Type(void) const'),
+		functionBody(config, 'bool Launch::INIConfig::Is_Launchable(std::string & fault) const'),
+		functionBody(config, 'std::string Launch::INIConfig::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const'),
+		functionBody(config, 'std::string Launch::INIConfig::Computer_Name(SlotType const & slot) const'),
+		functionBody(config, 'void Launch::INIConfig::To_Request(Launch::Message::Request & request) const'),
+		functionBody(config, 'void Launch::INIConfig::To_Session(Launch::Message::Session & session) const'),
+		functionBody(config, 'void Launch::INIConfig::To_Network(Launch::Message::Network & network) const'),
 	].join('\n');
 
 	const fields = [];
@@ -247,7 +247,7 @@ test('Every field the launch file reader carries is used', () => {
 		assert.match(
 			users,
 			new RegExp(String.raw`\b${field}\b`),
-			`${field} is read from a launch file but neither code/spawner.cpp nor the launch checks use it`,
+			`${field} is read from a launch file but the launch request does not use it`,
 		);
 	}
 });
@@ -365,7 +365,7 @@ test('House assignment takes each seat as written before the neutral houses exis
 	assertOrdered(assign, [
 		'Seated_Node(seatnum)',
 		'Make_Ally',
-		'HouseTypeClass::From_Name("Neutral")',
+		'{"Neutral", "Special"}',
 	], 'the alliance table names seats, so it is applied before any house that is not one');
 });
 
@@ -477,7 +477,7 @@ test('Starting units are placed from three to thirty-two cells out and are no lo
 	assert.doesNotMatch(create, /deployed_list/, 'the list that existed only to scatter is gone');
 });
 
-test('The campaign handicap pair lives on the session, and the mission reader never asks the spawner', () => {
+test('The campaign handicap pair lives on the session, and the mission reader never asks the launcher', () => {
 	const scenario = source('code/scenario.cpp');
 
 	assertOrdered(
@@ -490,8 +490,8 @@ test('The campaign handicap pair lives on the session, and the mission reader ne
 	);
 	assert.doesNotMatch(
 		scenario,
-		/#include "spawner\.h"/,
-		'the mission reader has no line to the spawner',
+		/#include "launch\/launchini\.h"/,
+		'the mission reader has no line to the launch file reader',
 	);
 
 	assertOrdered(
@@ -505,7 +505,7 @@ test('The campaign handicap pair lives on the session, and the mission reader ne
 });
 
 test('A campaign spawn writes the game its own state and nothing more', () => {
-	const apply = source('code/launcherapply.cpp');
+	const apply = source('code/launch/launcher_apply.cpp');
 
 	assertOrdered(functionBody(apply, 'void Apply_Campaign(Launch::Game const & game, Launch::Machine const & machine)'), [
 		'Session.Type = GAME_NORMAL;',
@@ -517,42 +517,45 @@ test('A campaign spawn writes the game its own state and nothing more', () => {
 	], 'a campaign launch lands in the game’s own state');
 
 	assertOrdered(functionBody(source('code/init.cpp'), 'bool Select_Game(bool )'), [
-		'Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE',
+		'Launcher.Has_Started() ? Scen->Campaign : CAMPAIGN_NONE',
 		'Scen->Set_Global_To(index, Environment.Globals[index]);',
 	], 'a spawned mission is named by the file and starts with the flags it carried');
 });
 
-test('A resume is judged before it is loaded, and the save answers for the rest', () => {
-	const apply = source('code/launcherapply.cpp');
+test('A resume is checked before it is loaded, and the save answers for the rest', () => {
+	const apply = source('code/launch/launcher_apply.cpp');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)'), [
 		'request.Save.empty()',
 		'request.GameSpeed &&',
-	], 'a resume without a save is refused before the save is looked for');
+	], 'a resume without a save is rejected before the save is looked for');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool Launch::Prepare(bool & gameloaded)'), [
-		'Spawner::Read_Request(Request, spawn_file, fault)',
-		'spawn_file->Describe_Fault(site, fault)',
-		'Launch::Judge_Load(*load, fault, &site)',
-		'Launch::Apply_Load(*load, gameloaded, fault)',
-	], 'a resume is judged, and refused in the terms of the file that asked, before the load');
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'bool LauncherClass::Start(bool & gameloaded)'), [
+		'FileConfig->Is_Launchable(fault)',
+		'Start_Saved_Game()',
+		'Start_New_Game()',
+	], 'the launch file is checked before anything starts');
 
-	assertOrdered(functionBody(apply, 'bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine, GameType & type, std::string & fault, Launch::FaultSite * site)'), [
-		'taken.From_Load(request, false, fault, site)',
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'bool LauncherClass::Start_Saved_Game(void)'), [
+		'Check_Saved_Game(load, machine, fault, site)',
+		'Reject_Setting(site, fault)',
+		'Apply_Load(load, machine, fault)',
+	], 'a resume is checked, and rejected in the terms of the file that asked, before the load');
+
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Check_Saved_Game(Launch::Message::Load const & request, Launch::Machine & machine, std::string & fault, Launch::FaultSite & site)'), [
+		'machine.From_Load(request, false, fault, &site)',
 		'Get_Savefile_Info(name, &info)',
 		'info.Get_Internal_Version() != ExpectedGameVersion',
 		'type == GAME_IPX',
-		'taken.From_Load(request, true, fault, site)',
-	], 'a load is judged before anything in the game changes');
+		'machine.From_Load(request, true, fault, &site)',
+	], 'a load is checked before anything in the game changes');
 
-	assertOrdered(functionBody(apply, 'bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)'), [
-		'Take_Load(request, machine, type, fault, nullptr)',
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Apply_Load(Launch::Message::Load const & request, Launch::Machine const & machine, std::string & fault)'), [
 		'Add_Human_Players(humans, machine);',
-		'Launch::Wire_Network(machine, fault)',
+		'Wire_Network(machine, fault)',
 		'Session.LoadGame = true;',
 		'LoadOptionsClass().Load_File(name)',
 		'Reconcile_Players()',
-		'gameloaded = true;',
 	], 'a network resume seats the players and opens the network before the save is read');
 
 	assertOrdered(functionBody(source('code/ui/screens/gameopt/uigameoptdlg.cpp'), 'void UI_Game_Options_State(UIGameOptionsState & state)'), [
@@ -656,19 +659,19 @@ test('An out-of-sync frame is reported before the players are asked to decide', 
 
 test('A launched network game records why it ended before the game stops', () => {
 	assertOrdered(definitionFrom(source('code/queue.cpp'), 'static void Queue_AI_Multiplayer(void)'), [
-		'Launch::Scenario_Ended(Wait_Failure_End(rc));',
+		'Launcher.On_Scenario_Ended(Wait_Failure_End(rc));',
 		'Stop_Game(!is_error);',
-		'Launch::Scenario_Joined();',
-		'Launch::Scenario_Ended(Wait_Failure_End(rc));',
+		'Launcher.On_All_Players_Loaded();',
+		'Launcher.On_Scenario_Ended(Wait_Failure_End(rc));',
 		'Stop_Game(!is_error);',
-		'Launch::Scenario_Ended(Launch::ScenarioEnd::DESYNC);',
+		'Launcher.On_Scenario_Ended(Launch::ScenarioEnd::DESYNC);',
 		'Stop_Game();',
 	], 'each failed wait and a failed frame record the end before the game stops, and a passed start wait is recorded');
 
 	assertOrdered(functionBody(source('code/conquer.cpp'), 'void Main_Game(int argc, char * argv[])'), [
 		'Main_Loop()',
 		'GameLoopActive = false;',
-		'Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);',
+		'Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);',
 	], 'a scenario still open when the game loop ends is recorded as left');
 });
 
@@ -681,7 +684,7 @@ test('A multiplayer load replaces the match around the seats it keeps', () => {
 		'LoadOptionsClass().Load_File(file_name)',
 		'Reconcile_Players()',
 		'Session.Create_Connections()',
-		'Launch::Announce_Master();',
+		'Launcher.Announce_Master();',
 		'Reset_Multiplayer_Save_State();',
 	], 'the old traffic is discarded, the save read, the seats matched, and the connections rebuilt in that order');
 
@@ -717,24 +720,22 @@ test('A multiplayer load replaces the match around the seats it keeps', () => {
 });
 
 test('A match against other machines is assembled whole and wired to its network last', () => {
-	const spawner = source('code/spawner.cpp');
-	const apply = source('code/launcherapply.cpp');
+	const reader = source('code/launch/launchini.cpp');
+	const apply = source('code/launch/launcher_apply.cpp');
 
-	assertOrdered(functionBody(spawner, 'bool Spawner::Read_Request(Launch::Message::Request & request, std::optional<Config> & file, std::string & fault)'), [
+	assertOrdered(functionBody(reader, 'void Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config)'), [
 		'config.Read_INI(ini);',
-		'config.Is_Launchable(fault)',
 		'config.To_Request(request);',
-	], 'the file is read, checked for what a request cannot show, and turned into a request');
+	], 'the file is read and turned into a request');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool Launch::Prepare(bool & gameloaded)'), [
-		'Spawner::Read_Request(Request, spawn_file, fault)',
-		'game.From_Message(play.Game, Launch::Limits(), fault, &site)',
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'bool LauncherClass::Start_New_Game(void)'), [
+		'game.From_Message(play.Game, Limits(), fault, &site)',
 		'machine.From_Request(play, game, fault, &site)',
-		'Launch::Apply(game, machine, fault)',
-		'Session.Type == GAME_INTERNET && !Launch::Wire_Network(machine, fault)',
-	], 'the match is judged and assembled before its network is opened');
+		'Apply(game, machine, fault)',
+		'Session.Type == GAME_INTERNET && !Wire_Network(machine, fault)',
+	], 'the match is checked and assembled before its network is opened');
 
-	assertOrdered(functionBody(apply, 'bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)'), [
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Wire_Network(Launch::Machine const & machine, std::string & fault)'), [
 		'Ipx.Configure_Tunnel(',
 		'Ipx.Configure_Direct_Peers(',
 		'Ipx.Add_Peer(Session.Players[index]->Address);',
@@ -749,7 +750,7 @@ test('A match against other machines is assembled whole and wired to its network
 
 	assert.match(
 		functionBody(apply, 'void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)'),
-		/GameKind::GAME_KIND_MULTIPLAYER \? GAME_INTERNET : GAME_SKIRMISH;/,
+		/networked \? GAME_INTERNET : GAME_SKIRMISH;/,
 		'one assembly serves both kinds of match',
 	);
 
@@ -767,18 +768,23 @@ test('A match against other machines is assembled whole and wired to its network
 		'Session.LocalPlayer = machine.LocalPlayer;',
 	], 'the seed is set with the match options before any player is added');
 
-	assertOrdered(functionBody(source('code/init.cpp'), 'bool Select_Game(bool )'), [
+	assertOrdered(functionBody(source('code/scenario.cpp'), 'void Seed_And_Draw_Players(void)'), [
 		'Init_Random();',
 		'Draw_Player_Choices();',
 		'Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;',
-		'Start_Scenario(Scen->ScenarioName',
 	], 'random countries and colors are drawn from the seeded scenario numbers before the player’s house is read');
 
-	assertOrdered(functionBody(source('code/mapcapture.cpp'), 'bool Run(void)'), [
-		'Init_Random();',
-		'Draw_Player_Choices();',
-		'Read_Scenario(Scen->ScenarioName)',
-	], 'a capture draws its seats’ random countries and colors as a launched match does');
+	assertOrdered(functionBody(source('code/init.cpp'), 'bool Select_Game(bool )'), [
+		'Seed_And_Draw_Players();',
+		'Start_Scenario(Scen->ScenarioName',
+	], 'a new game draws them before its scenario starts');
+
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'void LauncherClass::Run_Picture(void)'), [
+		'Launch::Set_Up_Picture(picture, campaign, Limits(), game, machine, fault, &site)',
+		'Apply(game, machine, fault)',
+		'Seed_And_Draw_Players();',
+		'MapPicture::Draw(picture, fault)',
+	], 'a picture draws its seats’ random countries and colors as a launched match does');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsType const & limits, std::string & fault, Launch::FaultSite * site)'), [
 		'!game.Players[index - 1].Human',
@@ -793,7 +799,7 @@ test('The scenario file is kept from its first read and carried in the save', ()
 	assertOrdered(functionBody(definitionFrom(scenario, 'static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)'), 'static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)'), [
 		'Scen->SourceFile.Matches(name)',
 		'Load_Held_Scenario_File(ini, name, withdigest)',
-		'CCFileClass file(name);',
+		'Read_Map_File(name, bytes)',
 		'Scen->SourceFile.Assign(name, std::move(bytes));',
 	], 'a file the scenario already has is read from memory, and a fresh read is kept');
 
@@ -1190,8 +1196,8 @@ test('New theater artwork is renamed by image letter, not by a prefix list', () 
 		'void ObjectTypeClass::Theater_Naming_Convention(char * name, TheaterType theater) const',
 	);
 
-	assert.match(rename, /TheaterClass::As_Reference\(theater\)\.ImageLetter/, 'the letter comes from the theater');
-	assert.match(rename, /Theaters\[index\]->ImageLetter/, 'a name qualifies by carrying some theater letter');
+	assert.match(rename, /TheaterClass::As_Reference\(theater\)\.Char/, 'the letter comes from the theater');
+	assert.match(rename, /Theaters\[index\]->Char/, 'a name qualifies by carrying some theater letter');
 	assert.doesNotMatch(objtype, /"ga"|"na"|"gt"|"nt"|"ca"|"ct"/, 'no fixed prefix list remains');
 	assert.match(
 		functionBody(objtype, 'void ObjectTypeClass::Fetch_Normal_Image(void)'),
@@ -1558,7 +1564,7 @@ test('A repairing vehicle keeps its own deploy cursor', () => {
 		[
 			'bool deploying = object == this && (action == ACTION_SELF || action == ACTION_NO_DEPLOY);',
 			'if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {',
-			'} else if ( object->RTTI != RTTI_BUILDING && !deploying ) {',
+			'} else if ( object->RTTI != RTTI_BUILDING && !deploying && action != ACTION_TOGGLE_SELECT ) {',
 		],
 		'the repair rules run after the deploy rules and must not overwrite them',
 	);
@@ -1588,9 +1594,9 @@ test('A solo game may keep running while the window is away', () => {
 	assertOrdered(
 		functionBody(source('code/mainloop.cpp'), 'static void Check_For_Focus_Loss(void)'),
 		[
-			'bool parks = (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) && !Options.SimulateWhileUnfocused;',
+			'bool parks = !Session.Is_Connected() && !Options.SimulateWhileUnfocused;',
 			'while (!GameInFocus) {',
-			'if (!parks) {',
+			'if (!parks || PlayerAborts) {',
 			'break;',
 			'std::this_thread::sleep_for(std::chrono::milliseconds(10));',
 		],
@@ -1619,7 +1625,7 @@ test('A game played alone is paced by its own speed table', () => {
 	);
 	assert.match(
 		functionBody(definitionFrom(mainloop, 'bool Main_Loop(void)'), 'bool Main_Loop(void)'),
-		/FrameTimer = pacer\.Next_Wait\(Target_Frame_Rate\(\)\);/,
+		/int const frame_rate = Target_Frame_Rate\(\);\s+FrameTimer = pacer\.Next_Wait\(frame_rate\);/,
 		'and each frame waits whatever keeps the average on that rate',
 	);
 	assert.doesNotMatch(

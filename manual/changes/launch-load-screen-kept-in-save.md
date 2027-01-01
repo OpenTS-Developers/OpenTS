@@ -1,5 +1,5 @@
 ---
-title: Keep a launch file's loading screen through a restart and a save
+title: Fix the client's loading screen missing after a loaded mission is restarted
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A save now records the loading picture and bar position that the game's launch file set with `CustomLoadScreen` and `CustomLoadScreenPos` under `[Settings]`. Restarting a mission resumed from such a save shows that picture even when the current session has no launch file, or has one that names no picture; it used to show the game's own loading picture. Only the first restart after the resume keeps the picture.
+Saved games now contain the file name of the picture and the position of the bars from `CustomLoadScreen` and `CustomLoadScreenPos` in [`spawn.ini`](/formats/spawn-ini/#display). If the player loads the saved game and restarts the mission, the picture appears again, as long as the file is still there. This works even if the player started the current session without `spawn.ini` or without specifying a picture in it. Before, the game showed its own loading screen.
+
+This only works for the first restart after loading.

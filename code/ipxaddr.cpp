@@ -26,18 +26,6 @@
  *                                                                         *
  *                  Last Update : December 19, 1994   [BR]                 *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXAddressClass::IPXAddressClass -- class constructor                 *
- *   IPXAddressClass::IPXAddressClass -- class constructor form 2          *
- *   IPXAddressClass::IPXAddressClass -- class constructor form 3          *
- *   IPXAddressClass::Set_Address -- sets the IPX address values           *
- *   IPXAddressClass::Set_Address -- sets the IPX values from a header     *
- *   IPXAddressClass::Get_Address -- retrieves the IPX address values      *
- *   IPXAddressClass::Get_Address -- copies address into an IPX header     *
- *   IPXAddressClass::Is_Broadcast -- tells if this is a broadcast address *
- *   IPXAddressClass::operator== -- overloaded comparison operator         *
- *   IPXAddressClass::operator!= -- overloaded comparison operator         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -145,24 +133,16 @@ int IPXAddressClass::Is_Broadcast(void) const
 }	/* end of Is_Broadcast */
 
 
-/// <summary>
-/// Compares two addresses for equality.
-/// A port of zero matches any port, because one side of a comparison often knows only
-/// the IP: Westwood Online hands out the players' addresses without ports, while a
-/// received packet always carries the port it was sent from.
-/// </summary>
 bool IPXAddressClass::operator == (IPXAddressClass & addr)
 {
 	if (IP != addr.IP) {
 		return(false);
 	}
+	// A port of 0 matches every port.
 	return(Port == 0 || addr.Port == 0 || Port == addr.Port);
 }
 
 
-/// <summary>
-/// Compares two addresses for inequality.
-/// </summary>
 bool IPXAddressClass::operator != (IPXAddressClass & addr)
 {
 	return(!(*this == addr));
@@ -170,20 +150,15 @@ bool IPXAddressClass::operator != (IPXAddressClass & addr)
 
 
 /// <summary>
-/// Converts this address into a displayable string.
-/// This routine is used by the debug output when a network address has to be shown in a
-/// human readable form. A tunnelled game has no address of its own to show, so its
-/// players are named by the tunnel ID that stands in for one.
+/// The next call overwrites the text.
 /// </summary>
-/// <returns>Returns with a pointer to the formatted address text.</returns>
-/// <remarks>The text is built in a shared static buffer, so it only survives until the next
-/// call to this routine.</remarks>
 const char *IPXAddressClass::As_String(void)
 {
 	static char _addr_str[128];
 
 	const unsigned char *quad = reinterpret_cast<const unsigned char *>(&IP);
 
+	// With a tunnel, a player has only an ID, which is stored as the port.
 	if (IP == 0) {
 		sprintf(_addr_str, "tunnel id %d", ntohs(Port));
 	} else {

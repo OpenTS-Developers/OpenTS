@@ -81,10 +81,11 @@ enum RTTIType {
 	RTTI_SUPERWEAPON,
 	RTTI_AITRIGGER,
 	RTTI_AITRIGGERTYPE,
-	RTTI_NEURON,				// No class uses this value; it keeps the later values in place.
+	RTTI_NEURON,	// Unused.
 	RTTI_FOGGEDOBJECT,
 	RTTI_ALPHASHAPE,
 	RTTI_VEINHOLEMONSTER,
+	RTTI_ARMORTYPE,
 
 	RTTI_COUNT
 };

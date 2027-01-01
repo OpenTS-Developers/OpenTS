@@ -1,6 +1,6 @@
 ---
 key: NukeDown
-summary: Parsed BulletType that the engine never uses.
+summary: Does nothing. A missile is the same projectile on the way up and down.
 see_also: ["system:superweapons"]
 no_effect: true
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: none
 ---
 
-A missile launch creates one projectile and nothing separate for its descent. That projectile comes from a WeaponType, as [Multi missile and chem missile](/systems/superweapons/#multi-missile-and-chem-missile) describes.
+For a silo, it comes from the weapon in the [`WeaponType`](/keys/weapontype/) of the [superweapon](/systems/superweapons/#missiles).

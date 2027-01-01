@@ -1,5 +1,5 @@
 ---
-title: Preserve partial bursts across target loss
+title: Fix bursts starting over when a unit loses its target for a moment
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Losing a target now preserves a partially fired burst for one full rearm interval. Acquiring a valid target before that interval expires continues the same burst. Remaining without a target resets the next shot to the start of the burst when the interval ends.
+If a unit or building loses its target in the middle of a [`Burst`](/keys/burst/) and gets a new one before its full reload time is over, it now fires the remaining shots of the burst. Without a target until then, it starts with the first shot again.

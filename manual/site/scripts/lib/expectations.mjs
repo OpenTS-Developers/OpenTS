@@ -24,7 +24,7 @@ export function escapeHtml(text) {
 		.replace(/'/g, '&#39;');
 }
 
-/** The Features & systems tree: overview, then populated groups and categories. */
+/** The Topics tree: overview, then populated groups and categories. */
 export function systemNavigation(base) {
 	const systems = readCollection('systems').sort(byTitleThenId);
 	if (!systems.length) throw new Error('No system pages were read from content/systems');

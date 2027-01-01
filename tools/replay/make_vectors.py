@@ -294,7 +294,7 @@ def build(out):
     data = w.close(summary={'ended_at': RECORDED_AT + 1})
     b.add('malformed_invalid_utf8.cncr', data, 1,
           'Player.name in LNCH holds the raw bytes of computation utf8_replacement.',
-          reason='a string field that is not valid UTF-8; proto3 parsers refuse it',
+          reason='a string field that is not valid UTF-8; proto3 parsers reject it',
           error_code='invalid_utf8')
 
     # ---- checkpoint at frame 0
@@ -326,7 +326,7 @@ def build(out):
           'credits 0 set and picked up two Money crates, written as 62 09 0a 05 4d 6f 6e 65 79 '
           '10 02. In LNCH the option Crates holds the oneof member flag = false, written as 18 00.',
           {'record_body': c.encode_message('cncreplay.Frame', rec).hex(),
-           'stat_body': c.encode_message('cncreplay.Statistics', stats).hex()})
+           'stat_body': c.encode_message('cnclaunch.Statistics', stats).hex()})
 
     # ---- one chat fingerprint
     salt = bytes(range(16))
@@ -454,7 +454,7 @@ def build(out):
     w.add(0, hash=1, frame_micros=MICROS_30FPS)
     b.add('malformed_limit_info.cncr', w.close(summary={}), 1,
           'INFO with a raw size of 1048577 bytes, codec 1.',
-          reason='INFO raw size above 1 MiB; a reader refuses it before inflating',
+          reason='INFO raw size above 1 MiB; a reader rejects it before inflating',
           error_code='limit_section')
 
     for size, name, exit_code in (((1 << 20), 'limit_record_at.cncr', 0),
@@ -671,7 +671,7 @@ def build(out):
           'canonical bytes, which list the houses in ascending order, and they match.',
           {'canonical': canon_hex(w)},
           reason='Frame.defeated is not in ascending order; the sealed list then has two readings, '
-                 'record order and ascending order, so the record is refused',
+                 'record order and ascending order, so the record is rejected',
           error_code='defeated_order')
 
     # ---- income kinds
@@ -728,7 +728,7 @@ def build(out):
     assert c.canonical_bytes(5, w.records[-1][1]) is None
     b.add('malformed_unsealed_after_last_frame.cncr', data, 1,
           'last_frame is 3 and a record on frame 5 holds only a sample: no hash, no shared event, '
-          'no defeat. The seals through 3 match, so only the last_frame rule refuses the file.',
+          'no defeat. The seals through 3 match, so only the last_frame rule rejects the file.',
           reason='a frame record after last_frame', error_code='record_after_last_frame')
 
     init = [x for x in parts if x[0] == b'INIT'][0]
@@ -927,7 +927,17 @@ def build(out):
     b.write('launch_play.json', text.encode('utf-8'))
     result = {'request_id': 'vector-1', 'code': 1,
               'scenarios': [{'map_path': 'maps/vector.map', 'outcome': 1, 'completed': True,
-                             'last_frame': 0, 'replay_path': 'C:/Games/Replays/vector.cncr'}]}
+                             'last_frame': 0, 'replay_path': 'C:/Games/Replays/vector.cncr',
+                             'house': 0, 'elapsed_micros': 1500000, 'statistics': {
+                                 'types': [{'category': 3, 'index': 2, 'id': 'HARV',
+                                            'name': 'Harvester', 'cost': 1400}],
+                                 'houses': [{'house': 0, 'name': 'Alpha', 'country_name': 'GDI',
+                                             'color': 1, 'start': -1, 'allies': [2], 'outcome': 1,
+                                             'final': {'credits': 0, 'spent': 1400},
+                                             'counts': [{'kind': 1, 'category': 3, 'index': 2,
+                                                         'count': 1}],
+                                             'role': 1,
+                                             'score_line': {'score': 100, 'economy': 100}}]}}]}
     rdata = c.encode_message('cnclaunch.Result', result)
     b.write('launch_result.bin', rdata)
     b.computations.append({
@@ -939,7 +949,8 @@ def build(out):
     })
     b.computations.append({
         'name': 'launch_result',
-        'description': 'A LaunchResult with one scenario; last_frame is optional and set to 0.',
+        'description': 'A LaunchResult with one scenario. last_frame, house and credits are optional '
+                       'and set to 0, so they are written.',
         'binary_file': 'launch_result.bin', 'binary': rdata.hex(),
     })
 

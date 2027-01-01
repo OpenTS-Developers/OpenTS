@@ -1,7 +1,7 @@
 ---
 format_id: ai_triggers
 title: AI triggers
-summary: Defines the weighted records from which a house draws its next one or two teams.
+summary: The lines that set which teams the AI creates, and when.
 kind: record
 route: /mapping/ai-triggers/
 files:
@@ -14,44 +14,49 @@ enable_section: AITriggerTypesEnable
 fields:
   - position: 1
     label: Name
-    value: Display name
+    value: Any text without commas
     required: true
+    note: Only shown in editors.
   - position: 2
-    label: Primary team
-    value: TeamType ID or <none>
+    label: First TeamType
+    value: ID of a TeamType
     required: true
   - position: 3
     label: Owner
-    value: House ID, <all>, or <none>
+    value: "`<all>`, or a country"
     required: true
-    note: Tested only in a campaign game. A house ID the game does not recognize counts as <none>.
+    note: Only checked in missions. With `<none>` or an unknown country, the AI trigger isn't used there.
   - position: 4
-    label: Ignored
-    value: Present but discarded
+    label: Tech level
+    value: "`0`"
     required: true
+    note: Has no effect. The `TechLevel` of the units in the TaskForces is used instead.
   - position: 5
-    label: Condition type
-    value: Integer from -1 through 4
+    label: Condition
+    value: "`-1` to `4`"
     required: true
+    note: "See [Conditions](/mapping/ai-triggers/#conditions)."
   - position: 6
-    label: Condition object
-    value: ObjectType ID
+    label: Counted type
+    value: "ID of a unit or building, or `<none>`"
     required: true
+    note: "Only for the conditions `0` and `1`."
   - position: 7
-    label: Comparator
-    value: Hexadecimal comparison block
+    label: Number and comparison
+    value: 16 hexadecimal digits
     required: true
-  - { position: 8, label: Starting weight, value: Number truncated to an integer, required: false }
-  - { position: 9, label: Minimum weight, value: Number truncated to an integer, required: false }
-  - { position: 10, label: Maximum weight, value: Number truncated to an integer, required: false }
-  - { position: 11, label: Skirmish, value: 0 or 1, required: false }
-  - { position: 12, label: Ignored, value: Present but discarded, required: false }
-  - { position: 13, label: Side, value: "The side's position in the rules' [Sides] list, counted from one; 0 leaves the trigger unrestricted", required: false }
-  - { position: 14, label: Base defense, value: 0 or 1, required: false, note: "Stored and written back, never read; whether a trigger counts as defensive comes from its teams' IsBaseDefense." }
-  - { position: 15, label: Secondary team, value: TeamType ID or <none>, required: false }
-  - { position: 16, label: Easy, value: 0 or 1, required: false }
-  - { position: 17, label: Medium, value: 0 or 1, required: false }
-  - { position: 18, label: Hard, value: 0 or 1, required: false }
+    note: "See [Number and comparison](/mapping/ai-triggers/#number-and-comparison)."
+  - { position: 8, label: Starting weight, value: "Whole number, `0` or higher", required: false, note: "See [Weights](/mapping/ai-triggers/#weights)." }
+  - { position: 9, label: Minimum weight, value: "Whole number, `0` or higher", required: false }
+  - { position: 10, label: Maximum weight, value: "Whole number, `0` or higher", required: false }
+  - { position: 11, label: Skirmish, value: "`1` or `0`", required: false, note: "With `0`, the AI trigger is only used in missions." }
+  - { position: 12, label: Unused, value: "`0`", required: false }
+  - { position: 13, label: Side, value: "Position of the side in `[Sides]`, counted from `1`, or `0` for all sides", required: false }
+  - { position: 14, label: Base defense, value: "`0`", required: false, note: "Has no effect. Set [`IsBaseDefense`](/keys/isbasedefense/#scope-teamtype) on the TeamTypes instead." }
+  - { position: 15, label: Second TeamType, value: "ID of a TeamType, or `<none>`", required: false, note: "The AI creates a team of each. It can be the same as the first if its `Max` is at least `2`." }
+  - { position: 16, label: Easy, value: "`1` or `0`", required: false, note: "The difficulty level of the mission, or of the AI in skirmish and multiplayer." }
+  - { position: 17, label: Medium, value: "`1` or `0`", required: false }
+  - { position: 18, label: Hard, value: "`1` or `0`", required: false }
 key_scopes:
   - applies_to: AITriggerType
 source_files:
@@ -60,64 +65,108 @@ source_files:
   - code/scenario.cpp
 ---
 
-Each assignment in `[AITriggerTypes]` defines one AI trigger: its ID to the left of `=`, and its fields, separated by commas, to the right. [AI triggers and team production](/systems/ai-team-production/) explains how a house chooses among triggers and what each field decides.
+Each line in `[AITriggerTypes]` is an AI trigger. It sets one or two TeamTypes and when the AI can create teams of them. The AI regularly [chooses one](/systems/ai-team-production/#ai-triggers) of its AI triggers at random.
 
-## Where triggers are read
+The easiest way to write these lines is to use a map editor such as the [World-Altering Editor](https://github.com/CnCNet/WorldAlteringEditor).
 
-The game reads AI triggers from `AI.INI`, then from `AIFS.INI` when Firestorm is enabled, then from the map.
+:::danger
+Every TeamType in an AI trigger needs a [`TaskForce`](/keys/taskforce/), or the game crashes when a map is loaded. It also needs a [`Script`](/keys/script/), or the game crashes when the team starts.
+:::
 
-Whether a trigger is enabled depends on where it was defined:
+## Example
 
-- A trigger from `AI.INI` or `AIFS.INI` is enabled.
-- A trigger from the map is disabled unless the map's `[AITriggerTypesEnable]` section enables it.
+With this line, the hard GDI AI can create two teams that attack harvesters if the enemy has at least two:
 
-`[AITriggerTypesEnable]` pairs an AI trigger ID with a yes-or-no value. In a campaign game, `yes` enables the trigger and `no` disables it, and this works for a trigger from `AI.INI` or `AIFS.INI` as well. Outside a campaign, every ID listed in the section is enabled, whatever its value.
+```ini title="ai.ini"
+[AITriggerTypes]
+074AC080-G=H_GDI harvester attack 1,07E7F400-G,<all>,0,0,HARV,0200000003000000,40,40,40,1,0,1,0,07E7F400-G,0,0,1
+```
 
-A map entry with the same ID as a trigger from `AI.INI` or `AIFS.INI` redefines that trigger. Each field the map entry supplies replaces the earlier value. The trigger stays enabled unless `[AITriggerTypesEnable]` disables it, and it counts as a map trigger, so [`IgnoreGlobalAITriggers=yes`](/keys/ignoreglobalaitriggers/) does not skip it.
-
-## Writing the fields
-
-Put a value in every field up to the last one you write. Consecutive commas count as one separator, so an empty field moves every later field one position earlier. Write `<none>` in a team or owner field you want to leave empty, and the intended value in every other field. A `0` in a weight field sets that weight to `0`, and a `0` in a difficulty field turns the trigger off at that difficulty.
-
-Fields 1 through 7 are required. If the value ends before field 7, the trigger is still registered with the fields read so far. A new trigger cut short after its owner and before its condition type has no condition, so a campaign game can still draw it. A redefined trigger cut short there keeps its earlier condition.
-
-Fields 8 through 18 can be left off the end. A new trigger missing them has weights of `1`, is not available in skirmish, has no side restriction and no secondary team, and is enabled at every difficulty. A redefined trigger keeps the values it already had.
-
-## Condition types
-
-The condition type selects what the trigger measures and which of the next two fields it reads. A field the condition does not read can hold anything.
-
-| Value | What it measures | Fields it reads |
+| Field | In the example | Meaning |
 | --- | --- | --- |
-| `-1` | Nothing; the condition always holds | Neither |
-| `0` | How many objects of the condition object's type the enemy owns | Condition object and comparison block |
-| `1` | How many objects of the condition object's type the owning house owns | Condition object and comparison block |
-| `2` | Whether the enemy's power output minus its drain is below `100` | Neither |
-| `3` | Whether the enemy's power output minus its drain is below `0` | Neither |
-| `4` | The enemy's money, counting stored Tiberium | Comparison block |
+| ID | `074AC080-G` | Different for each AI trigger, at most 23 characters |
+| Name | `H_GDI harvester attack 1` | |
+| First TeamType | `07E7F400-G` | Creates a team of this type |
+| Owner | `<all>` | In missions, any house can use it |
+| Tech level | `0` | No effect |
+| Condition | `0` | The enemy has a certain number of units |
+| Counted type | `HARV` | Harvester |
+| Number and comparison | `0200000003000000` | At least 2 of them |
+| Starting weight | `40` | |
+| Minimum weight | `40` | |
+| Maximum weight | `40` | All three are the same, so the weight never changes |
+| Skirmish | `1` | Also used in skirmish and multiplayer |
+| Unused | `0` | |
+| Side | `1` | Only for the first side, GDI |
+| Base defense | `0` | No effect |
+| Second TeamType | `07E7F400-G` | Creates a second team of the same type |
+| Easy, Medium, Hard | `0,0,1` | Only for the hard AI, or in missions on hard |
 
-A condition type outside this table never holds. [AI triggers and team production](/systems/ai-team-production/#defensive-teams-and-the-enemy) covers which house is the enemy and what happens when a house has none.
+Always write all 18 fields, and don't leave one empty. The game skips empty fields, so all the following ones would move up by one. A new AI trigger that ends before the Skirmish field isn't used in skirmish or multiplayer. Use `<none>` if there is no second TeamType, and `0` for fields that have no effect.
 
-## The comparison block
+## Conditions
 
-The comparison block holds the number to compare against and the comparison to apply. It is written in hexadecimal, two digits to a byte:
+| Condition | Is true | Fields it needs |
+| --- | --- | --- |
+| `-1` | Always | None |
+| `0` | If the enemy has a certain number of units or buildings of the specified type | Counted type, Number and comparison |
+| `1` | If the AI itself has a certain number of units or buildings of the specified type | Counted type, Number and comparison |
+| `2` | If the enemy has less than 100 power left over, or low power | None |
+| `3` | If the enemy has low power | None |
+| `4` | If the enemy has a certain number of credits, including stored Tiberium | Number and comparison |
 
-- bytes 1 to 4 hold the number;
-- bytes 5 to 8 hold the comparison, as a value from the table below.
+If a condition doesn't need the type, write `<none>`. If it doesn't need the number, write `0000000000000000`.
 
-Each is a four-byte integer written low byte first. Digits after the sixteenth are not used.
+The enemy is always the one that the AI wants to attack at the moment, not any other player ([AI behavior](/systems/base-attacked/)). Without an enemy, only `-1` and `1` can be true, and only for AI triggers with [defensive teams](/systems/ai-team-production/#defensive-teams).
 
-| Comparison value | Holds when the measured amount is |
+Units inside transports don't count. If you make a mistake in the ID, the number is `0`.
+
+You can only set one counted type. If GDI and Nod have different versions of a unit, write an AI trigger for each.
+
+## Number and comparison
+
+You can copy the most common values:
+
+| Value | Meaning |
 | --- | --- |
-| `0` | Less than the number |
-| `1` | Less than or equal to the number |
-| `2` | Equal to the number |
-| `3` | Greater than or equal to the number |
-| `4` | Greater than the number |
-| `5` | Not equal to the number |
+| `0100000003000000` | At least 1 |
+| `0200000003000000` | At least 2 |
+| `0500000003000000` | At least 5 |
+| `0100000000000000` | Less than 1, so none |
+| `e803000003000000` | At least 1000, for credits |
+| `b80b000003000000` | At least 3000, for credits |
 
-Any other comparison value never holds. For example, "at least 5" is the number `5` with comparison `3`, so the block starts `0500000003000000`.
+The first 8 digits are the number. To write another one, convert it to a hexadecimal number with 8 digits, and put its four pairs of digits in reverse order: 3000 is `00000bb8`, so write `b80b0000`.
 
-## The condition object
+The other 8 digits are the comparison:
 
-The condition object is an ObjectType ID. The game looks it up among infantry, vehicle, aircraft and structure types, in that order, and uses the first match. An ID that matches no type does not reject the trigger: the count is `0`, and the comparison is made against that.
+| Digits | Comparison |
+| --- | --- |
+| `00000000` | Less than the number |
+| `01000000` | At most the number |
+| `02000000` | Exactly the number |
+| `03000000` | At least the number |
+| `04000000` | More than the number |
+| `05000000` | Any other number |
+
+Editors write 48 more zeros after these 16 digits. They have no effect.
+
+## Weights
+
+An AI trigger with twice the weight is chosen twice as often. The weight starts at the first of its three fields. Then it [goes up and down](/systems/ai-team-production/#weights) with the results of the teams, but never below the minimum or above the maximum.
+
+- Set the minimum to at least `1`. With a weight below `1`, the AI trigger is never chosen, so it usually can't recover either.
+- If all three values are the same, the weight never changes.
+
+## AI triggers in maps
+
+The game loads the AI triggers from `ai.ini`, then from `aifs.ini` if Firestorm is enabled, and then from the map. The ones from the first two files are already enabled. A new one in a map also has to be enabled there:
+
+```ini title="map file"
+[AITriggerTypesEnable]
+SOMETRIGGER=yes         ; ID of the AI trigger
+```
+
+A line in the map with the same ID as an AI trigger from `ai.ini` replaces it and is already enabled.
+
+In missions, you can turn off an AI trigger from `ai.ini` with `no`. In skirmish and multiplayer, `no` works like `yes`. To turn one off there, copy its line into the map and set the Skirmish field to `0`. To turn off all that the map doesn't define itself, use [`IgnoreGlobalAITriggers=yes`](/keys/ignoreglobalaitriggers/).

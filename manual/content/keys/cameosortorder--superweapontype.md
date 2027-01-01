@@ -1,13 +1,15 @@
 ---
 key: CameoSortOrder
 scope: superweapontype
-label: Cameo sort order on a super weapon
-see_also: ["system:sidebar", "SidebarSorting"]
+label: Superweapons
+summary: Position of the cameo in the sidebar among the superweapons. Lower numbers come first.
+section: superweapons#cameo-and-eva
+see_also: ["SidebarSorting"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-While [`SidebarSorting`](/keys/sidebarsorting/) is on, `CameoSortOrder=` orders superweapon cameos among themselves, lowest first. Cameos with equal values keep their order in `[SuperWeaponTypes]`. With sorting off, the value has no effect.
+It only works with [`SidebarSorting=yes`](/keys/sidebarsorting/). Superweapons then always come before units, regardless of the number.
 
-Sorting always places superweapon cameos together at the top of the right strip, ahead of infantry, aircraft and vehicles. No value moves a superweapon below them or another cameo into the superweapon block. [The order of the strips](/systems/sidebar/#the-order-of-the-strips) covers the full ordering.
+Superweapons with the same number appear in the order of `[SuperWeaponTypes]`. To put one before those without a `CameoSortOrder`, use a negative number.

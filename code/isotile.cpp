@@ -23,16 +23,6 @@
 #include "vector.h"
 
 
-/// <summary>
-/// Marks this tile up or down on the map.
-/// This routine stamps the tile's terrain -- tile index, subtile, ramp and height -- into
-/// every cell it covers, or lifts that data back out again. Marking down also clears any
-/// smudge or overlay those cells were carrying and repairs the neighboring LAT edges.
-/// </summary>
-/// <param name="mark">The marking operation to perform.</param>
-/// <returns>bool; Was the tile marked?</returns>
-/// <remarks>Marking the tile down destroys it. The terrain now lives in the cells, so the
-/// tile must not be referred to again after such a call.</remarks>
 bool IsometricTileClass::Mark(MarkType mark)
 {
 	IsoTileSet * set = (IsoTileSet *)Get_Image_Data();
@@ -62,6 +52,8 @@ bool IsometricTileClass::Mark(MarkType mark)
 								cptr->ITType = Class->HeapID;
 								cptr->SubTile = subtile;
 								cptr->Ramp = Class->Ramp_Type(subtile);
+								// Some cells of these slope tiles are plain ramps. Use the ramp
+								// tile for them.
 								if (cptr->ITType == IsometricTileTypeClass::SlopeSetPieces + 5) {
 									switch (cptr->SubTile) {
 										case 0:
@@ -128,6 +120,7 @@ bool IsometricTileClass::Mark(MarkType mark)
 		}
 
 		if (mark == MARK_DOWN || mark == MARK_DOWN_FORCED) {
+			// Otherwise the destructor removes the tile from the map again.
 			IsDown = false;
 			delete this;
 		}
@@ -138,11 +131,9 @@ bool IsometricTileClass::Mark(MarkType mark)
 
 
 /// <summary>
-/// Creates an isometric tile of the type specified.
-/// The tile is added to the global isometric tile list. When a real cell is supplied, it is
-/// placed there straight away, which destroys it.
+/// If you pass a cell, the tile is written to the map and this object is deleted. Don't use the
+/// pointer afterward.
 /// </summary>
-/// <param name="cell">The cell to place the tile at, or CELL_NONE to leave it in limbo.</param>
 IsometricTileClass::IsometricTileClass(IsometricTileType type, Cell const & cell) :
 	BASECLASS(),
 	Class(IsometricTileTypes[type])
@@ -155,11 +146,6 @@ IsometricTileClass::IsometricTileClass(IsometricTileType type, Cell const & cell
 }
 
 
-/// <summary>
-/// Destroys this isometric tile.
-/// The tile is detached from everything that refers to it, lifted back off the map, and
-/// dropped from the isometric tile list.
-/// </summary>
 IsometricTileClass::~IsometricTileClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -170,10 +156,6 @@ IsometricTileClass::~IsometricTileClass(void)
 }
 
 
-/// <summary>
-/// Lists the members this tile carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void IsometricTileClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -183,12 +165,8 @@ void IsometricTileClass::Serialize(SaveStreamClass & stream)
 
 
 /// <summary>
-/// Places this tile onto the map at the coordinate specified.
-/// This routine will stamp the tile's terrain data down into every cell it covers.
+/// Always deletes this object, whether the tile was placed or not.
 /// </summary>
-/// <returns>bool; Was the tile placed onto the map?</returns>
-/// <remarks>This call destroys the tile whether or not it was placed, such as when its art
-/// is missing. Do not refer to the tile after this call.</remarks>
 bool IsometricTileClass::Unlimbo(Coord const & coord, Dir256 dir)
 {
 	IsInLimbo = false;
@@ -201,12 +179,6 @@ bool IsometricTileClass::Unlimbo(Coord const & coord, Dir256 dir)
 }
 
 
-/// <summary>
-/// Removes this tile from the map.
-/// This routine will unselect the tile, break every attachment to it, and lift its
-/// terrain data back out of the cells it was covering.
-/// </summary>
-/// <returns>bool; Was the tile removed from the map?</returns>
 bool IsometricTileClass::Limbo(void)
 {
 	if (!GameActive || IsInLimbo) {
@@ -221,10 +193,6 @@ bool IsometricTileClass::Limbo(void)
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_ISOTILE.</returns>
 RTTIType IsometricTileClass::Fetch_RTTI(void) const
 {
 	return(RTTI_ISOTILE);
@@ -237,21 +205,12 @@ ClassID IsometricTileClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the object type class of this tile.
-/// </summary>
-/// <returns>Returns with a pointer to the isometric tile type this tile was built from.</returns>
 ObjectTypeClass const * IsometricTileClass::Class_Of(void) const
 {
 	return(Class);
 }
 
 
-/// <summary>
-/// Draws this isometric tile.
-/// The tactical map renders the terrain itself as part of its own drawing pass, so an
-/// isometric tile never draws itself through the normal object display path.
-/// </summary>
 void IsometricTileClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 {
 	//nothing

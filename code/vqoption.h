@@ -11,18 +11,18 @@
 
 enum VQOptionType {
 	OPTION_PLAY_FROM_MIXFILE,		// use mixfile instead of ccfile
-	OPTION_1,						// cache related?
-	OPTION_USE_LOOPS,				// loop related?
-	OPTION_NO_AUDIO,				// OPTION_AUDIO_DISABLED in TSYR project.
-	OPTION_SIMPLE_TIMER_CALLBACK,	// different audio timer?
-	OPTION_5,						// prints frame in nox?
+	OPTION_1,						// Skip frames if the movie falls behind.
+	OPTION_USE_LOOPS,				// Play the loops that are set in VQHandle.
+	OPTION_NO_AUDIO,
+	OPTION_SIMPLE_TIMER_CALLBACK,
+	OPTION_5,
 	OPTION_6,
 	OPTION_7,
 	OPTION_8,
 	OPTION_9,
-	OPTION_10,
-	OPTION_ALTERNATE_UNVQ,			// alt unvq?
-	OPTION_12,
+	OPTION_10,						// See VQACFGF_HALFSIZE.
+	OPTION_ALTERNATE_UNVQ,
+	OPTION_12,						// See VQACFGF_NOTRANS.
 	OPTION_13,
 	OPTION_14,
 	OPTION_NO_BUFFER,

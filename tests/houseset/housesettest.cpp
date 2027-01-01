@@ -157,6 +157,32 @@ TEST_CASE_FIXTURE(HouseFixture, "a house array holds a value for each house, bey
 }
 
 
+TEST_CASE_FIXTURE(HouseFixture, "overlapping sensor counts survive a save and a change of owner")
+{
+	HouseArray<std::uint16_t> sensors;
+	++sensors[&House[1]];
+	++sensors[&House[1]];
+	++sensors[&House[63]];
+
+	ByteStream out(true);
+	sensors.Serialize(out);
+	ByteStream in(false);
+	in.Bytes = out.Bytes;
+	HouseArray<std::uint16_t> restored;
+	restored.Serialize(in);
+
+	--restored[&House[1]];
+	++restored[&House[63]];
+	CHECK(restored[&House[1]] == 1);
+	CHECK(restored[&House[63]] == 2);
+
+	--restored[&House[63]];
+	--restored[&House[1]];
+	CHECK(restored[&House[1]] == 0);
+	CHECK(restored[&House[63]] == 1);
+}
+
+
 TEST_CASE_FIXTURE(HouseFixture, "a house set and array come back from a save, reading exactly what it wrote")
 {
 	HouseSet set;

@@ -1,5 +1,5 @@
 ---
-title: Let a second copy of the game run with -MULTIINSTANCE
+title: Add -MULTIINSTANCE to run several copies of the game at the same time
 category: feature
 release: 0.2.0
 targets:
@@ -9,6 +9,8 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-The `-MULTIINSTANCE` launch option lets a copy of the game start while another copy is running, for example to play a network match against yourself on one machine. A copy started with the option never stops a later copy from starting. A copy started without it still exits if another copy started without it is running, and brings a running copy's window to the front.
+With the new command line option [`-MULTIINSTANCE`](/using/command-line/#multiple-instances), the game starts even if another copy is already running, for example to test a network match on one computer. This copy also doesn't prevent others from starting later.
 
-dkeeton is credited for the ts-patches debugging change this follows.
+Without the option, the game still closes if another copy without it is running, and brings the window of a running copy to the front.
+
+dkeeton wrote the ts-patches change for debugging that this is based on.

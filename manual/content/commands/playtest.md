@@ -2,4 +2,4 @@
 command_id: launch:playtest
 ---
 
-It is written without a leading dash. [Developer mode](/systems/developer-mode/#arming-the-debug-keys) explains which arguments arm the debug keys.
+Write it without a dash. It turns on the [debug keys](/systems/developer-mode/), and any other option does the same. It doesn't start a map.

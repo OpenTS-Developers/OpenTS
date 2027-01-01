@@ -1,33 +1,35 @@
 ---
-title: Load uncached art when each scenario starts
+title: Remove DemandLoad and fix network games going out of sync because of it
 category: fix
 release: 0.3.0
 targets:
 - type: key
   id: DemandLoad
-  scope: animtype
-  effect: changed
-- type: key
-  id: DemandLoad
-  scope: buildingtype
-  effect: changed
-- type: key
-  id: DemandLoad
-  scope: overlaytype
-  effect: changed
+  effect: removed
 - type: key
   id: DemandLoadBuildup
-  effect: changed
+  effect: removed
 - type: key
   id: FreeAfterPlaying
   effect: removed
 - type: key
   id: FreeBuildup
   effect: removed
+- type: key
+  id: Buildup
+  effect: changed
+- type: key
+  id: Image
+  scope: buildingtype
+  effect: changed
 credit:
 - ZivDero
 ---
 
-Art that an `art.ini` section marks with `DemandLoad=yes` or `DemandLoadBuildup=yes` used to load the first time the game needed it, and drawing could be what needed it. An animation took its largest frame, and a frame count and loop end its section left unset, from its shape as the shape loaded, so in a network game the machines could disagree on how many frames it played or on the frame that made its crater, scorch mark or fires, and go out of sync. This art now loads on every machine when a scenario starts or a saved game is loaded, so every machine takes these values from the same shape.
+`DemandLoad`, `DemandLoadBuildup`, `FreeAfterPlaying` and `FreeBuildup` in `art.ini` no longer have an effect. All artwork can now be a [loose file or in any archive](/formats/mix/), and it stays in memory. You don't have to remove the settings from your files.
 
-`FreeAfterPlaying=` in an animation's `art.ini` section and `FreeBuildup=` in a structure's are no longer read. They released this art after an animation of the type ended or a structure's construction finished, and the next use read the file again. The art now stays loaded until the next scenario or saved game is loaded.
+Artwork with `DemandLoad=yes` was loaded when the game first needed it, which could be at a different time for each player. Animations without `End` or `LoopEnd` could then differ between the players, and the game went out of sync.
+
+If the file of such an animation is missing for a theater, the game now uses the `.SHP` with the name of the animation. Before, the animation was invisible.
+
+The [`Buildup`](/keys/buildup/) of a building with `Theater=yes` no longer shows its shadows as images at the end, and [`BuildupTime`](/keys/builduptime/) works for it. [`Image`](/keys/image/#scope-buildingtype) in `art.ini` now works for it too.

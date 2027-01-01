@@ -2,10 +2,6 @@
 command_id: VeterancyFilterAddLower
 ---
 
-Adds a rank of the group that [`VeterancyFilter`](/commands/veterancyfilter/) remembered to the selection, keeping what is already selected:
+Adds the next lower rank to the selection, while [Veterancy Filter](/commands/veterancyfilter/) replaces the selection with it. The order is the same: after elite comes veteran, then regular, then elite again.
 
-- With one rank of the group selected, it adds the next lower rank the group holds, wrapping from rookie back to elite. If the group holds no other rank, nothing changes.
-- With two of the group's three ranks selected, it adds the third, so the whole group is selected again.
-- With the whole group selected, nothing changes.
-
-It does nothing when the selection is not the remembered group or all of one or two of its ranks, including before `VeterancyFilter` has narrowed any selection.
+It only works after Veterancy Filter. For example, a player has selected ten tanks, two elite and three veteran. Veterancy Filter selects the two elite ones. Veterancy Filter (Add Lower) then adds the three veterans, and another press adds the five regular ones. After that, it has no effect, because the whole group is selected again.

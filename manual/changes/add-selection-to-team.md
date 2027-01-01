@@ -1,5 +1,5 @@
 ---
-title: Add the current selection to a team
+title: Add hotkeys that add units to a control group
 category: feature
 release: 0.2.0
 targets:
@@ -36,6 +36,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-Ten Add To Team commands, one per team number, add the current selection to that team and then select the whole team. An object that was in another team leaves it, since an object belongs to one team at a time. A passenger inside a transport, or any other object that is off the map, keeps the team it had. None of the ten has a default key.
+Ten new hotkeys, [Add To Team 1](/commands/teamaddto-1/) to 10, add the current selection to a [control group](/systems/band-selection/#control-groups) and then select the whole group. Units and buildings that were in another group leave it. Units that aren't on the map at the moment, such as passengers in a transport, stay in their old group. The hotkeys have no default keys.
 
-dkeeton is credited for the ts-patches command this follows.
+dkeeton is credited for the ts-patches hotkeys that this follows.

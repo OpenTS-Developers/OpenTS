@@ -1,21 +1,13 @@
 ---
 key: TurretAnimY
-summary: The vertical screen offset from a building's artwork to its turret.
+summary: Vertical position of the turret, in pixels.
+section: building-turrets#animated-turrets
 see_also: ["TurretAnimX", "TurretAnim", "TurretAnimIsVoxel", "TurretAnimYSort", "TurretAnimZAdjust"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-`TurretAnimY` moves a building's turret down the screen, or up with a negative value. The offset is in screen pixels, measured from the point the building's artwork is drawn at. It places the turret animation, or the voxel turret or voxel barrel on a building drawn with one.
+A negative value moves it up. The building also aims from this position.
 
-```ini title="rules.ini"
-[MYTOWER] ; a BuildingType registered in [BuildingTypes]
-TurretAnim=MYTOWER_A ; an AnimType registered in [Animations]
-TurretAnimX=-2
-TurretAnimY=10 ; the turret sits two pixels left of the draw point and ten below it
-```
-
-Like [`TurretAnimX`](/keys/turretanimx/), the offset also moves the point the building aims from, and on some buildings the point it fires from. `TurretAnimX` covers when.
-
-A negative value can change which objects the turret animation is drawn over. The animation is placed on the ground, so raising it up the screen also moves it back in the draw order, and it can fall behind objects it used to cover. [`TurretAnimYSort`](/keys/turretanimysort/) moves it forward in the draw order again without moving the artwork.
+With [`TurretAnimIsVoxel=yes`](/keys/turretanimisvoxel/) or [`BarrelAnimIsVoxel=yes`](/keys/barrelanimisvoxel/), it also moves the point where the shots start, unless [`PrimaryFirePixelOffset`](/keys/primaryfirepixeloffset/) is set.

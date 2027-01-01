@@ -7,22 +7,17 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The order EVA lines wait in. Each request carries a class that says where it
-// goes: critical lines first, then lines asked for right away, then the queue
-// by priority and age, then the one standard slot. The queue holds nothing
-// about playback, so it is tested on its own.
-
 #pragma once
 
 #include "vox.hh"
 
 
 enum VoxControlType {
-	VOXC_QUEUE,               // waits its turn by priority, then by age
-	VOXC_CRITICAL,            // goes ahead of everything waiting
-	VOXC_QUEUED_INTERRUPT,    // goes ahead of the queue but never cuts a playing line
-	VOXC_STANDARD,            // one slot, replaced only by a higher priority
-	VOXC_INTERRUPT            // empties the queue and cuts the playing line
+	VOXC_QUEUE,
+	VOXC_CRITICAL,			// Played before all others.
+	VOXC_QUEUED_INTERRUPT,	// Played next, after the critical ones.
+	VOXC_STANDARD,			// Played last. Only the one with the highest priority waits.
+	VOXC_INTERRUPT			// Clears the queue and stops the message that is playing.
 };
 
 
@@ -33,12 +28,8 @@ class VoxQueueClass
 
 		VoxQueueClass(void) = default;
 
-		// Returns true when the playing line must be cut for this one. A line
-		// already playing or waiting is not added again. When the queue is full
-		// the oldest of the lowest-priority lines is dropped.
 		bool Submit(VoxType voice, int priority, VoxControlType control, VoxType playing);
 
-		// Takes the next line to play. False when nothing waits.
 		bool Next(VoxType & voice);
 
 		bool Contains(VoxType voice) const;

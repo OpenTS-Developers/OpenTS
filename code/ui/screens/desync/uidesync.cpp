@@ -27,6 +27,7 @@ UIDesyncPresenterClass::UIDesyncPresenterClass(UIDesyncServiceClass & service) :
 void UIDesyncPresenterClass::Execute(UIIntent const & intent)
 {
 	if (intent.Name == "say") {
+		// The document sends this after every change of the text. Value is only 1 after Enter.
 		State.Say = intent.Text;
 		if (intent.Value != 0 && State.Say.size() > 0) {
 			Service.Say(State.Say.c_str());
@@ -59,6 +60,8 @@ void UIDesyncPresenterClass::Refresh(void)
 	bool host = State.Host;
 	Service.Read(State);
 
+	// The host sees different texts and buttons, which are only set up in Loaded. Close the
+	// screen if this player becomes the host.
 	if (!Result.has_value() && (Service.Settled() || State.Host != host)) {
 		Result = UI_RESULT_ACCEPTED;
 	}
@@ -67,7 +70,6 @@ void UIDesyncPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIDesyncViewClass : public UIRmlViewClass
 {
 	public:

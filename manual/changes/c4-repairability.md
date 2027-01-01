@@ -1,5 +1,5 @@
 ---
-title: Require repairable structures for C4 sabotage
+title: C4 no longer works on buildings with Repairable=no
 category: fix
 release: 0.1.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-Infantry with `C4=yes` or the C4 veteran ability now enter sabotage only for a `Repairable=yes` structure. Player clicks, attack and guard conversions, direct missions, and arrival all enforce the same requirement. A stale sabotage order against another structure is canceled without arming it.
+Infantry with `C4=yes` or the `C4` ability can now only plant [charges](/systems/capture/#demolition-charges) on buildings with [`Repairable=yes`](/keys/repairable/), regardless of whether a player, the AI or a mission gives the order. An order for any other building is canceled.

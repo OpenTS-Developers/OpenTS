@@ -1,17 +1,13 @@
 ---
 key: TargetLaserTime
-summary: Frames the sighting laser stays drawn after a vehicle fires.
-see_also: ["system:action-lines", TargetLaser, TargetLaserColor]
+summary: How long the sighting laser of a vehicle is visible after each shot, in frames.
+section: action-lines#sighting-laser
+see_also: [TargetLaser, TargetLaserColor]
 when_omitted:
   kind: value
   value: "15"
 ---
 
-Each time one of the player's vehicles with [`TargetLaser=yes`](/keys/targetlaser/) fires, its sighting laser is drawn for this many game frames. Every new shot restarts the count, so a vehicle that keeps firing keeps its laser up. `0` or a negative value hides the laser entirely.
+Each shot restarts the timer. If the laser should stay visible while the vehicle keeps firing, set more frames than there are between two shots, which depends on the [`ROF`](/keys/rof/) of its weapon.
 
-Because the count is in game frames, the laser stays up longer in real time at a slower game speed. [Action lines](/systems/action-lines/) covers which vehicles draw the laser and when it disappears early.
-
-```ini title="UI.INI"
-[Ingame]
-TargetLaserTime=30
-```
+`0` or a negative number turns off the sighting lasers of all vehicles.

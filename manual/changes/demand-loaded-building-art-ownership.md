@@ -1,5 +1,5 @@
 ---
-title: Keep demand-loaded artwork under its owner's lifetime
+title: Fix memory errors with DemandLoad and missing buildups with FreeBuildup
 category: fix
 release: 0.2.0
 targets:
@@ -24,8 +24,8 @@ targets:
 credit: [Krisztiaan, ZivDero]
 ---
 
-`DemandLoad=yes` in an `art.ini` section loads that art only when it is first needed. A structure with it could corrupt the game's memory when a theater was set up, when its construction art was released, or at shutdown, because the game released art that belonged to an archive. It now loads and releases only its own copy of the art. Animations and overlays with `DemandLoad=yes` are fixed the same way.
+A building with [`DemandLoad=yes`](/keys/demandload/#scope-buildingtype) could corrupt the memory of the game when a theater was loaded, when its buildup was removed from memory, or when the game was closed. This is fixed, also for [animations](/keys/demandload/#scope-animtype) and [overlays](/keys/demandload/#scope-overlaytype) with `DemandLoad=yes`.
 
-`DemandLoadBuildup=yes` in a structure's `art.ini` section loads its construction art on first use. `FreeBuildup=yes` in the same section now releases that art only when `DemandLoadBuildup=yes` is also set. Set alone, it used to release the archive's copy, so later structures of that type lost their construction and deconstruction animations, could not be sold, and left no technicians among the survivors when destroyed.
+`FreeBuildup=yes` now only has an effect with [`DemandLoadBuildup=yes`](/keys/demandloadbuildup/). Before, it removed the buildup from memory for good if `DemandLoadBuildup=yes` was missing. Later buildings of this type then had no animation for being built or sold, couldn't be sold, and had no technicians among their survivors when they were destroyed.
 
-A demand-loaded overlay that is not theater-specific now loads the `.SHP` file its Image ID names. The file name used to be built from uninitialized memory.
+An overlay with `DemandLoad=yes` that doesn't use different files for each theater now loads the `.SHP` file with the ID from its `Image`. Before, the game looked for a random file name.

@@ -13,3 +13,4 @@ class ScenarioClass;
 
 const char * Map_Selection(ScenarioClass * scenario);
 const char * Map_Select_Advance(ScenarioClass * scenario, const char * map_name);
+int Map_Select_Stage(ScenarioClass const * scenario);

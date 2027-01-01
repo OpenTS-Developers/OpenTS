@@ -1,18 +1,14 @@
 ---
 key: TargetEffectivenessCoefficient
-summary: Weights a candidate target by how much damage that candidate's warhead does to this object's armor.
-see_also: ["system:target-selection"]
+summary: Makes a unit or building prefer or avoid targets that can do a lot of damage to it.
+section: target-selection#target-preferences
 when_omitted:
   kind: computed
-  note: Takes the value of TargetEffectivenessCoefficientDefault in [General], which is itself 0 when that key is absent too.
+  note: "The value of [`TargetEffectivenessCoefficientDefault`](/keys/targeteffectivenesscoefficientdefault/) in `[General]`."
 ---
 
-The coefficient multiplies how badly a candidate target could hurt the object that is choosing. That measure is the [`Verses`](/keys/verses/) value of the candidate's warhead against the chooser's [armor class](/reference/enums/armor/), as a fraction, so `100%` counts as `1`. The warhead is the one on the weapon the candidate would use against the chooser. A candidate with no such weapon, or whose weapon has no warhead, adds nothing to this term.
+The sign is reversed for enemies that are already aiming at the unit. With a negative number, the unit avoids dangerous enemies, but prefers the ones that attack it.
 
-The coefficient comes from the type of the object doing the choosing, never from the candidate's type.
+It makes no difference for targets without a weapon.
 
-A positive value draws fire toward candidates that can hurt the chooser, except a candidate that is already targeting the chooser. For that candidate the term is subtracted instead of added. Of two otherwise identical candidates, the one targeting something else outscores the chooser's attacker by twice the term, so a positive coefficient steers the chooser away from whatever is attacking it.
-
-:::caution[An explicit `0` does not last]
-A `0` written on a type is replaced by [`TargetEffectivenessCoefficientDefault`](/keys/targeteffectivenesscoefficientdefault/) at the next rules layer, such as a map, whose copy of the type's section omits this key. To keep a type at zero while that default is not zero, write `0` in every layer that contains the section.
-:::
+Without this setting, the unit uses [`TargetEffectivenessCoefficientDefault`](/keys/targeteffectivenesscoefficientdefault/). `0` in `rules.ini` also works, but a map that has a section for the unit has to repeat the `0`, or the default is used there.

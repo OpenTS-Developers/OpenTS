@@ -1,5 +1,5 @@
 ---
-title: Drop a canceled production's placement wait
+title: Fix the AI delaying a new unit after canceling a blocked one
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-When a computer house cancels a production whose finished object is waiting [`PlacementDelay`](/keys/placementdelay/) minutes to leave, the next production at that factory no longer inherits the remaining wait. Before, a structure kept the remaining wait for its next vehicle, infantryman, aircraft or structure, so that object could not leave until the wait ran out. Naval vehicles, defenses and slots that [`AISharedQueues`](/keys/aisharedqueues/) lists already started without it.
+If the AI cancels a unit or building that is finished but blocked, the next one from this factory no longer has to wait for the rest of the [`PlacementDelay`](/keys/placementdelay/). Ships, base defenses and everything in [`AISharedQueues`](/keys/aisharedqueues/) already worked like this.

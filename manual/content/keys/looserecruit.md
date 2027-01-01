@@ -1,6 +1,6 @@
 ---
 key: LooseRecruit
-summary: Parsed TeamType flag that the engine never uses.
+summary: Does nothing. To let a team recruit units of other groups, set Recruiter instead.
 see_also: ["system:ai-team-production", Recruiter, Group]
 no_effect: true
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "no"
 ---
 
-To let a team [recruit](/systems/ai-team-production/#recruitment) objects outside its group, set [`Recruiter=yes`](/keys/recruiter/) or give the TeamType a [`Group`](/keys/group/#scope-teamtype) of `-2`.
+With [`Recruiter=yes`](/keys/recruiter/) or [`Group=-2`](/keys/group/#scope-teamtype), the team can recruit units of all [groups](/systems/ai-team-production/#groups).
