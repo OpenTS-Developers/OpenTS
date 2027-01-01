@@ -4259,6 +4259,24 @@ BuildingDrop:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+BuildingFlameSpawnBlockFrames:
+  key: BuildingFlameSpawnBlockFrames
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: CombatDamage
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '0'
+      declared_in: RulesClass
+      member: BuildingFlameSpawnBlockFrames
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 BuildingGroupNumberOffset:
   key: BuildingGroupNumberOffset
   scopes:

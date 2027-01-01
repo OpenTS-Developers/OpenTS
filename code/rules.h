@@ -1430,6 +1430,8 @@ class RulesClass
 
 		bool IsAIRepairBaseNodes;	// Only used in the campaign.
 
+		int BuildingFlameSpawnBlockFrames;
+
 		GroundType Ground[LAND_COUNT];
 
 		PowerupStruct CratePowerups[CRATE_COUNT];

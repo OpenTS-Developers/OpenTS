@@ -263,6 +263,8 @@ class BuildingClass : public TechnoClass
 		std::uint16_t PrimaryCategories;
 
 		bool IsUndeploying;
+		
+		int LastFlameSpawnFrame;
 
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.

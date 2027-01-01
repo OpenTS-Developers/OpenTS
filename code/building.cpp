@@ -207,7 +207,8 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	ProduceCashRemaining(0),
 	IsProduceCashStartupPaid(false),
 	PrimaryCategories(0),
-	IsUndeploying(false)
+	IsUndeploying(false),
+	LastFlameSpawnFrame(0)
 {
 	Create_ID();
 
@@ -2204,6 +2205,11 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 
 				case RESULT_MAJOR:
 					Sound_Effect(Rule->BlowupSound, PositionCoord);
+
+					// Block setting the building on fire if it was recently set on fire.
+					if (LastFlameSpawnFrame > 0 && Frame < LastFlameSpawnFrame + Rule->BuildingFlameSpawnBlockFrames) break;
+					LastFlameSpawnFrame = Frame;
+
 					while (*offset != REFRESH_EOL) {
 						Cell cell = Cell(*offset++) + PositionCell;
 						AnimClass * anim = NULL;
@@ -8575,6 +8581,7 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsProduceCashStartupPaid);
 	stream.Serialize(PrimaryCategories);
 	stream.Serialize(IsUndeploying);
+	stream.Serialize(LastFlameSpawnFrame);
 }
 
 
@@ -8654,6 +8661,7 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsProduceCashStartupPaid);
 	crc(int(PrimaryCategories));
 	crc(IsUndeploying);
+	crc(LastFlameSpawnFrame);
 }
 
 
