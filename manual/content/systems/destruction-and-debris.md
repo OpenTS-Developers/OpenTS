@@ -4,6 +4,7 @@ summary: "What happens when units and buildings are damaged or destroyed: explos
 category: weapons-projectiles
 keys:
   - BlowupSound
+  - BuildingFlameSpawnBlockFrames
   - CollateralDamageCoefficient
   - ConditionRed
   - ConditionRedSparkingProbability
@@ -364,7 +365,7 @@ Fires only do damage if their [animations](/systems/animations/) have a [`Damage
 
 ### Burning buildings
 
-When a hit takes a building below half of its health or below [`ConditionRed`](/keys/conditionred/), fires appear on it. The warhead determines which ones:
+When a hit takes a building below half of its health or below [`ConditionRed`](/keys/conditionred/), it may have small fires appear on it. The warhead determines which ones:
 
 ```ini title="rules.ini"
 [SOMEWARHEAD]           ; WarheadType
@@ -372,9 +373,14 @@ Sparky=no               ; boolean, yes to use the animations in OnFire
 
 [AudioVisual]
 OnFire=                 ; list of AnimTypes, three, the most common one first
+
+[CombatDamage]
+BuildingFlameSpawnBlockFrames=0  ; integer, frames between each time a building can catch on fire
 ```
 
 With `Sparky=yes`, most cells of the building burn. With any other warhead, each cell has a 50% chance of a [`SmallFire`](/keys/smallfire/).
+
+Once a build catches on fire, it cannot catch on fire again for the duration of frames set by the [`BuildingFlameSpawnBlockFrames`](/keys/buildingflamespawnblockframes/) key.
 
 ### Burning trees
 
