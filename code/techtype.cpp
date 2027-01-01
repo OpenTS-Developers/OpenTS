@@ -212,7 +212,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	VeteranSightRange(-1),
 	EliteSightRange(-1),
 	ReloadRate(-1),
-	CrewCount(1)
+	CrewCount(1),
 	IsDontScore(false)
 {
 	IsSentient = true;

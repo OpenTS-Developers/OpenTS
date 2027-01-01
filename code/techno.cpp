@@ -4720,20 +4720,7 @@ bool TechnoClass::Captured(HouseClass * newowner)
 		House->Tracking_Remove(this);
 		newowner->Tracking_Add(this);
 		if (!TClass->IsDontScore) {
-			switch ((RTTIType)RTTI) {
-				case RTTI_BUILDING:
-					newowner->BuildingsKilled[Owner()]++;
-					break;
-
-				case RTTI_AIRCRAFT:
-				case RTTI_INFANTRY:
-				case RTTI_UNIT:
-					newowner->UnitsKilled[Owner()]++;
-					break;
-
-				default:
-					break;
-			}
+			newowner->Stats.Lost[RTTI].Increment(TClass->Fetch_Heap_ID());
 		}
 		newowner->Stats.Captured[(RTTIType)RTTI].Increment(TClass->Fetch_Heap_ID());
 		House->WhoLastHurtMe = newowner->Class->House;
@@ -5149,53 +5136,27 @@ void TechnoClass::Record_The_Kill(TechnoClass * source, bool destroyed)
 		}
 	}
 
-	bool is_destroyed_object_unit = true;
+	if (!should_score) return;
 
 	switch ((RTTIType)RTTI) {
 		case RTTI_BUILDING:
-		{
-			is_destroyed_object_unit = false;
+		{			
 			if (!TClass->IsInsignificant) {
-				if (should_score) {
-					source->House->DestroyedBuildings->Increment_Unit_Total(((BuildingClass*)this)->Class->HeapID);
-					source->House->BuildingsKilled[Owner()]++;
-				}
-
 				if (((BuildingClass *)this)->WhoLastHurtMe != HOUSE_NONE) {
 					House->BuildingsLost++;
 				}
 			}
-
 			break;
 		}
 
 		case RTTI_AIRCRAFT:
-			if (should_score) {
-				source->House->DestroyedAircraft->Increment_Unit_Total(((AircraftClass*)this)->Class->HeapID);
-			}
-			break;
-
 		case RTTI_INFANTRY:
-			if (should_score) {
-				source->House->DestroyedInfantry->Increment_Unit_Total(((InfantryClass*)this)->Class->HeapID);
-			}
+		case RTTI_UNIT:			
+			source->House->UnitsLost++;			
 			break;
 
-		case RTTI_UNIT:
-			if (should_score) {
-				source->House->DestroyedUnits->Increment_Unit_Total(((UnitClass*)this)->Class->HeapID);
-			}
-			break;
 		default:
-			is_destroyed_object_unit = false;
 			break;
-	}
-
-	if (is_destroyed_object_unit) {
-		House->UnitsLost++;
-		if (should_score) {
-			source->House->UnitsKilled[Owner()]++;
-		}
 	}
 }
 

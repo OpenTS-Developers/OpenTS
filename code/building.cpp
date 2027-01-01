@@ -4443,7 +4443,7 @@ bool BuildingClass::Captured(HouseClass * newowner)
 
 		// Add this building to the list of buildings captured this game if it's a scored building. For stats collection purposes.
 		if (!Class->IsDontScore) {
-			newowner->CapturedBuildings->Increment_Unit_Total(Class->HeapID);
+			newowner->Stats.Captured[RTTI].Increment(TClass->Fetch_Heap_ID());
 		}
 
 		/*
