@@ -467,6 +467,7 @@ void UnitClass::AI(void)
 
 		if (HeightAGL < -400) {
 			Record_The_Kill(NULL);
+			Count_Cargo_Loss();
 			Delete_Me();
 			return;
 		}
@@ -6016,7 +6017,7 @@ void UnitClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-void UnitClass::Record_The_Kill(TechnoClass * source)
+void UnitClass::Record_The_Kill(TechnoClass * source, bool destroyed)
 {
 	if (Tag != NULL) {
 		if (EnteredByInfType == INFANTRY_NONE || !Tag->Is_To_Inherit()) {
@@ -6031,7 +6032,7 @@ void UnitClass::Record_The_Kill(TechnoClass * source)
 			}
 		}
 	}
-	BASECLASS::Record_The_Kill(source);
+	BASECLASS::Record_The_Kill(source, destroyed);
 }
 
 

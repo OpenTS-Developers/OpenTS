@@ -196,7 +196,7 @@ Tiberium=no             ; boolean, yes sets off Tiberium
 Power=0                 ; integer
 ```
 
-Normally only the cell at the center of the weapon's explosion can explode. The chance is 5% for each growth stage of the Tiberium, which goes up to 11. Below stage 2, it can't explode.
+Normally only the cell at the center of the weapon's explosion can explode, or normally all cells in the radius if the warhead has a [`CellSpread`](/systems/warheads/#explosion-radius). The chance is 5% for each growth stage of the Tiberium, which goes up to 11. Below stage 2, it can't explode.
 
 The damage depends on the growth stage:
 
@@ -222,7 +222,7 @@ Power=0                 ; integer, damage for each unit of Tiberium
 Explosion=              ; list of AnimTypes, required
 ```
 
-The explosion affects an area of about 5x5 cells. In a match or mission with a [harvester truce](/systems/harvesting/#harvester-truce), these explosions are turned off.
+The explosion affects an area of about 5x5 cells, or the [`CellSpread`](/systems/warheads/#explosion-radius) of the warhead in `C4Warhead`. In a match or mission with a [harvester truce](/systems/harvesting/#harvester-truce), these explosions are turned off.
 
 Vehicles with [`Explodes=yes`](/keys/explodes/) or the [ability](/systems/veterancy/#abilities) `EXPLODES` also leave the types of Tiberium that they carried in up to 9 cells, even without `TiberiumExplosive=yes`. A strong explosion can deform the ground, and no Tiberium appears on slopes that are too steep for it.
 

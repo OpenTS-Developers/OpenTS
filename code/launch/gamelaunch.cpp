@@ -784,6 +784,30 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 }
 
 
+Launch::GameOutcome Launch::House_Outcome(Launch::HouseEndType const & house, Launch::ScenarioEnd end)
+{
+	bool const is_decided = end == Launch::ScenarioEnd::WON || end == Launch::ScenarioEnd::LOST;
+
+	if (!house.IsPlaying) {
+		return(Launch::GameOutcome::UNKNOWN);
+	}
+	if (house.IsLocal && is_decided) {
+		return(end == Launch::ScenarioEnd::WON ? Launch::GameOutcome::WON : Launch::GameOutcome::LOST);
+	}
+	// A mission is only won or lost by the player.
+	if (house.IsCampaign) {
+		return(Launch::GameOutcome::UNKNOWN);
+	}
+	if (house.HasLeft || !house.CanWin) {
+		return(Launch::GameOutcome::LOST);
+	}
+	if (!is_decided) {
+		return(Launch::GameOutcome::UNKNOWN);
+	}
+	return(house.HasEnemy ? Launch::GameOutcome::DRAW : Launch::GameOutcome::WON);
+}
+
+
 /// <summary>
 /// Returns ResultCode::UNKNOWN if the way it ended doesn't need a result code of its own.
 /// </summary>

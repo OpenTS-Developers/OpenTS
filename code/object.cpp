@@ -479,7 +479,7 @@ bool ObjectClass::Can_Player_Move(void) const
  * HISTORY:                                                                                    *
  *   09/21/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-void ObjectClass::Record_The_Kill(TechnoClass * )
+void ObjectClass::Record_The_Kill(TechnoClass * , bool )
 {
 	assert(this != NULL);
 }

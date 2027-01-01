@@ -127,6 +127,8 @@ damage      = base damage × whole cells
 
 So a larger radius normally means more damage too. For buildings, [stored Tiberium](/keys/collateraldamagecoefficient/) is added to the base damage. Units and buildings close to it are hit several times, because each cell in the radius explodes separately.
 
+If the warhead has a [`CellSpread`](/systems/warheads/#explosion-radius), there is only one explosion with the radius from `CellSpread`. The damage is still calculated as above, so `ExpSpread` changes it.
+
 The explosion also plays an animation from the [`AnimList`](/systems/warheads/#explosion-animations) of the warhead, in addition to those from [`Explosion`](/keys/explosion/).
 
 The [ability](/systems/veterancy/#abilities) `EXPLODES` works like `Explodes=yes`. If the unit also has a [suicide weapon](/systems/weapons/#suicide-weapons), it explodes when it attacks, unless the weapon has [`DeleteOnSuicide=yes`](/keys/deleteonsuicide/).

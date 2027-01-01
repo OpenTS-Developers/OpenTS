@@ -87,10 +87,10 @@ TEST_CASE("a message whose fields are all zero encodes to no bytes")
 	CHECK(Encoded(Message::Frame()).empty());
 	CHECK(Encoded(Message::Event()).empty());
 	CHECK(Encoded(Message::ViewState()).empty());
-	CHECK(Encoded(Message::HouseSample()).empty());
+	CHECK(Encoded(Launch::Message::HouseSample()).empty());
 	CHECK(Encoded(Message::Checkpoint()).empty());
-	CHECK(Encoded(Message::Statistics()).empty());
-	CHECK(Encoded(Message::HouseStatistics()).empty());
+	CHECK(Encoded(Launch::Message::Statistics()).empty());
+	CHECK(Encoded(Launch::Message::HouseStatistics()).empty());
 	CHECK(Encoded(Message::RecordingSummary()).empty());
 }
 
@@ -164,7 +164,7 @@ TEST_CASE("a frame encodes events, view, samples, and defeats canonically")
 	event.Role = EventRole::CHAT_PROOF;
 	event.SealedPayload = Replay::Bytes();
 
-	Message::HouseSample sample;
+	Launch::Message::HouseSample sample;
 	sample.Credits = 0;
 
 	Message::Frame frame;
@@ -239,8 +239,8 @@ TEST_CASE("a set optional message field with an empty encoding is written with l
 	frame.View = view;
 	CHECK(Encoded_Hex(frame) == "22021200");
 
-	Message::HouseStatistics house;
-	house.Final = Message::HouseSample();
+	Launch::Message::HouseStatistics house;
+	house.Final = Launch::Message::HouseSample();
 	CHECK_MESSAGE(Encoded(house).empty(), "a plain message field with an empty encoding is left out");
 	house.Final.Credits = 0;
 	CHECK(Encoded_Hex(house) == "4a021000");
@@ -249,21 +249,21 @@ TEST_CASE("a set optional message field with an empty encoding is written with l
 
 TEST_CASE("a house's crate counts encode after its kills")
 {
-	Message::HouseKills kills;
+	Launch::Message::HouseKills kills;
 	kills.House = 2;
 	kills.Units = 3;
-	Message::CrateCount crate;
+	Launch::Message::CrateCount crate;
 	crate.Id = "Money";
 	crate.Count = 4;
 
-	Message::HouseStatistics house;
+	Launch::Message::HouseStatistics house;
 	house.House = 1;
 	house.Kills.push_back(kills);
 	house.Crates.push_back(crate);
 
 	std::string const expected = Hex(From_Hex("0801" "5a04" "0802" "1003" "6209" "0a05" "4d6f6e6579" "1004"));
 	CHECK(Encoded_Hex(house) == expected);
-	Message::HouseStatistics const back = Round_Trip<Message::HouseStatistics>(From_Hex(expected));
+	Launch::Message::HouseStatistics const back = Round_Trip<Launch::Message::HouseStatistics>(From_Hex(expected));
 	REQUIRE(back.Crates.size() == 1);
 	CHECK(back.Crates[0].Id == "Money");
 	CHECK(back.Crates[0].Count == 4);
@@ -468,7 +468,7 @@ Message::Frame Random_Frame(Randomizer & random)
 		frame.FrameMicros = random.Number(100000);
 	}
 	if (random.Number(4) == 0) {
-		Message::HouseSample sample;
+		Launch::Message::HouseSample sample;
 		sample.House = random.Number(8);
 		sample.Credits = random.Signed();
 		if (random.Coin()) {
@@ -553,14 +553,14 @@ TEST_CASE("the limits of section 10 hold at their values and reject one more")
 	kinds.IncomeKinds.resize(3);
 	CHECK(Check_Limits(kinds, limits) == Broke(RuleError::TOO_MANY, "RecordingInfo", Field::RecordingInfo::INCOME_KINDS));
 
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	statistics.Houses.resize(3);
-	CHECK(Check_Limits(statistics, limits) == Broke(RuleError::TOO_MANY, "Statistics", Field::Statistics::HOUSES));
+	CHECK(Check_Limits(statistics, limits) == Broke(RuleError::TOO_MANY, "Statistics", Launch::Field::Statistics::HOUSES));
 	statistics.Houses.resize(2);
-	statistics.Houses[1].Crates.push_back(Message::CrateCount{ "abcd", 1, {} });
+	statistics.Houses[1].Crates.push_back(Launch::Message::CrateCount{ "abcd", 1, {} });
 	CHECK(Check_Limits(statistics, limits) == RuleError::NONE);
-	statistics.Houses[1].Crates.push_back(Message::CrateCount{ "abcde", 1, {} });
-	CHECK(Check_Limits(statistics, limits) == Broke(RuleError::TOO_LONG, "CrateCount", Field::CrateCount::ID));
+	statistics.Houses[1].Crates.push_back(Launch::Message::CrateCount{ "abcde", 1, {} });
+	CHECK(Check_Limits(statistics, limits) == Broke(RuleError::TOO_LONG, "CrateCount", Launch::Field::CrateCount::ID));
 
 	Message::RecordingInfo info;
 	info.Files.push_back(Launch::Message::FileHash{ "abcde", "", {} });
@@ -649,9 +649,9 @@ TEST_CASE("a limited decode stops a count at its limit before storing more")
 	CHECK(Decode(Repeat("1a00", limits.Players), launch, limits, broken));
 
 	// Far more empty houses than the limit.
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	CHECK(!Decode(Repeat("1200", 1 << 24), statistics, limits, broken));
-	CHECK(broken == Broke(RuleError::TOO_MANY, "Statistics", Field::Statistics::HOUSES));
+	CHECK(broken == Broke(RuleError::TOO_MANY, "Statistics", Launch::Field::Statistics::HOUSES));
 	CHECK(statistics.Houses.size() == limits.Players);
 
 	Message::Frame frame;

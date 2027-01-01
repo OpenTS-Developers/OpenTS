@@ -252,7 +252,7 @@ They also don't fly to a landing pad by themselves. An armed one can leave its t
 
 ## Losing an aircraft
 
-An aircraft that is destroyed in the air crashes, and its passengers die. When it hits the ground, it explodes and [damages everything](/systems/warheads/#explosion-damage) within about 1.5 cells, including units and buildings of its owner. The explosion does 1000 damage with the [`C4Warhead`](/keys/c4warhead/), the same for all aircraft.
+An aircraft that is destroyed in the air crashes, and its passengers die. When it hits the ground, it explodes and [damages everything](/systems/warheads/#explosion-damage) normally within about 1.5 cells, including units and buildings of its owner. The explosion does 1000 damage with the [`C4Warhead`](/keys/c4warhead/), the same for all aircraft.
 
 When an aircraft is destroyed on the ground, its [passengers](/systems/transports/#losing-a-transport) or [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) can get out instead.
 

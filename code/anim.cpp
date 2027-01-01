@@ -852,11 +852,12 @@ void AnimClass::AI(void)
 					*/
 					int damage = Accum;
 					Accum -= damage;
+					// Leave no marks, or a fire could keep creating new fires.
 					// INVISO comes from Chain_Reaction_Damage.
 					if (strcmp(Class->IniName, "INVISO") == 0) {
-						Explosion_Damage(Center_Coord(), damage, NULL, Rule->C4Warhead);
+						Explosion_Damage(Center_Coord(), damage, NULL, Rule->C4Warhead, true, NULL, false);
 					} else {
-						Explosion_Damage(Center_Coord(), damage, NULL, Rule->FlameDamage2);
+						Explosion_Damage(Center_Coord(), damage, NULL, Rule->FlameDamage2, true, NULL, false);
 					}
 					if (!IsActive) {
 						return;
@@ -1060,7 +1061,8 @@ void AnimClass::Start(void)
 				debris->Draw.AlternativeBrightness = cptr->Brightness;
 			}
 
-			Explosion_Damage(PositionCoord, Rule->TiberiumExplosionDamage, NULL, Rule->C4Warhead, false);
+			// Leave no marks, or this could create the same animation again and again.
+			Explosion_Damage(PositionCoord, Rule->TiberiumExplosionDamage, NULL, Rule->C4Warhead, false, NULL, false);
 
 			cptr->Recalc_Attributes();
 			Map.Update_Cell_Zone(cptr->CellID);

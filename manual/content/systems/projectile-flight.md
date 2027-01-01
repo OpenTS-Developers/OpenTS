@@ -179,7 +179,7 @@ Lobber=no               ; boolean, uses the high arc instead of the flat one
 
 The weapon's [`Speed`](/keys/speed/#scope-weapontype) has no effect.
 
-The projectile can hit something on its way: a hill, a bridge, a [wall](/systems/projectile-flight/#flying-over-walls), an enemy unit, or a building that isn't its owner's or an ally's. If it lands within about 1.5 cells of its target, the target is normally still hit.
+The projectile can hit something on its way: a hill, a bridge, a [wall](/systems/projectile-flight/#flying-over-walls), an enemy unit, or a building that isn't its owner's or an ally's. If it lands within the [damage radius](/systems/warheads/#explosion-damage), normally about 1.5 cells, the target is still hit.
 
 It is aimed ahead of moving vehicles, but not of infantry or aircraft, so these can get away from it.
 

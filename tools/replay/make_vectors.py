@@ -326,7 +326,7 @@ def build(out):
           'credits 0 set and picked up two Money crates, written as 62 09 0a 05 4d 6f 6e 65 79 '
           '10 02. In LNCH the option Crates holds the oneof member flag = false, written as 18 00.',
           {'record_body': c.encode_message('cncreplay.Frame', rec).hex(),
-           'stat_body': c.encode_message('cncreplay.Statistics', stats).hex()})
+           'stat_body': c.encode_message('cnclaunch.Statistics', stats).hex()})
 
     # ---- one chat fingerprint
     salt = bytes(range(16))
@@ -927,7 +927,17 @@ def build(out):
     b.write('launch_play.json', text.encode('utf-8'))
     result = {'request_id': 'vector-1', 'code': 1,
               'scenarios': [{'map_path': 'maps/vector.map', 'outcome': 1, 'completed': True,
-                             'last_frame': 0, 'replay_path': 'C:/Games/Replays/vector.cncr'}]}
+                             'last_frame': 0, 'replay_path': 'C:/Games/Replays/vector.cncr',
+                             'house': 0, 'elapsed_micros': 1500000, 'statistics': {
+                                 'types': [{'category': 3, 'index': 2, 'id': 'HARV',
+                                            'name': 'Harvester', 'cost': 1400}],
+                                 'houses': [{'house': 0, 'name': 'Alpha', 'country_name': 'GDI',
+                                             'color': 1, 'start': -1, 'allies': [2], 'outcome': 1,
+                                             'final': {'credits': 0, 'spent': 1400},
+                                             'counts': [{'kind': 1, 'category': 3, 'index': 2,
+                                                         'count': 1}],
+                                             'role': 1,
+                                             'score_line': {'score': 100, 'economy': 100}}]}}]}
     rdata = c.encode_message('cnclaunch.Result', result)
     b.write('launch_result.bin', rdata)
     b.computations.append({
@@ -939,7 +949,8 @@ def build(out):
     })
     b.computations.append({
         'name': 'launch_result',
-        'description': 'A LaunchResult with one scenario; last_frame is optional and set to 0.',
+        'description': 'A LaunchResult with one scenario. last_frame, house and credits are optional '
+                       'and set to 0, so they are written.',
         'binary_file': 'launch_result.bin', 'binary': rdata.hex(),
     })
 

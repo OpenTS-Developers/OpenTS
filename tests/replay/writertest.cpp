@@ -101,7 +101,7 @@ WriteResult Record_Game(FileClass & sink, std::uint32_t frames)
 		Message::RecordingSummary summary;
 		summary.LastFrame = frames - 1;
 		summary.Completed = true;
-		Message::Statistics statistics;
+		Launch::Message::Statistics statistics;
 		statistics.Houses.resize(2);
 		statistics.Houses[1].House = 1;
 		result = writer.Close(summary, &statistics);

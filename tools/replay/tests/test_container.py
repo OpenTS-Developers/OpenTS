@@ -1,6 +1,7 @@
 """Container reading, truncation, limits, malformed files, and seals."""
 
 import hashlib
+import io
 import random
 import struct
 import unittest
@@ -584,6 +585,26 @@ class SealLengthTest(unittest.TestCase):
         r = self.read_counting_seals(w.close(summary={}))
         self.assertEqual([(p.code, p.frame) for p in r.errors if p.section == 'FRMS'],
                          [('seal_mismatch', 950), ('missing_seal', 2000)])
+
+
+class ListingTest(unittest.TestCase):
+    def players(self, anonymous, statistics):
+        game = {'seed': 0, 'anonymous': anonymous, 'players': [{'name': 'Alpha', 'human': True}]}
+        w = c.ReplayWriter({'engine': 'x'}, game, b'i')
+        w.add(0, hash=1, frame_micros=1)
+        out = io.StringIO()
+        c._print_listing(c.listing(c.read_replay(w.close(summary={}, statistics=statistics))), out)
+        return [line for line in out.getvalue().split('\n') if line.startswith('  house 0')][0]
+
+    def test_an_anonymous_game_shows_no_real_names(self):
+        statistics = {'houses': [{'name': 'Player 1', 'outcome': 1}]}
+        self.assertIn('Alpha', self.players(False, statistics))
+        self.assertIn('Player 1', self.players(True, statistics))
+        self.assertNotIn('Alpha', self.players(True, statistics))
+        self.assertNotIn('Alpha', self.players(True, None))
+
+    def test_an_unknown_outcome_is_shown_as_a_number(self):
+        self.assertIn(', 99', self.players(False, {'houses': [{'outcome': 99}]}))
 
 
 class FuzzTest(unittest.TestCase):

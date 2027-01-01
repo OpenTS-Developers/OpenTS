@@ -174,6 +174,8 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	IsBuiltSomething(false),
 	IsResigner(false),
 	IsGiverUpper(false),
+	HasSurrendered(false),
+	IsTakenOver(false),
 	IsAllToHunt(false),
 	IsParanoid(false),
 	IsToLook(true),
@@ -188,9 +190,6 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	RepairTimer(0),
 	AlertTime(0),
 	BorrowedTime(0),
-	CreditsSpent(0),
-	HarvestedCredits(0),
-	StolenBuildingsCredits(0),
 	CurUnits(0),
 	CurBuildings(0),
 	CurInfantry(0),
@@ -198,16 +197,6 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	CurNaval(0),
 	Credits(0),
 	Capacity(0),
-	AircraftTotals(NULL),
-	InfantryTotals(NULL),
-	UnitTotals(NULL),
-	BuildingTotals(NULL),
-	DestroyedAircraft(NULL),
-	DestroyedInfantry(NULL),
-	DestroyedUnits(NULL),
-	DestroyedBuildings(NULL),
-	CapturedBuildings(NULL),
-	TotalCrates(NULL),
 	Power(0),
 	Drain(0),
 	FlagLocation(NULL),
@@ -222,7 +211,6 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	LAEnemy(HOUSE_NONE),
 	ToCapture(NULL),
 	RadarSpied(),
-	PointTotal(0),
 	PreferredTarget(QUARRY_ANYTHING),
 	Attack(),
 	Enemy(HOUSE_NONE),
@@ -297,8 +285,6 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 		SuperWeapon.Add(new SuperClass(SuperWeaponTypes[index], this));
 	}
 
-	memset(UnitsKilled, 0, sizeof(UnitsKilled));
-	memset(BuildingsKilled, 0, sizeof(BuildingsKilled));
 	IniName = Fetch_String(TXT_COMPUTER);	// Default computer name.
 	memset((void *)&Regions[0], 0x00, sizeof(Regions));
 	//Allies |= (1L << HeapID);
@@ -310,19 +296,6 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	int attack = Random_Pick(TICKS_PER_MINUTE/2, TICKS_PER_MINUTE*2);
 	attack = int(attack * Rule->AttackDelay);
 	Attack = attack;
-
-	AircraftTotals = new UnitTrackerClass(AircraftTypes.Count());
-	InfantryTotals = new UnitTrackerClass(InfantryTypes.Count());
-	UnitTotals = new UnitTrackerClass(UnitTypes.Count());
-	BuildingTotals = new UnitTrackerClass(BuildingTypes.Count());
-
-	DestroyedAircraft = new UnitTrackerClass(AircraftTypes.Count());
-	DestroyedInfantry = new UnitTrackerClass(InfantryTypes.Count());
-	DestroyedUnits = new UnitTrackerClass(UnitTypes.Count());
-	DestroyedBuildings = new UnitTrackerClass(BuildingTypes.Count());
-
-	CapturedBuildings = new UnitTrackerClass(BuildingTypes.Count());
-	TotalCrates = new UnitTrackerClass(CRATE_COUNT);
 
 	for (index = 0; index < ARRAY_SIZE(Paths); index++) {
 		Paths[index] = 0;
@@ -539,17 +512,6 @@ HouseClass::~HouseClass (void)
 		Paths[index] = NULL;
 	}
 
-	delete AircraftTotals;
-	delete InfantryTotals;
-	delete UnitTotals;
-	delete BuildingTotals;
-	delete DestroyedAircraft;
-	delete DestroyedInfantry;
-	delete DestroyedUnits;
-	delete DestroyedBuildings;
-	delete CapturedBuildings;
-	delete TotalCrates;
-
 	for (index = 0; index < SuperWeapon.Count(); index++) {
 		delete SuperWeapon[index];
 	}
@@ -621,7 +583,7 @@ void HouseClass::Debug_Dump(MonoClass * mono) const
 	mono->Set_Cursor(27, 3);mono->Printf("%8d", Credits);
 	mono->Set_Cursor(37, 3);mono->Printf("%5d", Power);
 	mono->Set_Cursor(45, 3);mono->Printf("%04X", (unsigned)RadarSpied.Raw());
-	mono->Set_Cursor(52, 3);mono->Printf("%5d", PointTotal);
+	mono->Set_Cursor(52, 3);mono->Printf("%5d", Stats.PointTotal);
 	mono->Set_Cursor(62, 3);mono->Printf("%5d", (int)TeamTime);
 	mono->Set_Cursor(71, 3);mono->Printf("%5d", (int)AlertTime);
 
@@ -1641,9 +1603,12 @@ void HouseClass::Spring_House_Tags(TEventType event)
  * HISTORY:                                                                                    *
  *   01/25/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-void HouseClass::Harvested(int tiberium, TiberiumType slot, [[maybe_unused]] IncomeType income)
+void HouseClass::Harvested(int tiberium, TiberiumType slot, IncomeType income)
 {
-	PointTotal += tiberium * 5;
+	Stats.PointTotal += tiberium * 5;
+	if (income == INCOME_HARVESTED) {
+		Stats.HarvestedCredits += tiberium * Tiberiums[slot]->CreditValue;
+	}
 
 	if (Session.Type != GAME_NORMAL && !IsHuman) {
 		Credits += tiberium * Tiberiums[slot]->CreditValue;
@@ -1754,7 +1719,7 @@ void HouseClass::Spend_Money(int money)
 		Credits -= money;
 	}
 	Silo_Redraw_Check(oldtib, oldcapacity);
-	CreditsSpent += money;
+	Stats.CreditsSpent += money;
 }
 
 
@@ -5157,21 +5122,21 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
 			}
 			building = (StructType)techno->TClass->Fetch_Heap_ID();
 			BQuantity.Increment(building);
-			BuildingTotals->Increment_Unit_Total(building);
+			Stats.Received[RTTI_BUILDING].Increment(building);
 			break;
 
 		case RTTI_AIRCRAFT:
 			CurAircraft++;
 			aircraft = (AircraftType)techno->TClass->Fetch_Heap_ID();
 			AQuantity.Increment(aircraft);
-			AircraftTotals->Increment_Unit_Total(aircraft);
+			Stats.Received[RTTI_AIRCRAFT].Increment(aircraft);
 			break;
 
 		case RTTI_INFANTRY:
 			infantry = (InfantryType)techno->TClass->Fetch_Heap_ID();
 			CurInfantry++;
 			IQuantity.Increment(infantry);
-			InfantryTotals->Increment_Unit_Total(infantry);
+			Stats.Received[RTTI_INFANTRY].Increment(infantry);
 			break;
 
 		case RTTI_UNIT:
@@ -5181,7 +5146,7 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
 			}
 			unit = (UnitType)techno->TClass->Fetch_Heap_ID();
 			UQuantity.Increment(unit);
-			UnitTotals->Increment_Unit_Total(unit);
+			Stats.Received[RTTI_UNIT].Increment(unit);
 			break;
 
 		default:
@@ -6570,6 +6535,8 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBuiltSomething);
 	stream.Serialize(IsResigner);
 	stream.Serialize(IsGiverUpper);
+	stream.Serialize(HasSurrendered);
+	stream.Serialize(IsTakenOver);
 	stream.Serialize(IsAllToHunt);
 	stream.Serialize(IsParanoid);
 	stream.Serialize(IsToLook);
@@ -6584,9 +6551,6 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(RepairTimer);
 	stream.Serialize(AlertTime);
 	stream.Serialize(BorrowedTime);
-	stream.Serialize(CreditsSpent);
-	stream.Serialize(HarvestedCredits);
-	stream.Serialize(StolenBuildingsCredits);
 	stream.Serialize(CurUnits);
 	stream.Serialize(CurBuildings);
 	stream.Serialize(CurInfantry);
@@ -6597,25 +6561,14 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Capacity);
 	stream.Serialize(Weed);
 
-	stream.Serialize(*AircraftTotals);
-	stream.Serialize(*InfantryTotals);
-	stream.Serialize(*UnitTotals);
-	stream.Serialize(*BuildingTotals);
-	stream.Serialize(*DestroyedAircraft);
-	stream.Serialize(*DestroyedInfantry);
-	stream.Serialize(*DestroyedUnits);
-	stream.Serialize(*DestroyedBuildings);
-	stream.Serialize(*CapturedBuildings);
-	stream.Serialize(*TotalCrates);
+	stream.Serialize(Stats);
 
 	stream.Serialize(Production);
 	stream.Serialize(Power);
 	stream.Serialize(Drain);
 	stream.Serialize(FlagLocation);
 	stream.Serialize(FlagHome);
-	stream.Serialize(UnitsKilled);
 	stream.Serialize(UnitsLost);
-	stream.Serialize(BuildingsKilled);
 	stream.Serialize(BuildingsLost);
 	stream.Serialize(WhoLastHurtMe);
 	stream.Serialize(Center);
@@ -6625,7 +6578,6 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(LAEnemy);
 	stream.Serialize(ToCapture);
 	stream.Serialize(RadarSpied);
-	stream.Serialize(PointTotal);
 	stream.Serialize(PreferredTarget);
 	stream.Serialize(BQuantity);
 	stream.Serialize(UQuantity);
@@ -8512,6 +8464,7 @@ void HouseClass::AI_Takeover(void)
 	}
 
 	IsHuman = false;
+	IsTakenOver = true;
 	IsPlayerControl = false;
 	IQ = Rule->MaxIQ;
 
@@ -9041,14 +8994,23 @@ void HouseClass::End_Control_Grants(HouseClass * house)
 }
 
 
+/// <summary>
+/// The kills on the score screen. They include captured objects and the house's own, unlike those in
+/// the launch result.
+/// </summary>
 int HouseClass::Total_Kills(void) const
 {
 	int kills = 0;
-	for (int i = 0; i < ARRAY_SIZE(UnitsKilled); i++) {
-		kills += UnitsKilled[i];
+	for (RTTIType rtti : { RTTI_BUILDING, RTTI_INFANTRY, RTTI_UNIT, RTTI_AIRCRAFT }) {
+		kills += Stats.Captured[rtti].Total();
 	}
-	for (int i = 0; i < ARRAY_SIZE(BuildingsKilled); i++) {
-		kills += BuildingsKilled[i];
+	for (TypeCountersClass const & destroyed : Stats.Destroyed) {
+		kills += destroyed[RTTI_INFANTRY].Total() + destroyed[RTTI_UNIT].Total() + destroyed[RTTI_AIRCRAFT].Total();
+		for (int type = 0; type < BuildingTypes.Count(); type++) {
+			if (!BuildingTypes[type]->IsInsignificant) {
+				kills += destroyed[RTTI_BUILDING].Value(type);
+			}
+		}
 	}
 	return(kills);
 }

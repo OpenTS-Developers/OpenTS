@@ -367,7 +367,7 @@ It needs an SHP file with a single frame in the theater palette and no shadow. I
 
 The game picks one at random from all smudges with `Crater=yes` or `Burn=yes` that fit. All cells have to be on the map, flat and free of overlays, buildings and other smudges, and their tiles need [`Morphable=yes`](/keys/morphable/).
 
-Smudges come from [animations](/systems/terrain/#craters-from-animations) and destroyed buildings. Those of destroyed buildings can also appear under other buildings.
+Smudges come from [animations](/systems/terrain/#craters-from-animations), [warheads](/systems/warheads/#marks-and-fires) and destroyed buildings. Those of destroyed buildings can also appear under other buildings.
 
 A map can also have smudges from the start, in the section `[Smudge]`: `0=SOMECRATER,45,30,0` is one in the cell with X `45` and Y `30`. The last value is always `0`. These also appear where the ground doesn't fit.
 

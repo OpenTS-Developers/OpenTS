@@ -4711,17 +4711,17 @@ bool TechnoClass::Captured(HouseClass * newowner)
 		/*
 		**	Record this as a kill.
 		*/
-		Record_The_Kill(NULL);
+		Record_The_Kill(NULL, false);
 
 		/*
 		**	Special kill record logic for capture process.
 		*/
-		newowner->PointTotal += TClass->Cost_Of(House);
+		newowner->Stats.PointTotal += TClass->Cost_Of(House);
 		House->Tracking_Remove(this);
 		newowner->Tracking_Add(this);
 		if (!TClass->IsDontScore) {
 			switch ((RTTIType)RTTI) {
-				case RTTI_BUILDING:				
+				case RTTI_BUILDING:
 					newowner->BuildingsKilled[Owner()]++;
 					break;
 
@@ -4735,6 +4735,7 @@ bool TechnoClass::Captured(HouseClass * newowner)
 					break;
 			}
 		}
+		newowner->Stats.Captured[(RTTIType)RTTI].Increment(TClass->Fetch_Heap_ID());
 		House->WhoLastHurtMe = newowner->Class->House;
 
 		if (!IsInLimbo) {
@@ -5106,7 +5107,8 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
  *   07/08/1995 JLB : Created.                                                                 *
  *   08/23/1995 JLB : Building loss is only counted if it received damage.                     *
  *=============================================================================================*/
-void TechnoClass::Record_The_Kill(TechnoClass * source)
+// If destroyed is false, the object was sold or captured, or it has left the map.
+void TechnoClass::Record_The_Kill(TechnoClass * source, bool destroyed)
 {
 	int points = TClass->Cost_Of(House);
 	bool should_score = source != NULL && !TClass->IsDontScore;
@@ -5137,9 +5139,16 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 		/*
 		**	Add up the score for killing this unit
 		*/
-		source->House->PointTotal += points;
+		source->House->Stats.PointTotal += points;
 	}
-	
+
+	if (destroyed) {
+		Count_Loss();
+		if (source != NULL) {
+			source->House->Stats.Destroyed[House_Slot(House)][(RTTIType)RTTI].Increment(TClass->Fetch_Heap_ID());
+		}
+	}
+
 	bool is_destroyed_object_unit = true;
 
 	switch ((RTTIType)RTTI) {
@@ -5156,6 +5165,7 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 					House->BuildingsLost++;
 				}
 			}
+
 			break;
 		}
 
@@ -5164,7 +5174,7 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 				source->House->DestroyedAircraft->Increment_Unit_Total(((AircraftClass*)this)->Class->HeapID);
 			}
 			break;
-			
+
 		case RTTI_INFANTRY:
 			if (should_score) {
 				source->House->DestroyedInfantry->Increment_Unit_Total(((InfantryClass*)this)->Class->HeapID);
@@ -5186,6 +5196,27 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 		if (should_score) {
 			source->House->UnitsKilled[Owner()]++;
 		}
+	}
+}
+
+
+// Only for the statistics. Record_The_Kill calls this too.
+void TechnoClass::Count_Loss(void) const
+{
+	House->Stats.Lost[(RTTIType)RTTI].Increment(TClass->Fetch_Heap_ID());
+}
+
+
+/// <summary>
+/// Call this before you delete a destroyed object if its passengers die with it. Nobody gets the
+/// kills, because that would change the score screen and stats.dmp.
+/// </summary>
+void TechnoClass::Count_Cargo_Loss(void) const
+{
+	for (ObjectClass const * object = Cargo.Attached_Object(); object != NULL; object = object->Next) {
+		FootClass const * passenger = static_cast<FootClass const *>(object);
+		passenger->Count_Loss();
+		passenger->Count_Cargo_Loss();
 	}
 }
 
@@ -6219,13 +6250,17 @@ void TechnoClass::Detach(AbstractClass const * target, bool all)
  * HISTORY:                                                                                    *
  *   07/29/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-void TechnoClass::Kill_Cargo(TechnoClass * source)
+// If destroyed is false, the statistics don't count the cargo as lost.
+void TechnoClass::Kill_Cargo(TechnoClass * source, bool destroyed)
 {
 	while (Cargo.Is_Something_Attached()) {
 		Cargo.Attached_Object()->Remove_From_Team();
 		FootClass * foot = Cargo.Detach_Object();
 		if (foot != NULL) {
-			foot->Record_The_Kill(source);
+			foot->Record_The_Kill(source, destroyed);
+			if (destroyed) {
+				foot->Count_Cargo_Loss();
+			}
 			delete foot;
 		}
 	}
@@ -8788,7 +8823,7 @@ void TechnoClass::On_Promoted(bool silent)
 	auto new_rank = Veterancy.Get_Rank();
 
 	Look();
-	
+
 	if (new_rank == RANK_REGULAR) return;
 	if (!silent) return;
 	if (!House->Is_Player_Control()) return;

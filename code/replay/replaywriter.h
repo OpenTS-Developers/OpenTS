@@ -39,7 +39,7 @@ namespace Replay
 			WriteResult Put_Frame(std::uint32_t frame, Message::Frame record);
 			WriteResult Put_Checkpoint(Message::Checkpoint const & checkpoint);
 			WriteResult Flush(void);
-			WriteResult Close(Message::RecordingSummary summary, Message::Statistics const * statistics);
+			WriteResult Close(Message::RecordingSummary summary, Launch::Message::Statistics const * statistics);
 
 			bool Failed(void) const { return(State == StateType::FAILED); }
 
@@ -61,7 +61,7 @@ namespace Replay
 			WriteResult Begin_Body(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init, std::optional<ByteSpan> map);
 			WriteResult Put_Frame_Body(std::uint32_t frame, Message::Frame & record);
 			WriteResult Put_Checkpoint_Body(Message::Checkpoint const & checkpoint);
-			WriteResult Close_Body(Message::RecordingSummary & summary, Message::Statistics const * statistics);
+			WriteResult Close_Body(Message::RecordingSummary & summary, Launch::Message::Statistics const * statistics);
 			WriteResult Fail(void);
 			bool Write_Bytes(void const * data, std::size_t size);
 			bool Write_Bytes_At(std::uint64_t offset, void const * data, std::size_t size);

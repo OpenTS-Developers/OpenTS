@@ -554,9 +554,9 @@ unsigned int ScoreClass::Do_Calc(HouseClass * house)
 
 	DebugString("BuildEconomy = %f\n", build_eco);
 
-	DebugString("Money: %ld, Harvested: %ld, Initial: %ld\n", house->Available_Money(), house->HarvestedCredits, house->Control.InitialCredits);
+	DebugString("Money: %ld, Harvested: %ld, Initial: %ld\n", house->Available_Money(), house->Stats.HarvestedCredits, house->Control.InitialCredits);
 
-	total = house->HarvestedCredits + house->Control.InitialCredits;
+	total = house->Stats.HarvestedCredits + house->Control.InitialCredits;
 	float money_eco = total > 0 ? (float)house->Available_Money() / (float)total : 0.0f;
 
 	DebugString("MoneyEconomy = %f\n", money_eco);

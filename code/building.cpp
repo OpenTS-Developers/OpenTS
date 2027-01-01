@@ -4440,7 +4440,7 @@ bool BuildingClass::Captured(HouseClass * newowner)
 
 		IsToDisplay = true;
 
-		
+
 		// Add this building to the list of buildings captured this game if it's a scored building. For stats collection purposes.
 		if (!Class->IsDontScore) {
 			newowner->CapturedBuildings->Increment_Unit_Total(Class->HeapID);
@@ -5223,7 +5223,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 					**	attributed to the enemy.
 					*/
 					WhoLastHurtMe = HOUSE_NONE;
-					Record_The_Kill(NULL);
+					Record_The_Kill(NULL, false);
 
 					if (LightSource != NULL) {
 						LightSource->Disable();

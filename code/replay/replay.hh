@@ -97,34 +97,4 @@ namespace Replay
 		PRIVATE = 3,
 		OBSERVERS = 4,
 	};
-
-	enum class ObjectCategory : std::int32_t {
-		UNKNOWN = 0,
-		BUILDING = 1,
-		INFANTRY = 2,
-		VEHICLE = 3,
-		AIRCRAFT = 4,
-	};
-
-	enum class Outcome : std::int32_t {
-		UNKNOWN = 0,
-		WON = 1,
-		LOST = 2,
-		DRAW = 3,
-	};
-
-	enum class LeaveReason : std::int32_t {
-		NONE = 0,
-		RESIGNED = 1,
-		DISCONNECTED = 2,
-	};
-
-	enum class CountKind : std::int32_t {
-		UNKNOWN = 0,
-		BUILT = 1,
-		KILLED = 2,
-		LOST = 3,
-		CAPTURED = 4,
-		REMAINING = 5,
-	};
 }

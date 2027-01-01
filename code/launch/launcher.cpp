@@ -27,6 +27,7 @@
 #include "launch/headless.h"
 #include "launch/launchini.h"
 #include "launch/launchmessages.h"
+#include "launch/launchstatistics.h"
 #include "mappicture.h"
 #include "msgbox.h"
 #include "rawfile.h"
@@ -136,11 +137,26 @@ void LauncherClass::Register_Crash_Result(void)
 		return;
 	}
 
-	Launch::Bytes bytes;
-	Launch::Encode(Launch::Crash_Result(Result), bytes);
-	if (!Exception_Register_Result(ResultPath.c_str(), bytes.data(), unsigned(bytes.size()), Launch::RESULT_CRASH_PATH_FIELD)) {
+	Launch::Message::Result crashed = Launch::Crash_Result(Result);
+	if (Register_Crash_Result(crashed)) {
+		return;
+	}
+
+	// The statistics of a long campaign can be too long. The rest is more important.
+	for (Launch::Message::ScenarioResult & scenario : crashed.Scenarios) {
+		scenario.Statistics = Launch::Message::Statistics();
+	}
+	if (!Register_Crash_Result(crashed)) {
 		DebugString("[Launch] If the game crashes, there will be no result file, because the result or its path is too long.\n");
 	}
+}
+
+
+bool LauncherClass::Register_Crash_Result(Launch::Message::Result const & crashed)
+{
+	Launch::Bytes bytes;
+	Launch::Encode(crashed, bytes);
+	return(Exception_Register_Result(ResultPath.c_str(), bytes.data(), unsigned(bytes.size()), Launch::RESULT_CRASH_PATH_FIELD));
 }
 
 
@@ -605,13 +621,20 @@ void LauncherClass::On_All_Players_Loaded(void)
 /// </summary>
 void LauncherClass::On_Scenario_Ended(Launch::ScenarioEnd end)
 {
-	Finish_Recording(end == Launch::ScenarioEnd::WON || end == Launch::ScenarioEnd::LOST);
+	Finish_Recording(end);
 
 	if (!IsScenarioRunning || Result.Scenarios.empty()) {
 		return;
 	}
 
-	Launch::Close_Scenario(Result.Scenarios.back(), end, HaveAllPlayersLoaded, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(LastFrame.value_or(Frame)));
+	Launch::Message::ScenarioResult & entry = Result.Scenarios.back();
+	Launch::Close_Scenario(entry, end, HaveAllPlayersLoaded, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(LastFrame.value_or(Frame)));
+	// If a save couldn't be loaded during the game, only a part of the objects exists.
+	if (Has_Result_File() && entry.Outcome != Launch::GameOutcome::NOT_STARTED && GameActive && ScenarioActive && PlayerPtr != NULL) {
+		entry.House = std::uint32_t(PlayerPtr->HeapID);
+		entry.ElapsedMicros = Launch::Elapsed_Micros();
+		entry.Statistics = Launch::Get_Statistics(end, false);
+	}
 	if (EndCode == Launch::ResultCode::UNKNOWN) {
 		EndCode = Launch::Scenario_End_Code(end, HaveAllPlayersLoaded);
 	}
@@ -626,6 +649,13 @@ void LauncherClass::On_Scenario_Ended(Launch::ScenarioEnd end)
 void LauncherClass::On_Frame_Begun(int frame)
 {
 	LastFrame = frame;
+}
+
+
+void LauncherClass::On_Statistics_Written(std::string const & path)
+{
+	Result.StatisticsPath = Absolute_Path(path);
+	Register_Crash_Result();
 }
 
 

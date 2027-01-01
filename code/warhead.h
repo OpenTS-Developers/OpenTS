@@ -122,6 +122,23 @@ class WarheadTypeClass : public AbstractTypeClass
 		*/
 		int SpreadFactor;
 
+		// Radius of the damage in cells. If this is negative, SpreadFactor is used instead.
+		double CellSpread;
+
+		// Part of the damage that is left at the edge of CellSpread, normally 0 to 1.
+		double PercentAtMax;
+
+		// Chances for each cell in the radius, 0 to 1. PercentAtMax is the part that is left at the edge.
+		double ScorchChance;
+		double ScorchPercentAtMax;
+		double CraterChance;
+		double CraterPercentAtMax;
+		double CellAnimChance;
+		double CellAnimPercentAtMax;
+
+		// If this is empty, Rule->OnFire is used.
+		TypeList<AnimTypeClass const *> CellAnim;
+
 		// In frames.
 		int WebDuration;
 
@@ -171,6 +188,12 @@ class WarheadTypeClass : public AbstractTypeClass
 		bool IsEMEffect;
 
 		bool IsVeinhole;
+
+		// Explosions on the ground also damage units in the air.
+		bool IsVolumetric;
+
+		// Measures the distance for the damage from the center of the cell.
+		bool IsSnapToCellCenter;
 
 		// -1 uses Rule->MinDamage.
 		int MinDamage;

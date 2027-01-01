@@ -39,6 +39,7 @@
 #include "ftimer.h"
 #include "houseprod.h"
 #include "houseset.h"
+#include "housestats.h"
 #include "object.h"
 #include "prodqueue.h"
 #include "region.h"
@@ -47,7 +48,6 @@
 #include "teamtype.h"
 #include "timer.h"
 #include "typelist.h"
-#include "utracker.h"
 
 #include "aircraft.hh"
 #include "diff.hh"
@@ -336,6 +336,10 @@ class HouseClass : public AbstractClass
 		*/
 		bool IsGiverUpper;
 
+		bool HasSurrendered;
+		// The AI controls the house now because the player has left.
+		bool IsTakenOver;
+
 		bool IsAllToHunt;
 
 		/*
@@ -409,14 +413,6 @@ class HouseClass : public AbstractClass
 		CDTimerClass<FrameTimerClass> BorrowedTime;
 
 		/*
-		**	Record of gains and losses for this house during the course of the
-		**	scenario.
-		*/
-		unsigned CreditsSpent;
-		unsigned HarvestedCredits;
-		int StolenBuildingsCredits;	// Unused.
-
-		/*
 		**	This is the running count of the number of units owned by this house. This
 		**	value is used to keep track of ownership limits.
 		*/
@@ -435,31 +431,7 @@ class HouseClass : public AbstractClass
 		int Capacity;
 		StorageClass Weed;	// Harvested veins.
 
-		/*
-		**	Stuff to keep track of the total number of units built by this house.
-		*/
-		UnitTrackerClass * AircraftTotals;
-		UnitTrackerClass * InfantryTotals;
-		UnitTrackerClass * UnitTotals;
-		UnitTrackerClass * BuildingTotals;
-
-		/*
-		**	Total number of units destroyed by this house
-		*/
-		UnitTrackerClass * DestroyedAircraft;
-		UnitTrackerClass * DestroyedInfantry;
-		UnitTrackerClass * DestroyedUnits;
-		UnitTrackerClass * DestroyedBuildings;
-
-		/*
-		**	Total number of enemy buildings captured by this house
-		*/
-		UnitTrackerClass * CapturedBuildings;
-
-		/*
-		**	Total number of crates found by this house
-		*/
-		UnitTrackerClass * TotalCrates;
+		HouseStatsClass Stats;
 
 		/*
 		**	This is the accumulation of the total power and drain factors. From these
@@ -481,13 +453,8 @@ class HouseClass : public AbstractClass
 		*/
 		Cell FlagHome;
 
-		/*
-		**	For multiplayer games, each house needs to keep track of how many
-		**	objects of each other house they've killed.
-		*/
-		int UnitsKilled[HOUSE_MAX];
+		// These include captured objects. They aren't in Stats, because map triggers check them.
 		int UnitsLost;
-		int BuildingsKilled[HOUSE_MAX];
 		int BuildingsLost;
 
 		/*
@@ -538,11 +505,6 @@ class HouseClass : public AbstractClass
 		**	map based on the cells that this house's units reveal.
 		*/
 		HouseSet RadarSpied;
-
-		/*
-		**	Running score, based on units destroyed and units lost.
-		*/
-		int PointTotal;
 
 		/*
 		**	This is the targeting directions for when this house gets a

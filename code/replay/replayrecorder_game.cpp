@@ -20,6 +20,7 @@
 #include "house.h"
 #include "houstype.h"
 #include "launch/gamelaunch.h"
+#include "launch/launchstatistics.h"
 #include "replay/replayevent.h"
 #include "rules.h"
 #include "saveload.h"
@@ -48,9 +49,6 @@
 
 namespace {
 
-// ElapsedTimer counts in steps of 16 milliseconds.
-constexpr std::uint64_t MICROS_PER_ELAPSED_TICK = 16000;
-
 // In bytes.
 constexpr std::size_t FILE_MAP_NAME_MAX = 64;
 
@@ -74,8 +72,8 @@ bool Build_Launch(Launch::Game const & game, Launch::Machine const & machine, La
 		seat.House = std::uint32_t(index);
 		seat.CountryName = house->Class->Name();
 		seat.Country = house->Class->HeapID;
-		// The reverse of Color_Index_To_Scheme.
-		seat.Color = (house->Scheme - 1) / 2;
+		// Each color has two schemes. This is the reverse of Color_Index_To_Scheme.
+		seat.Color = house->Scheme / 2;
 		if (house->SpawnWaypoint >= 0) {
 			seat.Start = house->SpawnWaypoint;
 		}
@@ -88,7 +86,7 @@ bool Build_Launch(Launch::Game const & game, Launch::Machine const & machine, La
 }
 
 
-Replay::Message::RecordingInfo Build_Info(Launch::Machine const & machine, Launch::Message::Game const & launch, std::uint32_t recorder)
+Replay::Message::RecordingInfo Build_Info(Launch::Machine const & machine, std::uint32_t recorder)
 {
 	std::size_t const limit = Replay::LimitsType().String;
 	Launch::Message::Recording const & recording = machine.Recording;
@@ -115,13 +113,11 @@ Replay::Message::RecordingInfo Build_Info(Launch::Machine const & machine, Launc
 		info.MapSha256.assign(digest.begin(), digest.end());
 	}
 
+	// The statistics have all houses, not only those of the players.
 	std::map<std::uint32_t, std::uint32_t> colors;
-	for (Launch::Message::Player const & player : launch.Players) {
-		if (!player.ResolvedColor || *player.ResolvedColor < 0) {
-			continue;
-		}
-		RGBClass const & rgb = Houses[player.House]->RemapColorRGB;
-		colors[std::uint32_t(*player.ResolvedColor)] = (std::uint32_t(rgb.Get_Red()) << 16) | (std::uint32_t(rgb.Get_Green()) << 8) | std::uint32_t(rgb.Get_Blue());
+	for (int index = 0; index < Houses.Count(); index++) {
+		RGBClass const & rgb = Houses[index]->RemapColorRGB;
+		colors[std::uint32_t(Houses[index]->Scheme / 2)] = (std::uint32_t(rgb.Get_Red()) << 16) | (std::uint32_t(rgb.Get_Green()) << 8) | std::uint32_t(rgb.Get_Blue());
 	}
 	for (auto const & [number, rgb] : colors) {
 		info.Colors.push_back(Replay::Message::PlayerColor{ number, rgb, {} });
@@ -195,7 +191,7 @@ Replay::Message::BuildIdentity ReplayRecorderClass::Get_Build_Identity(void)
 /// <param name="file">Not open yet.</param>
 bool ReplayRecorderClass::Start(Launch::Game const & game, Launch::Machine const & machine, std::shared_ptr<FileClass> file)
 {
-	Finish(false);
+	Finish(Launch::ScenarioEnd::LEFT);
 
 	if (!StateHash::Start_Hash()) {
 		DebugString("[Replay] Not recording: the state of the game at the start is missing.\n");
@@ -215,7 +211,7 @@ bool ReplayRecorderClass::Start(Launch::Game const & game, Launch::Machine const
 	}
 
 	Replay::Bytes const init = Replay::Encoded(Get_Start_State());
-	Replay::WriteResult const result = Start(file, Build_Info(machine, launch, local), launch, init, map, Defeated_Houses());
+	Replay::WriteResult const result = Start(file, Build_Info(machine, local), launch, init, map, Defeated_Houses());
 	if (result != Replay::WriteResult::OK) {
 		DebugString("[Replay] Not recording: %s %s (error %d).\n", file->File_Name(), result == Replay::WriteResult::REJECTED ? "can't store the settings of this match" : "can't be created", int(result));
 		return(false);
@@ -252,19 +248,16 @@ void ReplayRecorderClass::Record_Event(EventClass const & event)
 }
 
 
-Replay::WriteResult ReplayRecorderClass::Finish(bool completed)
+Replay::WriteResult ReplayRecorderClass::Finish(Launch::ScenarioEnd end)
 {
 	if (Writer == nullptr) {
 		return(Replay::WriteResult::STATE);
 	}
 
 	std::string const name = File->File_Name();
-	std::optional<std::uint64_t> elapsed;
-	if (Scen != NULL) {
-		elapsed = std::uint64_t(std::max(0, Scen->ElapsedTimer.Value())) * MICROS_PER_ELAPSED_TICK;
-	}
-
-	Replay::WriteResult const result = Finish(completed, std::uint64_t(std::time(nullptr)), elapsed);
+	bool const completed = end == Launch::ScenarioEnd::WON || end == Launch::ScenarioEnd::LOST;
+	Launch::Message::Statistics const statistics = Launch::Get_Statistics(end, true);
+	Replay::WriteResult const result = Finish(completed, std::uint64_t(std::time(nullptr)), Launch::Elapsed_Micros(), &statistics);
 	if (result == Replay::WriteResult::OK) {
 		DebugString("[Replay] Finished the recording %s.\n", name.c_str());
 	} else {

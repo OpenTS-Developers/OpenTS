@@ -359,7 +359,7 @@ ReadResult FileReader::Get_Launch(Launch::Message::Game & launch)
 }
 
 
-ReadResult FileReader::Get_Statistics(Message::Statistics & statistics)
+ReadResult FileReader::Get_Statistics(Launch::Message::Statistics & statistics)
 {
 	return(Guarded([&] { return(Read_Record(TAG_STAT, statistics)); }));
 }
@@ -813,7 +813,7 @@ FileReport Check_File(FileReader & reader)
 	Message::RecordingInfo info;
 	Launch::Message::Game launch;
 	Bytes map;
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	SectionInfo const * map_section = reader.Find(TAG_MAP);
 	SectionInfo const * stat_section = reader.Find(TAG_STAT);
 	if (report.Error == ReadResult::OK) {

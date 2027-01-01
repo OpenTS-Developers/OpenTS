@@ -41,6 +41,7 @@ int WestwoodOnline_PortNumber = 1234;
 #include "airctype.h"
 #include "building.h"
 #include "builtype.h"
+#include "counter.h"
 #include "dbgprint.h"
 #include "gamedirs.h"
 #include "getcpu.h"
@@ -48,6 +49,7 @@ int WestwoodOnline_PortNumber = 1234;
 #include "house.h"
 #include "infantry.h"
 #include "infatype.h"
+#include "launch/launcher.h"
 #include "misc.h"
 #include "netshare.h"
 #include "packet.h"
@@ -61,8 +63,10 @@ int WestwoodOnline_PortNumber = 1234;
 #include "timer.h"
 #include "unit.h"
 #include "unittype.h"
-#include "utracker.h"
 #include "win.h"
+
+#include "crate.hh"
+#include "rtti.hh"
 
 #include <vector>
 
@@ -152,9 +156,26 @@ static void Add_Counts_Field(PacketClass & stats, char const * id, int const * c
 }
 
 
-static void Add_Counts_Field(PacketClass & stats, char const * id, UnitTrackerClass & tracker)
+static void Add_Counts_Field(PacketClass & stats, char const * id, CounterClass const & counter, int count)
 {
-	Add_Counts_Field(stats, id, tracker.Get_All_Totals(), tracker.Get_Unit_Count());
+	std::vector<int> counts(count);
+	for (int index = 0; index < count; index++) {
+		counts[index] = counter.Value(index);
+	}
+	Add_Counts_Field(stats, id, counts.data(), count);
+}
+
+
+// Includes the player's own objects.
+static void Add_Destroyed_Field(PacketClass & stats, char const * id, HouseClass const * player, RTTIType rtti, int count)
+{
+	std::vector<int> counts(count);
+	for (int type = 0; type < count; type++) {
+		if (rtti != RTTI_BUILDING || !BuildingTypes[type]->IsInsignificant) {
+			counts[type] = player->Stats.Total_Destroyed(rtti, type);
+		}
+	}
+	Add_Counts_Field(stats, id, counts.data(), count);
 }
 
 
@@ -168,6 +189,7 @@ static void Write_Statistics_File(void const * packet, int size)
 
 	if (written) {
 		DebugString("Wrote %d bytes of game results to %s\n", size, path.c_str());
+		Launcher.On_Statistics_Written(path);
 	} else {
 		DebugString("The game results could not be written to %s\n", path.c_str());
 	}
@@ -525,10 +547,10 @@ void Send_Statistics_Packet(void)
 		field_player_planes_bought[3] = '0' + (char)house;
 		field_player_buildings_bought[3] = '0' + (char)house;
 
-		Add_Counts_Field(stats, field_player_infantry_bought, *player->InfantryTotals);
-		Add_Counts_Field(stats, field_player_units_bought, *player->UnitTotals);
-		Add_Counts_Field(stats, field_player_planes_bought, *player->AircraftTotals);
-		Add_Counts_Field(stats, field_player_buildings_bought, *player->BuildingTotals);
+		Add_Counts_Field(stats, field_player_infantry_bought, player->Stats.Received[RTTI_INFANTRY], InfantryTypes.Count());
+		Add_Counts_Field(stats, field_player_units_bought, player->Stats.Received[RTTI_UNIT], UnitTypes.Count());
+		Add_Counts_Field(stats, field_player_planes_bought, player->Stats.Received[RTTI_AIRCRAFT], AircraftTypes.Count());
+		Add_Counts_Field(stats, field_player_buildings_bought, player->Stats.Received[RTTI_BUILDING], BuildingTypes.Count());
 
 		/*
 		**	Number of units remaining to player
@@ -584,28 +606,28 @@ void Send_Statistics_Packet(void)
 		field_player_planes_killed[3] = '0' + (char)house;
 		field_player_buildings_killed[3] = '0' + (char)house;
 
-		Add_Counts_Field(stats, field_player_infantry_killed, *player->DestroyedInfantry);
-		Add_Counts_Field(stats, field_player_units_killed, *player->DestroyedUnits);
-		Add_Counts_Field(stats, field_player_planes_killed, *player->DestroyedAircraft);
-		Add_Counts_Field(stats, field_player_buildings_killed, *player->DestroyedBuildings);
+		Add_Destroyed_Field(stats, field_player_infantry_killed, player, RTTI_INFANTRY, InfantryTypes.Count());
+		Add_Destroyed_Field(stats, field_player_units_killed, player, RTTI_UNIT, UnitTypes.Count());
+		Add_Destroyed_Field(stats, field_player_planes_killed, player, RTTI_AIRCRAFT, AircraftTypes.Count());
+		Add_Destroyed_Field(stats, field_player_buildings_killed, player, RTTI_BUILDING, BuildingTypes.Count());
 
 		/*
 		**	Number and type of enemy buildings captured
 		*/
 		field_player_buildings_captured[3] = '0' + (char)house;
-		Add_Counts_Field(stats, field_player_buildings_captured, *player->CapturedBuildings);
+		Add_Counts_Field(stats, field_player_buildings_captured, player->Stats.Captured[RTTI_BUILDING], BuildingTypes.Count());
 
 		/*
 		**	Number of crates discovered and their contents
 		*/
 		field_player_crates_found[3] = '0' + (char)house;
-		Add_Counts_Field(stats, field_player_crates_found, *player->TotalCrates);
+		Add_Counts_Field(stats, field_player_crates_found, player->Stats.Crates, CRATE_COUNT);
 
 		/*
 		**	Amount of tiberium turned into credits
 		*/
 		field_player_harvested[3] = '0' + (char)house;
-		stats.Add_Field (field_player_harvested, (unsigned int) player->HarvestedCredits);
+		stats.Add_Field (field_player_harvested, (unsigned int) player->Stats.HarvestedCredits);
 	}
 
 	/*

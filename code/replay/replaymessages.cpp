@@ -39,18 +39,11 @@ bool Read_Message(ByteSpan data, Point & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Selection & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, ViewState & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, PlayerMessage & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, HouseSample & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Income & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, IncomeKind & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Seal & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Frame & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Checkpoint & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, ObjectType & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, TypeCount & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, CrateCount & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, HouseKills & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, HouseStatistics & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, Statistics & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, RecordingSummary & message, DecodeContext * context);
 
 namespace F = Field;
@@ -160,34 +153,6 @@ void Encode(PlayerMessage const & message, Bytes & out)
 }
 
 
-void Encode(HouseSample const & message, Bytes & out)
-{
-	namespace S = F::HouseSample;
-	Emitter emit(out, message.Unknown);
-	emit.Uint(S::HOUSE, message.House);
-	emit.Optional_Sint64(S::CREDITS, message.Credits);
-	emit.Optional_Sint64(S::STORED_VALUE, message.StoredValue);
-	emit.Optional_Sint64(S::SPENT, message.Spent);
-	emit.Optional_Sint64(S::EARNED, message.Earned);
-	emit.Optional_Sint32(S::POWER_OUTPUT, message.PowerOutput);
-	emit.Optional_Sint32(S::POWER_DRAIN, message.PowerDrain);
-	emit.Optional_Uint(S::VEHICLES, Widen(message.Vehicles));
-	emit.Optional_Uint(S::INFANTRY, Widen(message.Infantry));
-	emit.Optional_Uint(S::AIRCRAFT, Widen(message.Aircraft));
-	emit.Optional_Uint(S::BUILDINGS, Widen(message.Buildings));
-	emit.Optional_Sint64(S::ARMY_VALUE, message.ArmyValue);
-	emit.Optional_Sint64(S::BUILDING_VALUE, message.BuildingValue);
-	emit.Optional_Uint(S::UNITS_KILLED, Widen(message.UnitsKilled));
-	emit.Optional_Uint(S::BUILDINGS_KILLED, Widen(message.BuildingsKilled));
-	emit.Optional_Uint(S::UNITS_LOST, Widen(message.UnitsLost));
-	emit.Optional_Uint(S::BUILDINGS_LOST, Widen(message.BuildingsLost));
-	emit.Optional_Uint(S::UNITS_BUILT, Widen(message.UnitsBuilt));
-	emit.Optional_Uint(S::BUILDINGS_BUILT, Widen(message.BuildingsBuilt));
-	emit.Optional_Sint64(S::SCORE, message.Score);
-	emit.Bool(S::DEFEATED, message.Defeated);
-}
-
-
 void Encode(Income const & message, Bytes & out)
 {
 	Emitter emit(out, message.Unknown);
@@ -235,75 +200,6 @@ void Encode(Checkpoint const & message, Bytes & out)
 	emit.Uint(F::Checkpoint::FRAME, message.Frame);
 	emit.Fixed32(F::Checkpoint::CRC32, message.Crc32);
 	emit.Blob(F::Checkpoint::STATE, message.State);
-}
-
-
-void Encode(ObjectType const & message, Bytes & out)
-{
-	Emitter emit(out, message.Unknown);
-	emit.Int32(F::ObjectType::CATEGORY, std::int32_t(message.Category));
-	emit.Uint(F::ObjectType::INDEX, message.Index);
-	emit.String(F::ObjectType::ID, message.Id);
-	emit.String(F::ObjectType::NAME, message.Name);
-	emit.Sint32(F::ObjectType::COST, message.Cost);
-	emit.String(F::ObjectType::ICON, message.Icon);
-	emit.Bool(F::ObjectType::NAVAL, message.Naval);
-	emit.Bool(F::ObjectType::UNSCORED, message.Unscored);
-	emit.Bool(F::ObjectType::INSIGNIFICANT, message.Insignificant);
-}
-
-
-void Encode(TypeCount const & message, Bytes & out)
-{
-	Emitter emit(out, message.Unknown);
-	emit.Int32(F::TypeCount::KIND, std::int32_t(message.Kind));
-	emit.Int32(F::TypeCount::CATEGORY, std::int32_t(message.Category));
-	emit.Uint(F::TypeCount::INDEX, message.Index);
-	emit.Uint(F::TypeCount::COUNT, message.Count);
-}
-
-
-void Encode(CrateCount const & message, Bytes & out)
-{
-	Emitter emit(out, message.Unknown);
-	emit.String(F::CrateCount::ID, message.Id);
-	emit.Uint(F::CrateCount::COUNT, message.Count);
-}
-
-
-void Encode(HouseKills const & message, Bytes & out)
-{
-	Emitter emit(out, message.Unknown);
-	emit.Uint(F::HouseKills::HOUSE, message.House);
-	emit.Uint(F::HouseKills::UNITS, message.Units);
-	emit.Uint(F::HouseKills::BUILDINGS, message.Buildings);
-}
-
-
-void Encode(HouseStatistics const & message, Bytes & out)
-{
-	namespace H = F::HouseStatistics;
-	Emitter emit(out, message.Unknown);
-	emit.Uint(H::HOUSE, message.House);
-	emit.String(H::NAME, message.Name);
-	emit.String(H::COUNTRY_NAME, message.CountryName);
-	emit.Sint32(H::COLOR, message.Color);
-	emit.Sint32(H::START, message.Start);
-	emit.Packed_Uint32(H::ALLIES, message.Allies);
-	emit.Int32(H::OUTCOME, std::int32_t(message.Outcome));
-	emit.Int32(H::LEAVE, std::int32_t(message.Leave));
-	emit.Message(H::FINAL, message.Final);
-	emit.Repeated(H::COUNTS, message.Counts);
-	emit.Repeated(H::KILLS, message.Kills);
-	emit.Repeated(H::CRATES, message.Crates);
-}
-
-
-void Encode(Statistics const & message, Bytes & out)
-{
-	Emitter emit(out, message.Unknown);
-	emit.Repeated(F::Statistics::TYPES, message.Types);
-	emit.Repeated(F::Statistics::HOUSES, message.Houses);
 }
 
 
@@ -474,41 +370,6 @@ bool Read_Message(ByteSpan data, PlayerMessage & message, DecodeContext * contex
 }
 
 
-bool Read_Message(ByteSpan data, HouseSample & message, DecodeContext * context)
-{
-	namespace S = F::HouseSample;
-	message = HouseSample();
-	Fields fields("HouseSample", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case S::HOUSE: fields.Uint32(message.House); break;
-			case S::CREDITS: fields.Optional(message.Credits, &Fields::Sint64); break;
-			case S::STORED_VALUE: fields.Optional(message.StoredValue, &Fields::Sint64); break;
-			case S::SPENT: fields.Optional(message.Spent, &Fields::Sint64); break;
-			case S::EARNED: fields.Optional(message.Earned, &Fields::Sint64); break;
-			case S::POWER_OUTPUT: fields.Optional(message.PowerOutput, &Fields::Sint32); break;
-			case S::POWER_DRAIN: fields.Optional(message.PowerDrain, &Fields::Sint32); break;
-			case S::VEHICLES: fields.Optional(message.Vehicles, &Fields::Uint32); break;
-			case S::INFANTRY: fields.Optional(message.Infantry, &Fields::Uint32); break;
-			case S::AIRCRAFT: fields.Optional(message.Aircraft, &Fields::Uint32); break;
-			case S::BUILDINGS: fields.Optional(message.Buildings, &Fields::Uint32); break;
-			case S::ARMY_VALUE: fields.Optional(message.ArmyValue, &Fields::Sint64); break;
-			case S::BUILDING_VALUE: fields.Optional(message.BuildingValue, &Fields::Sint64); break;
-			case S::UNITS_KILLED: fields.Optional(message.UnitsKilled, &Fields::Uint32); break;
-			case S::BUILDINGS_KILLED: fields.Optional(message.BuildingsKilled, &Fields::Uint32); break;
-			case S::UNITS_LOST: fields.Optional(message.UnitsLost, &Fields::Uint32); break;
-			case S::BUILDINGS_LOST: fields.Optional(message.BuildingsLost, &Fields::Uint32); break;
-			case S::UNITS_BUILT: fields.Optional(message.UnitsBuilt, &Fields::Uint32); break;
-			case S::BUILDINGS_BUILT: fields.Optional(message.BuildingsBuilt, &Fields::Uint32); break;
-			case S::SCORE: fields.Optional(message.Score, &Fields::Sint64); break;
-			case S::DEFEATED: fields.Bool(message.Defeated); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
 bool Read_Message(ByteSpan data, Income & message, DecodeContext * context)
 {
 	message = Income();
@@ -594,118 +455,6 @@ bool Read_Message(ByteSpan data, Checkpoint & message, DecodeContext * context)
 }
 
 
-bool Read_Message(ByteSpan data, ObjectType & message, DecodeContext * context)
-{
-	namespace O = F::ObjectType;
-	message = ObjectType();
-	Fields fields("ObjectType", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case O::CATEGORY: fields.Enum(message.Category); break;
-			case O::INDEX: fields.Uint32(message.Index); break;
-			case O::ID: fields.Text(message.Id); break;
-			case O::NAME: fields.Text(message.Name); break;
-			case O::COST: fields.Sint32(message.Cost); break;
-			case O::ICON: fields.Text(message.Icon); break;
-			case O::NAVAL: fields.Bool(message.Naval); break;
-			case O::UNSCORED: fields.Bool(message.Unscored); break;
-			case O::INSIGNIFICANT: fields.Bool(message.Insignificant); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
-bool Read_Message(ByteSpan data, TypeCount & message, DecodeContext * context)
-{
-	message = TypeCount();
-	Fields fields("TypeCount", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case F::TypeCount::KIND: fields.Enum(message.Kind); break;
-			case F::TypeCount::CATEGORY: fields.Enum(message.Category); break;
-			case F::TypeCount::INDEX: fields.Uint32(message.Index); break;
-			case F::TypeCount::COUNT: fields.Uint32(message.Count); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
-bool Read_Message(ByteSpan data, CrateCount & message, DecodeContext * context)
-{
-	message = CrateCount();
-	Fields fields("CrateCount", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case F::CrateCount::ID: fields.Text(message.Id); break;
-			case F::CrateCount::COUNT: fields.Uint32(message.Count); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
-bool Read_Message(ByteSpan data, HouseKills & message, DecodeContext * context)
-{
-	message = HouseKills();
-	Fields fields("HouseKills", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case F::HouseKills::HOUSE: fields.Uint32(message.House); break;
-			case F::HouseKills::UNITS: fields.Uint32(message.Units); break;
-			case F::HouseKills::BUILDINGS: fields.Uint32(message.Buildings); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
-bool Read_Message(ByteSpan data, HouseStatistics & message, DecodeContext * context)
-{
-	namespace H = F::HouseStatistics;
-	message = HouseStatistics();
-	Fields fields("HouseStatistics", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case H::HOUSE: fields.Uint32(message.House); break;
-			case H::NAME: fields.Text(message.Name); break;
-			case H::COUNTRY_NAME: fields.Text(message.CountryName); break;
-			case H::COLOR: fields.Sint32(message.Color); break;
-			case H::START: fields.Sint32(message.Start); break;
-			case H::ALLIES: fields.Packed(message.Allies); break;
-			case H::OUTCOME: fields.Enum(message.Outcome); break;
-			case H::LEAVE: fields.Enum(message.Leave); break;
-			case H::FINAL: fields.Message(message.Final); break;
-			case H::COUNTS: fields.Repeated(message.Counts); break;
-			case H::KILLS: fields.Repeated(message.Kills); break;
-			case H::CRATES: fields.Repeated(message.Crates); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
-bool Read_Message(ByteSpan data, Statistics & message, DecodeContext * context)
-{
-	message = Statistics();
-	Fields fields("Statistics", data, message.Unknown, context);
-	while (fields.Next()) {
-		switch (fields.Number()) {
-			case F::Statistics::TYPES: fields.Repeated(message.Types); break;
-			case F::Statistics::HOUSES: fields.Repeated(message.Houses, Limit(context, &LimitsType::Players)); break;
-			default: fields.Keep(); break;
-		}
-	}
-	return(fields.Good());
-}
-
-
 bool Read_Message(ByteSpan data, RecordingSummary & message, DecodeContext * context)
 {
 	namespace R = F::RecordingSummary;
@@ -775,12 +524,6 @@ bool Decode(ByteSpan data, PlayerMessage & message)
 }
 
 
-bool Decode(ByteSpan data, HouseSample & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
 bool Decode(ByteSpan data, Income & message)
 {
 	return(Read_Message(data, message, nullptr));
@@ -811,42 +554,6 @@ bool Decode(ByteSpan data, Checkpoint & message)
 }
 
 
-bool Decode(ByteSpan data, ObjectType & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
-bool Decode(ByteSpan data, TypeCount & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
-bool Decode(ByteSpan data, CrateCount & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
-bool Decode(ByteSpan data, HouseKills & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
-bool Decode(ByteSpan data, HouseStatistics & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
-bool Decode(ByteSpan data, Statistics & message)
-{
-	return(Read_Message(data, message, nullptr));
-}
-
-
 bool Decode(ByteSpan data, RecordingSummary & message)
 {
 	return(Read_Message(data, message, nullptr));
@@ -870,12 +577,6 @@ bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, R
 
 
 bool Decode(ByteSpan data, Frame & message, LimitsType const & limits, RuleBreak & broken)
-{
-	return(Decode_With_Limits(data, message, limits, broken));
-}
-
-
-bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken)
 {
 	return(Decode_With_Limits(data, message, limits, broken));
 }
@@ -944,37 +645,6 @@ RuleBreak Check_Limits(Frame const & message, LimitsType const & limits)
 }
 
 
-RuleBreak Check_Limits(Statistics const & message, LimitsType const & limits)
-{
-	if (message.Houses.size() > limits.Players) {
-		return(RuleBreak{ RuleError::TOO_MANY, "Statistics", F::Statistics::HOUSES });
-	}
-	for (ObjectType const & type : message.Types) {
-		std::pair<std::string const *, std::uint32_t> const texts[] = {
-			{ &type.Id, F::ObjectType::ID }, { &type.Name, F::ObjectType::NAME }, { &type.Icon, F::ObjectType::ICON } };
-		for (auto const & [text, field] : texts) {
-			if (!Fits(*text, limits)) {
-				return(RuleBreak{ RuleError::TOO_LONG, "ObjectType", field });
-			}
-		}
-	}
-	for (HouseStatistics const & house : message.Houses) {
-		if (!Fits(house.Name, limits)) {
-			return(RuleBreak{ RuleError::TOO_LONG, "HouseStatistics", F::HouseStatistics::NAME });
-		}
-		if (!Fits(house.CountryName, limits)) {
-			return(RuleBreak{ RuleError::TOO_LONG, "HouseStatistics", F::HouseStatistics::COUNTRY_NAME });
-		}
-		for (CrateCount const & crate : house.Crates) {
-			if (!Fits(crate.Id, limits)) {
-				return(RuleBreak{ RuleError::TOO_LONG, "CrateCount", F::CrateCount::ID });
-			}
-		}
-	}
-	return(RuleBreak());
-}
-
-
 RuleBreak Check_Order(RecordingInfo const & message)
 {
 	for (std::size_t i = 1; i < message.Colors.size(); i++) {
@@ -994,17 +664,6 @@ RuleBreak Check_Order(Frame const & message)
 	for (std::size_t i = 1; i < message.Seals.size(); i++) {
 		if (message.Seals[i].Through <= message.Seals[i - 1].Through) {
 			return(RuleBreak{ RuleError::NOT_ASCENDING, "Frame", F::Frame::SEALS });
-		}
-	}
-	return(RuleBreak());
-}
-
-
-RuleBreak Check_Order(Statistics const & message)
-{
-	for (HouseStatistics const & house : message.Houses) {
-		if (!Allies_In_Order(house.Allies, house.House)) {
-			return(RuleBreak{ RuleError::NOT_ASCENDING, "HouseStatistics", F::HouseStatistics::ALLIES });
 		}
 	}
 	return(RuleBreak());

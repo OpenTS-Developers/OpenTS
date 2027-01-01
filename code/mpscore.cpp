@@ -268,6 +268,41 @@ bool MultiScore::User_Input(void)
 }
 
 
+/// <summary>
+/// The numbers of the score screen, even if it isn't shown. Call this when the game is decided,
+/// because a house that isn't defeated gets a bonus. Not for neutral houses and observers.
+/// </summary>
+ScoreLineType Get_Score_Line(HouseClass const * house)
+{
+	unsigned most_spent = 0;
+	int others_score = 0;
+	int others = 0;
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass const * other = Houses[index];
+		if (other != NULL && !other->Class->IsMultiplayPassive && !other->IsObserver) {
+			most_spent = std::max(most_spent, other->Stats.CreditsSpent);
+			if (other != house) {
+				others_score += other->Stats.PointTotal;
+				others++;
+			}
+		}
+	}
+
+	ScoreLineType line = {};
+	if (!house->IsDefeated) {
+		// The winner gets half the average points of the others, at least 100.
+		line.Score = std::max(others > 0 ? others_score / others : 0, 200) / 2;
+	}
+	line.Score += std::max(house->Stats.PointTotal, 0);
+	line.Kills = house->Total_Kills();
+	line.Losses = house->UnitsLost + house->BuildingsLost;
+
+	float const economy = most_spent > 0 ? (float)house->Stats.CreditsSpent / (float)most_spent : 0.0f;
+	line.Economy = (int)(economy * 100.0);
+	return(line);
+}
+
+
 /***************************************************************************
  * HouseClass::Tally_Score -- Fills in the score system for this round     *
  *                                                                         *
@@ -287,20 +322,9 @@ void MultiScore::Tally_Score(void)
 {
 	HousesType house;
 	HouseClass * hptr;
-	HouseClass * hptr2;
 	int score_index;
 
 	Session.NumScores = 0;
-
-	unsigned most_spent = 0;
-
-	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
-		hptr = Houses[house];
-
-		if (hptr != NULL && !hptr->Class->IsMultiplayPassive && !hptr->IsObserver) {
-			most_spent = std::max(most_spent, hptr->CreditsSpent);
-		}
-	}
 
 	/*
 	**	Loop through all houses, tallying up each player's score
@@ -353,56 +377,16 @@ void MultiScore::Tally_Score(void)
 		if (!hptr->IsDefeated) {
 			Session.Score[score_index].Wins++;
 			Session.Winner = score_index;
-
-			int score = 0;
-			int count = 0;
-
-			for (int i = 0; i < Houses.Count(); i++) {
-				hptr2 = Houses[i];
-				if (hptr2 != NULL && !hptr2->Class->IsMultiplayPassive && !hptr2->IsObserver && hptr2 != hptr) {
-					score += hptr2->PointTotal;
-					count++;
-				}
-			}
-
-			if (count) {
-				score /= count;
-			}
-
-			// The winner gets half the average points of the others, at least 100.
-			if (score <= 200) {
-				score = 200;
-			}
-
-			Session.Score[score_index].Score[0] += score / 2;
 		}
 
 		/*
 		**	Tally up all kills for this player
 		*/
-		int const kills = hptr->Total_Kills();
-		int losses = 0;
-
-		Session.Score[score_index].Kills[0] = kills;
-
-		losses += hptr->UnitsLost;
-		losses += hptr->BuildingsLost;
-
-		Session.Score[score_index].Lost[0] = losses;
-
-		float kill_ratio = 0;
-		if (losses > 0) {
-			kill_ratio = (float)kills / (float)losses;
-		}
-
-		// The credits spent, compared with the player who spent the most.
-		float build_economy = most_spent > 0 ? (float)hptr->CreditsSpent / (float)most_spent : 0.0f;
-
-		Session.Score[score_index].Built[0] = (int)(build_economy * 100.0);
-
-		if (hptr->PointTotal > 0) {
-			Session.Score[score_index].Score[0] += hptr->PointTotal;
-		}
+		ScoreLineType const line = Get_Score_Line(hptr);
+		Session.Score[score_index].Score[0] = line.Score;
+		Session.Score[score_index].Kills[0] = line.Kills;
+		Session.Score[score_index].Lost[0] = line.Losses;
+		Session.Score[score_index].Built[0] = line.Economy;
 
 		DebugString(
 			"%s: %s\n Scheme: %d\n Lost = %d\n Kills = %d\n Economy = %d\n Score = %d\n",
@@ -413,7 +397,7 @@ void MultiScore::Tally_Score(void)
 			Session.Score[score_index].Kills[0],
 			Session.Score[score_index].Built[0],
 			Session.Score[score_index].Score[0]);
-		DebugString(" KillRatio = %f\n BuildEconomy = %f\n", kill_ratio, build_economy);
+		DebugString(" KillRatio = %f\n", line.Losses > 0 ? (float)line.Kills / (float)line.Losses : 0.0f);
 	}
 }
 
@@ -438,7 +422,7 @@ void MultiScore::Process_Scores(void)
 	for (i = 0; i < Houses.Count(); i++) {
 		HouseClass *house = Houses[i];
 		if (house != NULL && !house->Class->IsMultiplayPassive && !house->IsObserver) {
-			totalPoints += house->PointTotal;
+			totalPoints += house->Stats.PointTotal;
 			playerCount++;
 		}
 	}

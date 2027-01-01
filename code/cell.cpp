@@ -3313,7 +3313,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		/*
 		**	Keep track of the number of each type of crate found
 		*/
-		object->House->TotalCrates->Increment_Unit_Total(powerup);
+		object->House->Stats.Crates.Increment(powerup);
 
 		/*
 		**	Remove the crate from the map.

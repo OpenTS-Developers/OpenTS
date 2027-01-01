@@ -49,9 +49,9 @@
     },
     {
       "name": "launch_result",
-      "description": "A LaunchResult with one scenario; last_frame is optional and set to 0.",
+      "description": "A LaunchResult with one scenario. last_frame, house and credits are optional and set to 0, so they are written.",
       "binary_file": "launch_result.bin",
-      "binary": "0a08766563746f722d31100122350a0f6d6170732f766563746f722e6d61701001180120002a1c433a2f47616d65732f5265706c6179732f766563746f722e636e6372"
+      "binary": "0a08766563746f722d3110012288010a0f6d6170732f766563746f722e6d61701001180120002a1c433a2f47616d65732f5265706c6179732f766563746f722e636e6372380040e0c65b4a4b0a18080310021a0448415256220948617276657374657228f015122f1205416c7068611a034744492002280132010238014a05100020f015520808011003180220016801720508c8012064"
     },
     {
       "name": "compare_desync",

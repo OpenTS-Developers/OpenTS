@@ -77,6 +77,15 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	DeformThreshhold(0),
 	ExplosionSet(),
 	SpreadFactor(1),
+	CellSpread(-1.0),
+	PercentAtMax(1.0),
+	ScorchChance(0.0),
+	ScorchPercentAtMax(1.0),
+	CraterChance(0.0),
+	CraterPercentAtMax(1.0),
+	CellAnimChance(0.0),
+	CellAnimPercentAtMax(1.0),
+	CellAnim(),
 	InfantryDeath(0),
 	WebDuration(20 * TICKS_PER_SECOND),
 	WebDurationVariation(25),
@@ -94,6 +103,8 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsBright(false),
 	IsEMEffect(false),
 	IsVeinhole(false),
+	IsVolumetric(false),
+	IsSnapToCellCenter(false),
 	MinDamage(-1),
 	IsAffectsAllies(true)
 {
@@ -132,6 +143,15 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (ini.Is_Present(IniName)) {
 		SpreadFactor = ini.Get_Int(Name(), "Spread", SpreadFactor);
+		CellSpread = ini.Get_Float(Name(), "CellSpread", CellSpread);
+		PercentAtMax = ini.Get_Float(Name(), "PercentAtMax", PercentAtMax);
+		ScorchChance = ini.Get_Float(Name(), "ScorchChance", ScorchChance);
+		ScorchPercentAtMax = ini.Get_Float(Name(), "ScorchPercentAtMax", ScorchPercentAtMax);
+		CraterChance = ini.Get_Float(Name(), "CraterChance", CraterChance);
+		CraterPercentAtMax = ini.Get_Float(Name(), "CraterPercentAtMax", CraterPercentAtMax);
+		CellAnimChance = ini.Get_Float(Name(), "CellAnimChance", CellAnimChance);
+		CellAnimPercentAtMax = ini.Get_Float(Name(), "CellAnimPercentAtMax", CellAnimPercentAtMax);
+		CellAnim = TGet_TypeList<AnimTypeClass>(ini, Name(), "CellAnim", CellAnim);
 		Particle = TGet_Class(ini, Name(), "Particle", Particle);
 
 		IsConventional = ini.Get_Bool(Name(), "Conventional", IsConventional);
@@ -162,6 +182,8 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 
 		ProneDamage = ini.Get_Float(Name(), "ProneDamage", ProneDamage);
 		IsVeinhole = ini.Get_Bool(Name(), "Veinhole", IsVeinhole);
+		IsVolumetric = ini.Get_Bool(Name(), "Volumetric", IsVolumetric);
+		IsSnapToCellCenter = ini.Get_Bool(Name(), "SnapToCellCenter", IsSnapToCellCenter);
 		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
@@ -275,6 +297,18 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	}
 	crc(InfantryDeath);
 	crc(SpreadFactor);
+	crc(CellSpread);
+	crc(PercentAtMax);
+	crc(ScorchChance);
+	crc(ScorchPercentAtMax);
+	crc(CraterChance);
+	crc(CraterPercentAtMax);
+	crc(CellAnimChance);
+	crc(CellAnimPercentAtMax);
+	crc(CellAnim.Count());
+	for (int i = 0; i < CellAnim.Count(); i++) {
+		if (CellAnim[i] != NULL) crc(CellAnim[i]->Fetch_ID());
+	}
 	crc(WebDuration);
 	crc(WebDurationVariation);
 	crc(WebRadius);
@@ -292,6 +326,8 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsBright);
 	crc(IsEMEffect);
 	crc(IsVeinhole);
+	crc(IsVolumetric);
+	crc(IsSnapToCellCenter);
 	crc(MinDamage);
 	crc(IsAffectsAllies);
 }
@@ -322,6 +358,15 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ExplosionSet);
 	stream.Serialize(InfantryDeath);
 	stream.Serialize(SpreadFactor);
+	stream.Serialize(CellSpread);
+	stream.Serialize(PercentAtMax);
+	stream.Serialize(ScorchChance);
+	stream.Serialize(ScorchPercentAtMax);
+	stream.Serialize(CraterChance);
+	stream.Serialize(CraterPercentAtMax);
+	stream.Serialize(CellAnimChance);
+	stream.Serialize(CellAnimPercentAtMax);
+	stream.Serialize(CellAnim);
 	stream.Serialize(WebDuration);
 	stream.Serialize(WebDurationVariation);
 	stream.Serialize(WebRadius);
@@ -339,6 +384,8 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBright);
 	stream.Serialize(IsEMEffect);
 	stream.Serialize(IsVeinhole);
+	stream.Serialize(IsVolumetric);
+	stream.Serialize(IsSnapToCellCenter);
 	stream.Serialize(MinDamage);
 	stream.Serialize(IsAffectsAllies);
 }
@@ -356,6 +403,7 @@ void WarheadTypeClass::Detach(AbstractClass const * target, bool all)
 		Particle = NULL;
 	}
 	ExplosionSet.Delete((AnimTypeClass *)target);
+	CellAnim.Delete((AnimTypeClass *)target);
 }
 
 

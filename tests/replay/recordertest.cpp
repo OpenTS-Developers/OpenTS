@@ -224,6 +224,46 @@ TEST_CASE("only the houses defeated after the start are recorded as defeated")
 }
 
 
+TEST_CASE("the statistics are written when the recording ends")
+{
+	Launch::Message::Statistics statistics;
+	Launch::Message::ObjectType type;
+	type.Category = Launch::ObjectCategory::VEHICLE;
+	type.Index = 3;
+	type.Id = "HARV";
+	statistics.Types = { type };
+	Launch::Message::HouseStatistics house;
+	house.House = 1;
+	house.Outcome = Launch::GameOutcome::WON;
+	house.Counts = { Launch::Message::TypeCount{ Launch::CountKind::LOST, Launch::ObjectCategory::VEHICLE, 3, 2, {} } };
+	statistics.Houses = { house };
+
+	auto const file = Closed_File<MemoryFile>();
+	ReplayRecorderClass recorder;
+	REQUIRE(Start(recorder, file) == WriteResult::OK);
+	recorder.Begin_Frame(0, 10000);
+	recorder.Record_Hash(7);
+	REQUIRE(recorder.Finish(true, 5, std::nullopt, &statistics) == WriteResult::OK);
+
+	Recording const recording = Read_Recording(file->Written());
+	CHECK(recording.Status == FileStatus::COMPLETE);
+	CHECK(recording.Summary);
+
+	InputFile source(file->Written());
+	FileReader reader(source);
+	REQUIRE(reader.Open() == ReadResult::OK);
+	Launch::Message::Statistics written;
+	REQUIRE(reader.Get_Statistics(written) == ReadResult::OK);
+	REQUIRE(written.Types.size() == 1);
+	CHECK(written.Types[0].Id == "HARV");
+	REQUIRE(written.Houses.size() == 1);
+	CHECK(written.Houses[0].House == 1);
+	CHECK(written.Houses[0].Outcome == Launch::GameOutcome::WON);
+	REQUIRE(written.Houses[0].Counts.size() == 1);
+	CHECK(written.Houses[0].Counts[0].Count == 2);
+}
+
+
 TEST_CASE("nothing is recorded after Finish until the next Start")
 {
 	auto const file = Closed_File<MemoryFile>();

@@ -113,6 +113,7 @@ bool DropPodLocomotionClass::Process(void)
 			if (anim != NULL) {
 				new AnimClass(anim, coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(coord));
 			}
+			linked->Count_Loss();
 			linked->Delete_Me();
 		} else {
 			if (Rule->DropPod.Count() > 0) {
