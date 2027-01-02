@@ -2043,7 +2043,8 @@ void ObjectClass::Clear_Occupy_Bit(Coord const & coord)
 {
 	assert(this != NULL);
 
-	if (Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT <= coord.Z && Map[coord].IsUnderBridge) {
+	// When a bridge collapses, it is gone before the units on it clear their marks.
+	if (Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT <= coord.Z && (Map[coord].IsUnderBridge || Map[coord].BridgeFlag.Occupy.Monolith)) {
 		Map[coord].BridgeFlag.Occupy.Monolith = false;
 	} else {
 		Map[coord].Flag.Occupy.Monolith = false;

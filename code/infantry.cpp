@@ -3857,7 +3857,8 @@ void InfantryClass::Clear_Occupy_Bit(Coord const & coord)
 	CellClass &cell = Map[coord];
 	int height = Map.Get_Height_GL(coord);
 
-	if (height + BRIDGE_LEPTON_HEIGHT <= coord.Z && cell.IsUnderBridge) {
+	// When a bridge collapses, it is gone before the units on it clear their marks.
+	if (height + BRIDGE_LEPTON_HEIGHT <= coord.Z && (cell.IsUnderBridge || (cell.BridgeFlag.Composite & (1 << spot_index)) != 0)) {
 
 		/*
 		**	Clear the occupy bit for the infantry in that cell
