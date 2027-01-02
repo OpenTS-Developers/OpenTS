@@ -4722,11 +4722,10 @@ int HouseClass::AI_Unit(void)
 
 	int harv = Count_Owned(AUQuantity, Rule->HarvesterUnit);
 	int ref = Count_Owned(ABQuantity, Rule->BuildRefinery);
-	int mult;
-	if (Session.Type == GAME_NORMAL || Difficulty == DIFF_HARD) {
+	int mult = Rule->AIHarvestersPerRefinery[Difficulty];
+
+	if (Session.Type == GAME_NORMAL && Rule->IsAIOneHarvesterInSingleplayer) {
 		mult = 1;
-	} else {
-		mult = 2;
 	}
 
 	/*

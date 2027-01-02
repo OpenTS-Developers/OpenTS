@@ -11,8 +11,10 @@ keys:
   - AIBaseSpacing
   - AIBuildsWalls
   - AIBuildThis
+  - AIHarvestersPerRefinery  
   - AINavalYardAdjacency
   - AINavalYardMinimumWater
+  - AIOneHarvesterInSingleplayer
   - AIParallelProduction
   - AIRepairBaseNodes
   - AISharedQueues
@@ -85,7 +87,20 @@ For a new building that the AI should build by itself, set [`AIBuildThis=yes`](/
 
 The AI only builds while it has a building from [`BuildConst`](/keys/buildconst/), normally its Construction Yard. Countries with [`MultiplayPassive=yes`](/keys/multiplaypassive/) never build a base.
 
-The AI builds units for its [AI teams](/systems/ai-team-production/). It also replaces lost [harvesters](/keys/harvester/#scope-global-rules).
+The AI builds units for its [AI teams](/systems/ai-team-production/).
+
+## Harvesters
+
+Before the AI attempts to build an AI team, it always first checks if it has sufficient [harvesters](/keys/harvester/#scope-global-rules) and whether it should build more, if it can. The maximum amount of harvesters an AI should build is based on the number of refineries that it has and a multiplier, as follows:
+
+* In a skirmish, the AI checks the [AIHarvestersPerRefinery](/keys/aiharvestersperrefinery/) list value corresponding to the AI's difficulty level.
+* In a campaign mission, the AI checks the [AIOneHarvesterInSingleplayer](/keys/aioneharvesterinsingleplayer/) key. If it is on, then it always produces one harvester per refinery regardless of difficulty. Otherwise, it falls back to the [AIHarvestersPerRefinery](/keys/aiharvestersperrefinery/) list above, similarly to skirmish games.
+
+```ini title="rules.ini"
+[AI]
+AIHarvestersPerRefinery=2,2,1     ; list of integers, one per difficulty level. How many harvesters the AI should build per refinery for its difficulty level.
+AIOneHarvesterInSingleplayer=yes  ; boolean, yes: the AI will always create one harvester per refinery, regardless of difficulty
+```
 
 ## Base plan
 

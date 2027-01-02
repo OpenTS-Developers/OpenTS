@@ -243,6 +243,24 @@ AIDetectDisguise:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+AIHarvestersPerRefinery:
+  key: AIHarvestersPerRefinery
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: AI
+    value_type: list of integers
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: RulesClass
+      member: AIHarvestersPerRefinery
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 AIHateDelays:
   key: AIHateDelays
   scopes:
@@ -510,6 +528,24 @@ AINavalYardMinimumWater:
       default_candidate: '128'
       declared_in: RulesClass
       member: AINavalYardMinimumWater
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
+AIOneHarvesterInSingleplayer:
+  key: AIOneHarvesterInSingleplayer
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: AI
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: RulesClass
+      member: IsAIOneHarvesterInSingleplayer
       source: code/rules.cpp
       guard: null
     level: RulesClass

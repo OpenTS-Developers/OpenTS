@@ -633,7 +633,9 @@ RulesClass::RulesClass(void) :
 		{1},    // CRATE_TIBERIUM
 		{1}     // CRATE_POD
 	},
-	MissionControl()
+	MissionControl(),
+	IsAIOneHarvesterInSingleplayer(true),
+	AIHarvestersPerRefinery({2, 2, 1})
 {
 }
 
@@ -1840,6 +1842,8 @@ bool RulesClass::AI(CCINIClass const & ini)
 		FireSaleKeepThreshold = ini.Get_Int(AI, "FireSaleKeepThreshold", FireSaleKeepThreshold);
 		FireSaleStructureWeight = ini.Get_Int(AI, "FireSaleStructureWeight", FireSaleStructureWeight);
 		IsAIRepairBaseNodes = ini.Get_Bool(AI, "AIRepairBaseNodes", IsAIRepairBaseNodes);
+		IsAIOneHarvesterInSingleplayer = ini.Get_Bool(AI, "AIOneHarvesterInSingleplayer", IsAIOneHarvesterInSingleplayer);
+		AIHarvestersPerRefinery = ini.Get_IntList(AI, "AIHarvestersPerRefinery", AIHarvestersPerRefinery);
 		return(true);
 	}
 	return(false);
@@ -2569,6 +2573,8 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Ground);
 	stream.Serialize(CratePowerups);
 	stream.Serialize(MissionControl);
+	stream.Serialize(IsAIOneHarvesterInSingleplayer);
+	stream.Serialize(AIHarvestersPerRefinery);
 }
 
 
@@ -2731,6 +2737,8 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(AIDetectDisguise);
 	crc(FireSaleKeepThreshold);
 	crc(FireSaleStructureWeight);
+	crc(IsAIOneHarvesterInSingleplayer);
+	Add_List(crc, AIHarvestersPerRefinery);
 	checkpoint("[AI]");
 	for (int i = 0; i < CRATE_COUNT; i++) {
 		crc(CratePowerups[i].Shares);
