@@ -1430,6 +1430,12 @@ class RulesClass
 
 		bool IsAIRepairBaseNodes;	// Only used in the campaign.
 
+		// Determines how many harvesters the AI builds for each refinery on different difficulty levels.
+		TypeList<int> AIHarvestersPerRefinery;
+
+		// Determines whether the AI is limited to one harvester in singleplayer scenarios, like in original Tiberian Sun.
+		bool IsAIOneHarvesterInSingleplayer;
+
 		GroundType Ground[LAND_COUNT];
 
 		PowerupStruct CratePowerups[CRATE_COUNT];
