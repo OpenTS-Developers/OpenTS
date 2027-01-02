@@ -105,6 +105,7 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsVeinhole(false),
 	IsVolumetric(false),
 	IsSnapToCellCenter(false),
+	IsBuildingDamagePerCell(),
 	MinDamage(-1),
 	IsAffectsAllies(true)
 {
@@ -184,6 +185,9 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 		IsVeinhole = ini.Get_Bool(Name(), "Veinhole", IsVeinhole);
 		IsVolumetric = ini.Get_Bool(Name(), "Volumetric", IsVolumetric);
 		IsSnapToCellCenter = ini.Get_Bool(Name(), "SnapToCellCenter", IsSnapToCellCenter);
+		if (ini.Is_Present(Name(), "BuildingDamagePerCell")) {
+			IsBuildingDamagePerCell = ini.Get_Bool(Name(), "BuildingDamagePerCell", false);
+		}
 		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
@@ -328,6 +332,8 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsVeinhole);
 	crc(IsVolumetric);
 	crc(IsSnapToCellCenter);
+	crc(IsBuildingDamagePerCell.has_value());
+	crc(IsBuildingDamagePerCell.value_or(false));
 	crc(MinDamage);
 	crc(IsAffectsAllies);
 }
@@ -386,6 +392,7 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsVeinhole);
 	stream.Serialize(IsVolumetric);
 	stream.Serialize(IsSnapToCellCenter);
+	stream.Serialize(IsBuildingDamagePerCell);
 	stream.Serialize(MinDamage);
 	stream.Serialize(IsAffectsAllies);
 }

@@ -1322,14 +1322,19 @@ void CellClass::Destroy_Bridge(void)
 		ObjectClass * occupier = Cell_Occupier();
 		while (occupier != NULL) {
 			ObjectClass * next = occupier->Next;
-			occupier->Take_Damage(occupier->Strength, 0, Rule->C4Warhead, NULL, true, true);
+			// Units with a parachute are still in the air.
+			if (!occupier->IsFalling || occupier->IsToExplode) {
+				occupier->Take_Damage(occupier->Strength, 0, Rule->C4Warhead, NULL, true, true);
+			}
 			occupier = next;
 		}
 
 		occupier = Cell_Occupier(true);
 		while (occupier != NULL) {
 			ObjectClass * next = occupier->Next;
-			occupier->Fall_From_Height();
+			if (!occupier->IsFalling) {
+				occupier->Fall_From_Height();
+			}
 			occupier = next;
 		}
 

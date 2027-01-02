@@ -1143,9 +1143,13 @@ void InfantryClass::Assign_Destination(AbstractClass * target, bool immediate)
 		Path[0] = FACING_NONE;
 	}
 
-	if (target != NULL && Class->IsJumpJet && Locomotion->Is_Moving()) {
+	// Stop first and then decide whether to fly there. Units on the way to a rally point just go on,
+	// or they would come back to this target later.
+	if (target != NULL && Class->IsJumpJet && Locomotion->Is_Moving() && ArchiveTarget == NULL) {
 		ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
-		if (clsid == ClassID_WalkLocomotion) {
+		if (clsid == ClassID_WalkLocomotion && Mission == MISSION_ENTER) {
+			Clear_Navigation_List();
+		} else if (clsid == ClassID_WalkLocomotion) {
 			NavQueue.Add_Head(target);
 			target = Get_Target_Cell_Ptr();
 			if (target != NULL && ((CellClass *)target)->IsUnderBridge) {
@@ -3182,7 +3186,7 @@ void InfantryClass::Read_INI(CCINIClass const & ini)
 						infantry->Strength = infantry->Class->MaxStrength * (strength / 256.0);
 						if (infantry->Strength > infantry->Class->MaxStrength-3) infantry->Strength = infantry->Class->MaxStrength;
 						if (infantry->Strength < 1) infantry->Strength = 1;
-						if (Session.Type == GAME_NORMAL || infantry->House->Is_Human_Player()) {
+						if (Session.Type == GAME_NORMAL || infantry->House->Is_Human_Player() || mission != MISSION_NONE) {
 							infantry->Assign_Mission(mission);
 							infantry->Commence();
 						} else {

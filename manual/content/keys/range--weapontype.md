@@ -18,4 +18,6 @@ With [`Arcing=yes`](/keys/arcing/) on the projectile, the weapon can fire at eve
 
 Next to a cliff, the angle can be too steep to fire: the horizontal distance to the target has to be greater than the difference in height. This doesn't apply to units that fire from the air. If the target is higher, it also doesn't apply to projectiles with [`AA=yes`](/keys/aa/) or `Arcing=yes`.
 
+Units don't attack buildings whose `Primary` weapon has `Range=0` by themselves. So a building that isn't worth attacking can have such a weapon. Players can still order an attack.
+
 `Range` also sets how far away units look for targets, unless they have a [`GuardRange`](/keys/guardrange/).

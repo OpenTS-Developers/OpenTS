@@ -258,7 +258,18 @@ inline static int Explosion_Distance(Coord const & coord1, Coord const & coord2)
 }
 
 
-// For buildings, to their closest cell. An explosion up to two levels above it is a direct hit.
+// An explosion up to two levels above the cell is a direct hit.
+static int Distance_To_Building_Cell(Coord const & coord, BuildingClass const * building, Cell const & cell)
+{
+	int height = building->PositionCoord.Z;
+	if (cell == coord.As_Cell()) {
+		return(std::max(coord.Z - height - 2 * LEVEL_LEPTON_H, 0));
+	}
+	return(Explosion_Distance(coord, cell.As_Coord(height)));
+}
+
+
+// For buildings, to their closest cell.
 static int Distance_To_Object(Coord const & coord, ObjectClass const * object)
 {
 	if (object->RTTI != RTTI_BUILDING) {
@@ -266,18 +277,10 @@ static int Distance_To_Object(Coord const & coord, ObjectClass const * object)
 	}
 
 	BuildingClass const * building = (BuildingClass const *)object;
-	int height = building->PositionCoord.Z;
 	int closest = INT_MAX;
 
 	for (Cell const * offset = building->Occupy_List(); *offset != REFRESH_EOL; offset++) {
-		Cell cell = building->PositionCell + *offset;
-		int distance;
-		if (cell == coord.As_Cell()) {
-			distance = std::max(coord.Z - height - 2 * LEVEL_LEPTON_H, 0);
-		} else {
-			distance = Explosion_Distance(coord, cell.As_Coord(height));
-		}
-		closest = std::min(closest, distance);
+		closest = std::min(closest, Distance_To_Building_Cell(coord, building, building->PositionCell + *offset));
 	}
 	return(closest);
 }
@@ -386,6 +389,27 @@ static void Find_Explosion_Targets(Coord const & coord, TechnoClass const * sour
 }
 
 
+static void Damage_Building_Cells(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, Coord const * other, BuildingClass * building)
+{
+	int range = Explosion_Range(warhead);
+
+	for (Cell const * offset = building->Occupy_List(); *offset != REFRESH_EOL; offset++) {
+		// The damage to an earlier cell can destroy the building.
+		if (!building->IsActive || building->Strength <= 0 || !building->IsDown || building->IsInLimbo) return;
+
+		Cell cell = building->PositionCell + *offset;
+		int distance = Distance_To_Building_Cell(coord, building, cell);
+		if (other != NULL) {
+			distance = std::min(distance, Distance_To_Building_Cell(*other, building, cell));
+		}
+		if (distance <= range) {
+			int damage = strength;
+			building->Take_Damage(damage, distance, warhead, source);
+		}
+	}
+}
+
+
 static void Damage_Objects(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool isbridge, Coord const * other)
 {
 	ObjectClass *						object;		// Working object pointer.
@@ -417,6 +441,11 @@ static void Damage_Objects(Coord const & coord, int strength, TechnoClass * sour
 		object = objects[index];
 
 		if (object->IsActive && (object->RTTI != RTTI_BUILDING || !((BuildingClass *)object)->Class->IsInvisibleInGame)) {
+			if (object->RTTI == RTTI_BUILDING && warhead->CellSpread >= 0 && warhead->IsBuildingDamagePerCell.value_or(Rule->IsBuildingDamagePerCell)) {
+				Damage_Building_Cells(coord, strength, source, warhead, other, (BuildingClass *)object);
+				continue;
+			}
+
 			if (warhead->CellSpread >= 0) {
 				distance = Distance_To_Object(coord, object);
 				if (other != NULL) {

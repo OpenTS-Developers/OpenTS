@@ -8,6 +8,6 @@ when_omitted:
   value: none
 ---
 
-It is only used for these crates. For the damage of fires and other animations, set [`FlameDamage2`](/keys/flamedamage2/).
+It is only used for these crates. For the damage of fires and other animations, set their [`Warhead`](/keys/warhead/#scope-animtype) or [`FlameDamage2`](/keys/flamedamage2/).
 
 Without `FlameDamage`, the explosion does no damage, and only the unit that picks up the crate is damaged.

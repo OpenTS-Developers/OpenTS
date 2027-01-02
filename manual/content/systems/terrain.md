@@ -114,7 +114,7 @@ Damage to a bridge doesn't add up. Instead, each explosion on it has a chance to
 
 The explosion has to be on the bridge itself, between its two ends. Explosions on the ground below a high bridge don't damage it.
 
-When part of a high bridge falls, units on and below it are destroyed. On a low bridge, only units that can't enter the terrain below are destroyed, such as tanks above water.
+When part of a high bridge falls, units on and below it are destroyed. Units that are still in the air under a [parachute](/systems/transports/#parachutes) land on the terrain below, and are only destroyed if they can't enter it. On a low bridge, only units that can't enter the terrain below are destroyed, such as tanks above water.
 
 In skirmish and multiplayer, a match option determines whether bridges can be destroyed. [`BridgeDestruction`](/keys/bridgedestruction/) sets its initial value.
 
@@ -343,7 +343,7 @@ BarrelDebris=           ; list of VoxelAnims, at most one is thrown
 
 Every explosion with damage in its cell sets the barrel off, regardless of the warhead. The explosion of the barrel then does `AmmoCrateDamage` to everything nearby, with the [`C4Warhead`](/keys/c4warhead/). To attack a barrel, players have to hold Ctrl.
 
-Barrels in the four cells that share an edge with its cell catch fire and explode a moment later. The fire is the animation `FIRE3`. Don't remove it from `[Animations]`, and give it a [`Damage`](/keys/damage/#scope-animtype) value in `art.ini`, or the other barrels don't explode. It does its damage with [`FlameDamage2`](/keys/flamedamage2/), so set this warhead too.
+Barrels in the four cells that share an edge with its cell catch fire and explode a moment later. The fire is the animation `FIRE3`. Don't remove it from `[Animations]`, and give it a [`Damage`](/keys/damage/#scope-animtype) value in `art.ini`, or the other barrels don't explode. It also needs a warhead: its own [`Warhead`](/keys/warhead/#scope-animtype) or [`FlameDamage2`](/keys/flamedamage2/).
 
 Destroyed buildings with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) also set barrels beside their top cell on fire.
 

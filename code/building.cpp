@@ -1858,6 +1858,12 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 		*/
 		House->Recalc_Center();
 
+		// In a mission, nothing else sets this for a yard that is on the map from the start. Without
+		// it, the AI tries to build at the center of its base, where there is already a building.
+		if (Class->IsConstructionYard && !House->Is_Human_Player() && House->Base.PlacementCenter == Cell(0, 0)) {
+			House->Base.PlacementCenter = PositionCoord.As_Cell();
+		}
+
 		/*
 		**	Update the total factory type, assuming this building has a factory.
 		*/
@@ -5883,7 +5889,7 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 					WarheadTypeClass const * warhead = weap->WarheadPtr;
 					MPHType max_speed = weap->MaxSpeed;
 					LEPTON range = weap->ProjectileRange;
-					BulletClass * bullet = Create_Bullet(bullet_type, targ, this, 200, warhead, max_speed, range, true);
+					BulletClass * bullet = Create_Bullet(bullet_type, targ, this, weap->Attack, warhead, max_speed, range, true);
 					if (bullet) {
 						bullet->Limbo();
 						Coord launch = Move_Coord(Center_Coord(), DIR_N, 5 * CELL_LEPTON / 8);

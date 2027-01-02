@@ -166,7 +166,7 @@ ChuteSound=             ; VocType, for every passenger that is dropped
 
 The player loads the aircraft on the ground, then orders it to attack a target on the ground, or a cell with Ctrl. The weapon itself only fires when nobody is aboard anymore.
 
-The passengers land below the aircraft, not at the target, so a short `Range` brings them closer to it. A passenger that can't land there, such as infantry above water or a building, stays aboard, and the next shot tries again with the same one.
+The passengers land below the aircraft, on a bridge if there is one, and not at the target, so a short `Range` brings them closer to it. A passenger that can't land there, such as infantry above water, a building or the edge of a bridge, stays aboard, and the next shot tries again with the same one.
 
 For each round of `Ammo`, the aircraft tries to fire `Salvo` times. Each time, it drops one passenger instead, if it can. With the default `Salvo=-1`, that is up to 5 times if it [strafes](/keys/attackcontroller/), and 2 times otherwise.
 

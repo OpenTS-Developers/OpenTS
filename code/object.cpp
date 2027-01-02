@@ -46,15 +46,18 @@
 #include "combat.h"
 #include "conquer.h"
 #include "foot.h"
+#include "house.h"
 #include "infantry.h"
 #include "infatype.h"
 #include "inline.h"
+#include "lightcon.h"
 #include "logic.h"
 #include "map.h"
 #include "mono.h"
 #include "objtype.h"
 #include "rules.h"
 #include "savestream.h"
+#include "scheme.h"
 #include "session.h"
 #include "shapeset.h"
 #include "swizzle.h"
@@ -192,10 +195,22 @@ void ObjectClass::AI(void)
 	if (IsFalling) {
 		LayerType layer = In_Which_Layer();
 
+		// The bridge has collapsed, so the unit now comes down on the ground below it.
+		if (IsOnBridge && !Map[PositionCoord].IsUnderBridge) {
+			Mark(MARK_UP);
+			IsOnBridge = false;
+			Mark(MARK_DOWN);
+		}
+
 		Height += Riser.Z;
 		if (HeightAGL <= 0) {
 			HeightAGL = 0;
 			IsFalling = false;
+
+			// The ground can change during the fall, such as from a bridge to water.
+			if (Is_Foot() && !IsOnBridge && Rule->Ground[Map[PositionCoord].Land_Type()].Cost[((FootClass *)this)->TClass->Speed] == 0) {
+				IsToExplode = true;
+			}
 			Per_Cell_Process(PCP_END);
 
 			Shorten_Attached_Anims(this);
@@ -1791,15 +1806,39 @@ bool ObjectClass::Revealed(HouseClass * house)
  * HISTORY:                                                                                    *
  *   02/07/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-bool ObjectClass::Paradrop(Coord const & coord)
+bool ObjectClass::Paradrop(Coord const & xcoord)
 {
 	assert(this != NULL);
 
+	CellClass const & cell = Map[xcoord];
+	if (!Map.In_Local_Radar(cell.CellID)) {
+		return(false);
+	}
+
 	IsFalling = true;
-	if (Unlimbo(coord, DIR_S)) {
+
+	bool ok = true;
+	if (RTTI != RTTI_BULLET) {
+		IsOnBridge = cell.IsUnderBridge;
+		if (IsOnBridge && !cell.IsBridgeTraversable) {
+			ok = false;
+		}
+	}
+
+	Coord coord = xcoord;
+	if (RTTI == RTTI_UNIT) {
+		coord = Coord_Snap(coord);
+	}
+
+	if (ok && Unlimbo(coord, DIR_S)) {
 		AnimClass * anim = NULL;
 
 		PositionCoord = coord;
+
+		// Otherwise a vehicle is drawn as if it was still in a carryall.
+		if (RTTI == RTTI_UNIT) {
+			((TechnoClass *)this)->IsInTransport = false;
+		}
 
 		AnimTypeClass const * type = RTTI == RTTI_BULLET ? Rule->BombParachute : Rule->Parachute;
 		if (type != NULL) {
@@ -1811,9 +1850,18 @@ bool ObjectClass::Paradrop(Coord const & coord)
 		*/
 		if (anim != NULL) {
 			anim->Attach_To(this);
+
+			// Post_Load_Game sets the color again after loading.
+			HouseClass const * owner = Owner_HouseClass();
+			if (RTTI != RTTI_BULLET && type->IsAltPalette && owner != NULL) {
+				anim->Draw.AlternativeDrawer = ColorSchemes[owner->Scheme]->Converter;
+				anim->Draw.AlternativeBrightness = Map[coord].Brightness;
+			}
 		}
 		return(true);
 	}
+	IsFalling = false;
+	IsOnBridge = false;
 	return(false);
 }
 

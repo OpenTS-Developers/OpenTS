@@ -1482,10 +1482,9 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 	} else {
 
 		if (res != RESULT_NONE) {
-			if (Class->IsToHarvest && House == PlayerPtr) {
-				if (Submit_Radar_Event(RADAREVENT_HARVESTER_ATTACKED, Destination_Coord().As_Cell())) {
-					Speak(VOX_HARVESTER_UNDER_ATTACK);
-				}
+			// Without a source, the damage comes from Tiberium or a fire, for example.
+			if (Class->IsToHarvest && House == PlayerPtr && source != NULL) {
+				House->Harvester_Attacked(Destination_Coord().As_Cell());
 			}
 		}
 
@@ -5550,7 +5549,7 @@ void UnitClass::Read_INI(CCINIClass const & ini)
 						unit->Strength = unit->Class->MaxStrength * (double)strength / 256.0;
 						if (unit->Strength > unit->Class->MaxStrength-3) unit->Strength = unit->Class->MaxStrength;
 						if (unit->Strength == 0) unit->Strength = 1;
-						if (Session.Type == GAME_NORMAL || unit->House->Is_Human_Player()) {
+						if (Session.Type == GAME_NORMAL || unit->House->Is_Human_Player() || mission != MISSION_NONE) {
 							unit->Assign_Mission(mission);
 							if (unit->Ready_To_Commence()) {
 								unit->Commence();

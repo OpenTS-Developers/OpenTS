@@ -76,8 +76,6 @@ These are only for units:
 | Recruitable | `0` | `1` if teams with `Autocreate=no` can [recruit](/systems/ai-team-production/#recruiting) the unit, `0` if not |
 | Autocreate recruitable | `0` | The same for teams with `Autocreate=yes` |
 
-In skirmish and multiplayer, units of the AI ignore this mission. Most of them just stand there at first.
-
 ## Vehicles
 
 ```ini title="map file"

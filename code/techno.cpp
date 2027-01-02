@@ -2074,6 +2074,13 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 		return(false);
 	}
 
+	// Mods mark buildings that aren't worth an attack with a weapon that has Range=0.
+	if (object->RTTI == RTTI_BUILDING && !object->Considered_Vehicle() && !(engineer && House->Is_Ally(object)) &&
+			object->PrimaryWeapon != NULL && object->PrimaryWeapon->Range == 0) {
+		BEnd(BENCH_EVAL_OBJECT);
+		return(false);
+	}
+
 	/*
 	**	Quickly eliminate all unit types that are not allowed according to the mask
 	**	value.

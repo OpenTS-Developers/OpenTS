@@ -251,12 +251,14 @@ RulesClass::RulesClass(void) :
 	IonCannonTime(10),
 	FirestormTime(10),
 	SpeakDelay(2),
+	HarvesterUnderAttackThrottleTime(0),
 	DamageDelay(1),
 	Gravity(3),
 	LeptonsPerSightIncrease(50),
 	Incoming(MPH_IMMOBILE),
 	MinDamage(1),
 	MaxDamage(1000),
+	IsBuildingDamagePerCell(false),
 	RepairStep(5),
 	RepairPercent(.25),
 	IRepairStep(1),
@@ -970,6 +972,7 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		AmbientLightChangeRate = ini.Get_Float(AUDIOVISUAL, "AmbientChangeRate", AmbientLightChangeRate);
 		AmbientLightChangeStep = ini.Get_Float(AUDIOVISUAL, "AmbientChangeStep", AmbientLightChangeStep);
 		SpeakDelay = ini.Get_Float(AUDIOVISUAL, "SpeakDelay", SpeakDelay);
+		HarvesterUnderAttackThrottleTime = std::max(ini.Get_Float(AUDIOVISUAL, "HarvesterUnderAttackThrottleTime", HarvesterUnderAttackThrottleTime), 0.0);
 		TimerWarning = ini.Get_Float(AUDIOVISUAL, "TimerWarning", TimerWarning);
 
 		ExtraUnitLight = (int)(NORMAL_LIGHT * ini.Get_Float(AUDIOVISUAL, "ExtraUnitLight", ExtraUnitLight / NORMAL_LIGHT));
@@ -1064,6 +1067,7 @@ bool RulesClass::Combat_Damage(CCINIClass const & ini)
 		HomingScatter = ini.Get_Lepton(COMBATDAMAGE, "HomingScatter", HomingScatter);
 		MaxDamage = ini.Get_Int(COMBATDAMAGE, "MaxDamage", MaxDamage);
 		MinDamage = ini.Get_Int(COMBATDAMAGE, "MinDamage", MinDamage);
+		IsBuildingDamagePerCell = ini.Get_Bool(COMBATDAMAGE, "BuildingDamagePerCell", IsBuildingDamagePerCell);
 		IsExplosiveHarvester = ini.Get_Bool(COMBATDAMAGE, "TiberiumExplosive", IsExplosiveHarvester);
 		IsAutoCrush = ini.Get_Bool(COMBATDAMAGE, "PlayerAutoCrush", IsAutoCrush);
 		IsSmartDefense = ini.Get_Bool(COMBATDAMAGE, "PlayerReturnFire", IsSmartDefense);
@@ -2471,12 +2475,14 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IonCannonTime);
 	stream.Serialize(FirestormTime);
 	stream.Serialize(SpeakDelay);
+	stream.Serialize(HarvesterUnderAttackThrottleTime);
 	stream.Serialize(DamageDelay);
 	stream.Serialize(Gravity);
 	stream.Serialize(LeptonsPerSightIncrease);
 	stream.Serialize(Incoming);
 	stream.Serialize(MinDamage);
 	stream.Serialize(MaxDamage);
+	stream.Serialize(IsBuildingDamagePerCell);
 	stream.Serialize(RepairStep);
 	stream.Serialize(RepairPercent);
 	stream.Serialize(IRepairStep);
@@ -3053,6 +3059,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(HomingScatter);
 	crc(MaxDamage);
 	crc(MinDamage);
+	crc(IsBuildingDamagePerCell);
 	crc(IsExplosiveHarvester);
 	crc(IsAutoCrush);
 	crc(IsSmartDefense);
@@ -3118,6 +3125,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(AmbientLightChangeRate);
 	crc(AmbientLightChangeStep);
 	crc(SpeakDelay);
+	crc(HarvesterUnderAttackThrottleTime);
 	crc(TimerWarning);
 	crc(ExtraUnitLight);
 	crc(ExtraInfantryLight);

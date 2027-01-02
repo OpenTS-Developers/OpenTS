@@ -68,7 +68,7 @@ These are for sounds from `soundmd.ini` of Yuri's Revenge.
 | `1%` in `Verses` | Keep it, and add [`PassiveAcquire.<armor>=no`](/keys/passiveacquire/#scope-warheadtype), or units attack such targets automatically. For a mod of Yuri's Revenge, also add [`Retaliate.<armor>=no`](/keys/retaliate/#scope-warheadtype). |
 | `2%` in `Verses`, only Yuri's Revenge | Keep it, and add `PassiveAcquire.<armor>=no`. |
 | A warhead without [`CellSpread`](/keys/cellspread/) | Add `CellSpread=0`. Without it, OpenTS uses [`Spread`](/keys/spread/#scope-warheadtype), and the explosion can damage everything within 1.5 cells. |
-| `CellSpread` on a weapon against large buildings | Check the damage, and raise [`BuildingModifier`](/keys/buildingmodifier/) if it is too low. In Red Alert 2, an explosion damages a building once for each of its cells in the radius, in OpenTS only once. |
+| `CellSpread` above `0` on a warhead | Set [`BuildingDamagePerCell=yes`](/keys/buildingdamagepercell/#scope-global-rules) in `[CombatDamage]`. In Red Alert 2, an explosion damages a building once for each of its cells in the radius, in OpenTS normally only once. |
 | [`MinDamage`](/keys/mindamage/#scope-global-rules) in `[CombatDamage]` | Set it to `0`. It has no effect in Red Alert 2. In OpenTS, armor types with `0%` in `Verses` would still take this damage. |
 | `ElitePrimary` | Rename it to [`Elite`](/keys/elite/). |
 | `EliteSecondary` | There is no second elite weapon. The unit still uses its `Secondary`. |

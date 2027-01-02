@@ -857,7 +857,7 @@ void AnimClass::AI(void)
 					if (strcmp(Class->IniName, "INVISO") == 0) {
 						Explosion_Damage(Center_Coord(), damage, NULL, Rule->C4Warhead, true, NULL, false);
 					} else {
-						Explosion_Damage(Center_Coord(), damage, NULL, Rule->FlameDamage2, true, NULL, false);
+						Explosion_Damage(Center_Coord(), damage, NULL, Class->Warhead != NULL ? Class->Warhead : Rule->FlameDamage2, true, NULL, false);
 					}
 					if (!IsActive) {
 						return;
@@ -1600,6 +1600,12 @@ void AnimClass::Post_Load_Game(void)
 		}
 		if (anim->Class->IsFlamingGuy) {
 			anim->Draw.AlternativeDrawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
+		}
+		if (anim->Class == Rule->Parachute && anim->Class->IsAltPalette && anim->xObject != NULL && anim->xObject->RTTI != RTTI_BULLET) {
+			HouseClass const * owner = anim->xObject->Owner_HouseClass();
+			if (owner != NULL) {
+				anim->Draw.AlternativeDrawer = ColorSchemes[owner->Scheme]->Converter;
+			}
 		}
 	}
 }
